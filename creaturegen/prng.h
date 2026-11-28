@@ -103,6 +103,10 @@ inline constexpr uint32_t position_hash(uint32_t x, uint32_t y) noexcept {
 /**
  * @brief Extended position hash with Z coordinate
  *
+ * @warning SPECULATIVE: No direct binary evidence for this exact algorithm.
+ *          Based on extrapolation from position_hash() pattern.
+ *          Use with caution - may not match game behavior.
+ *
  * @param x World X coordinate
  * @param y World Y coordinate
  * @param z World Z coordinate (height)
@@ -202,6 +206,12 @@ constexpr uint32_t RING_BASE       = 0x15a;    // 346 - Ring generation base
 constexpr uint32_t RING_INCREMENT  = 0x19;     // 25 - Ring generation step
 constexpr uint32_t VOXEL_COLOR_A   = 0x18014;  // 98324 - Voxel coloring
 constexpr uint32_t VOXEL_COLOR_B   = 0x82806;  // 534534 - Voxel coloring
+
+// Vectorized color salts (AVX2 parallel hashing)
+constexpr uint32_t COLOR_VEC_0     = 0x929;    // 2345 - Vectorized color[0]
+constexpr uint32_t COLOR_VEC_1     = 0x5831;   // 22577 - Vectorized color[1]
+constexpr uint32_t LIGHTNESS_ALT   = 0x18077;  // 98423 - Lightness calculation
+constexpr uint32_t CREATURE_TYPE   = 0x3d7;    // 983 - Creature type/face features
 
 } // namespace salt
 
@@ -335,17 +345,20 @@ inline uint32_t painter_scale(uint32_t seed) noexcept {
 /**
  * @brief Verify PRNG implementation against known game values
  *
- * Test vectors derived from observed game behavior:
+ * Test vectors VERIFIED against cubeworld-avx2.dll decompilation:
  *
- * appearance_hash(0) = 0x34d1b9c9
- * appearance_hash(1) = 0x9f2e38a7
- * appearance_hash(0x12345678) = 0x2d87e3a1
+ * appearance_hash(0)          = 0xc0a9496a
+ * appearance_hash(1)          = 0x27922c9d
+ * appearance_hash(0x12345678) = 0x45adcdd4
+ * appearance_hash(0xDEADBEEF) = 0x572e7c2d
+ * appearance_hash(0x3d)       = 0x00000000  // XOR constant cancels!
  *
- * appearance_hash_salted(0, 2) = 0x0aa7e36f
- * appearance_hash_salted(0x1000, 0xea) = 0x...
+ * appearance_hash_salted(0, 2)       = 0xc6793575
+ * appearance_hash_salted(0x1000, 0xea) = 0xd7950142
  *
- * position_hash(0, 0) = 0
- * position_hash(64, 64) = 0x8e5257c0
+ * position_hash(0, 0)     = 0x00000000
+ * position_hash(64, 64)   = 0xa9f28f7a
+ * position_hash(128, 256) = 0x1013a9fd
  *
  * @return true if all tests pass
  */
