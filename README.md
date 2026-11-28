@@ -57,20 +57,27 @@ inline uint32_t appearance_hash(uint32_t x) {
 | `0x26254a26` | - | Y-coordinate multiplier |
 | `0x27d4eb2f` | - | Z-coordinate multiplier |
 
-## 🧬 Three Seeds Control Appearance
+## 🧬 Two Seeds Control Appearance (NOT Three!)
 
-Every creature's appearance is determined by three 32-bit seeds:
+Every creature's appearance is determined by **two** 32-bit seeds combined into a **64-bit seed**:
 
-| Seed | Offset | Controls |
-|------|--------|----------|
-| **Body** | +0x44 | Primary colors, body proportions, limb shapes |
-| **Detail** | +0x48 | Patterns, markings, eye color, accessories |
-| **Origin** | +0x4C | Zone-specific variations |
+| Seed | Wire Offset | Controls |
+|------|-------------|----------|
+| **Body** | 0x44 (SlotsA) | Primary colors, body proportions, limb shapes |
+| **Detail** | 0x48 (SlotsB) | Patterns, markings, eye color, accessories |
 
-Seeds are combined and salted for each body part:
+**Origin (0x4C) does NOT affect appearance!** It controls:
+- **Spawn location** (maps to world coordinates via `ForOrigin()`)
+- **Gear generation** (mixed into equipment seed calculation)
+
+The two appearance seeds are combined into one 64-bit value:
 ```cpp
-uint32_t combined = body_seed + detail_seed;
-uint32_t part_hash = appearance_hash(combined + part_salt);
+uint64_t seed = (uint64_t)body_seed | ((uint64_t)detail_seed << 32);
+```
+
+Then salted for each body part:
+```cpp
+uint32_t part_hash = appearance_hash((uint32_t)(seed + part_salt));
 int variation = part_hash % modulo;
 ```
 

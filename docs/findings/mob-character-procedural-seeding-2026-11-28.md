@@ -6,10 +6,13 @@
 
 ## Executive Summary
 
-Cube World uses **three 32-bit seeds** to fully determine a creature's visual appearance:
+Cube World uses **two 32-bit seeds** combined into a **64-bit seed** to determine creature appearance:
 - **Body** (u32): Controls body proportions, main colors, and structural variants
 - **Detail** (u32): Controls secondary colors, patterns, and accessory details
-- **Origin** (u32): Used primarily for equipment generation, less impact on base appearance
+
+**⚠️ CORRECTION:** Origin (u32) does **NOT** affect creature appearance. It is used for:
+- **Spawn location** (maps to world coordinates via `ForOrigin()`)
+- **Equipment/gear generation** (mixed into gear seed calculation)
 
 The game's `creaturegen::generator` function at RVA 0x13A5A0 takes these seeds and deterministically produces voxel-based creature models using a hash-based PRNG.
 
@@ -81,9 +84,12 @@ std::function<void(plasma::sprite&)> creaturegen::plasma::generator(const parame
 | Offset | Field | Description |
 |--------|-------|-------------|
 | +0x04 | Species ID | Valid 4..200 (197 species) |
-| +0x10 | Seed | Main PRNG seed (the Body seed) |
+| +0x08 | Seed (u64) | **64-bit seed** = `Body \| (Detail << 32)` |
 | +0x60 | Body Scale | Computed by generator |
 | +0x68 | Height | Computed by generator |
+
+**Note:** The seed is 64-bit, combining Body (low 32 bits) and Detail (high 32 bits).
+Origin is NOT passed to the generator - it's used for spawn location only.
 
 **Species Dispatch:**
 - 197-entry jump table at RVA 0x4ECB14
