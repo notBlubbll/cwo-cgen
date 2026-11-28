@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CWO Creature System</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-text">Loading creature data...</div>
+  </div>
+
+  <div class="app">
+    <!-- Navigation -->
+    <nav class="nav">
+      <div class="nav-brand px">CWO</div>
+      <div class="nav-links">
+        <a href="#viewer" class="nav-link active" data-page="viewer">🎮 Viewer</a>
+        <a href="#seeding" class="nav-link" data-page="seeding">🎲 Seeding</a>
+        <a href="#docs" class="nav-link" data-page="docs">📖 Docs</a>
+      </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- VIEWER PAGE -->
+      <div class="page active" id="page-viewer">
+        <!-- Species Sidebar -->
+        <aside class="sidebar">
+          <div class="sidebar-header">
+            <div class="sidebar-title">Species</div>
+            <input type="text" class="search-input" id="species-search" placeholder="Search species...">
+          </div>
+          <div class="sidebar-content">
+            <div class="species-list" id="species-list"></div>
+          </div>
+        </aside>
+
+        <!-- 3D Viewer -->
+        <div class="content">
+          <div class="viewer-container">
+            <canvas id="viewer-canvas"></canvas>
+            <div class="viewer-controls">
+              <button class="btn" onclick="resetView()">Reset</button>
+              <button class="btn" onclick="toggleWireframe()">Wireframe</button>
+              <button class="btn active" id="btn-rotate" onclick="toggleRotate()">Auto-Rotate</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="panel">
+          <!-- Character Creator -->
+          <div class="panel-section">
+            <div class="panel-title">Character Creator</div>
+            <div class="creator-grid">
+              <div class="creator-field">
+                <label class="field-label">Race</label>
+                <select class="field-select" id="char-race">
+                  <option value="0">Human</option>
+                  <option value="1">Elf</option>
+                  <option value="2">Dwarf</option>
+                  <option value="3">Orc</option>
+                  <option value="4">Goblin</option>
+                  <option value="5">Lizardman</option>
+                  <option value="6">Undead</option>
+                  <option value="7">Frogman</option>
+                </select>
+              </div>
+              <div class="creator-field">
+                <label class="field-label">Class</label>
+                <select class="field-select" id="char-class">
+                  <option value="1">Warrior</option>
+                  <option value="2">Ranger</option>
+                  <option value="3">Mage</option>
+                  <option value="4">Rogue</option>
+                </select>
+              </div>
+              <div class="creator-field">
+                <label class="field-label">Gender</label>
+                <select class="field-select" id="char-gender">
+                  <option value="0">Male</option>
+                  <option value="1">Female</option>
+                </select>
+              </div>
+              <div class="creator-field">
+                <label class="field-label">Level</label>
+                <input type="number" class="field-input" id="char-level" value="1" min="1" max="999">
+              </div>
+            </div>
+          </div>
+
+          <!-- Seeds -->
+          <div class="panel-section">
+            <div class="panel-title">Appearance Seeds</div>
+            <div class="creator-grid">
+              <div class="creator-field full">
+                <label class="field-label" style="color: var(--blue)">Body Seed</label>
+                <div class="seed-row">
+                  <input type="text" class="field-input seed-input" id="seed-body" value="0x07B63E6A">
+                  <button class="seed-btn" onclick="randomSeed('body')">🎲</button>
+                </div>
+              </div>
+              <div class="creator-field full">
+                <label class="field-label" style="color: var(--purple)">Detail Seed</label>
+                <div class="seed-row">
+                  <input type="text" class="field-input seed-input" id="seed-detail" value="0x135A5934">
+                  <button class="seed-btn" onclick="randomSeed('detail')">🎲</button>
+                </div>
+              </div>
+              <div class="creator-field full">
+                <label class="field-label" style="color: var(--green)">Origin Seed</label>
+                <div class="seed-row">
+                  <input type="text" class="field-input seed-input" id="seed-origin" value="0xACD3B2B0">
+                  <button class="seed-btn" onclick="randomSeed('origin')">🎲</button>
+                </div>
+              </div>
+            </div>
+            <div style="margin-top: 12px;">
+              <div class="info-row">
+                <span class="info-label">Generated Name</span>
+                <span class="info-value gold" id="gen-name">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Model Info -->
+          <div class="panel-section">
+            <div class="panel-title">Model Info</div>
+            <div class="info-grid">
+              <div class="info-row">
+                <span class="info-label">Species</span>
+                <span class="info-value" id="info-species">-</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">ID</span>
+                <span class="info-value" id="info-id">-</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Type</span>
+                <span class="info-value green" id="info-type">-</span>
+              </div>
+              <div class="info-row">
+                <span class="info-label">Total Voxels</span>
+                <span class="info-value purple" id="info-voxels">-</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Parts -->
+          <div class="panel-section scrollable">
+            <div class="panel-title">Body Parts</div>
+            <div class="parts-list" id="parts-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEEDING PAGE -->
+      <div class="page" id="page-seeding">
+        <div style="flex: 1; overflow-y: auto; padding: 20px;">
+          <div style="max-width: 1000px; margin: 0 auto;">
+            <h1 class="px" style="font-size: 32px; color: var(--gold); margin-bottom: 8px;">Creature Seeding System</h1>
+            <p style="color: var(--text-muted); margin-bottom: 24px;">How Cube World generates procedural creature appearances</p>
+
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;">
+              <div class="seed-card">
+                <div class="seed-card-title" style="color: var(--blue);">📦 Body Seed</div>
+                <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">Controls primary body structure: proportions, main colors, structural variants (horns, ears, tail style), limb ratios.</p>
+                <div class="seed-row">
+                  <input type="text" class="field-input seed-input" id="page-seed-body" value="0x07B63E6A">
+                  <button class="seed-btn" onclick="randomSeed('body'); syncSeeds();">🎲</button>
+                </div>
+              </div>
+              <div class="seed-card">
+                <div class="seed-card-title" style="color: var(--purple);">🎨 Detail Seed</div>
+                <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">Controls secondary features: spots, stripes, markings, pattern distribution, accessory colors.</p>
+                <div class="seed-row">
+                  <input type="text" class="field-input seed-input" id="page-seed-detail" value="0x135A5934">
+                  <button class="seed-btn" onclick="randomSeed('detail'); syncSeeds();">🎲</button>
+                </div>
+              </div>
+              <div class="seed-card">
+                <div class="seed-card-title" style="color: var(--green);">📍 Origin Seed</div>
+                <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">Controls equipment generation, name generation, spawn position offsets. Less visual impact.</p>
+                <div class="seed-row">
+                  <input type="text" class="field-input seed-input" id="page-seed-origin" value="0xACD3B2B0">
+                  <button class="seed-btn" onclick="randomSeed('origin'); syncSeeds();">🎲</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+              <div class="seed-card">
+                <div class="seed-card-title">🔢 Hash Function</div>
+                <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">MurmurHash3 finalizer variant used for all procedural decisions:</p>
+                <pre class="hash-code"><span style="color: var(--blue)">uint32_t</span> <span style="color: var(--green)">appearance_hash</span>(seed, salt) {
+  x = seed + salt;
+  x = (x ^ <span style="color: var(--purple)">0x3d</span>) * <span style="color: var(--purple)">9</span>;
+  x = x ^ (x >> <span style="color: var(--purple)">4</span>);
+  x = x * <span style="color: var(--purple)">0x27d4eb2d</span>;
+  x = x ^ (x >> <span style="color: var(--purple)">15</span>);
+  <span style="color: var(--blue)">return</span> x;
+}</pre>
+                <div class="hash-output" id="hash-output"></div>
+              </div>
+
+              <div class="seed-card">
+                <div class="seed-card-title">📛 Name Generation</div>
+                <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">Names are generated from Origin seed using race-specific templates:</p>
+                <div style="font-size: 28px; color: var(--gold); margin: 16px 0;" class="px" id="seed-gen-name">AELOR</div>
+                <pre class="hash-code" style="font-size: 11px;">hash(Origin, 0xEA) % prefixes → prefix
+hash(Origin, 0xC8) % templates → template
+result = template.replace("{prefix}", prefix)</pre>
+                <p style="color: var(--text-muted); font-size: 11px; margin-top: 12px;">201 race templates + 20 culture templates in game</p>
+              </div>
+            </div>
+
+            <div class="seed-card" style="margin-top: 16px;">
+              <div class="seed-card-title">📊 Wire Protocol</div>
+              <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 12px;">How seeds are transmitted in the network protocol:</p>
+              <pre class="hash-code">Tag 0x000E: ACTOR record (40 bytes)
+├─ +0x01: Class (u8)      // 1=warrior, 2=ranger, 3=mage, 4=rogue
+├─ +0x02: Gender (u8)     // 0=male, 1=female
+├─ +0x04: Model (u32)     // Species/race ID (0-202)
+├─ +0x0C: Body (u32)      // Body variation seed
+├─ +0x10: Detail (u32)    // Detail variation seed
+└─ +0x18: Level (u32)     // Character level
+
+64-bit combined seed: Body | (Detail << 32)</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCS PAGE -->
+      <div class="page" id="page-docs">
+        <div class="docs-layout">
+          <nav class="docs-nav">
+            <div class="sidebar-title">Documentation</div>
+            <a href="#" class="nav-link" style="display: block; margin: 4px 0;">Overview</a>
+            <a href="#" class="nav-link" style="display: block; margin: 4px 0;">Species Types</a>
+            <a href="#" class="nav-link" style="display: block; margin: 4px 0;">Body Parts</a>
+            <a href="#" class="nav-link" style="display: block; margin: 4px 0;">Rendering</a>
+          </nav>
+          <div class="docs-content">
+            <div class="docs-section">
+              <h2>Creature Generation System</h2>
+              <p>Cube World uses a sophisticated procedural generation system to create creature appearances. Each creature is defined by its species (model ID) and three 32-bit seeds that control its visual appearance.</p>
+              
+              <h3>Species Types (SpeciesType enum)</h3>
+              <p>The game classifies creatures into these categories:</p>
+              <pre class="hash-code">SpeciesNone = 0        // Invalid/placeholder
+SpeciesPlant = 1       // Static plants
+SpeciesObject = 2      // Interactive objects
+SpeciesHumanoid = 3    // Bipedal creatures (players, NPCs)
+SpeciesAnimal = 4      // Quadruped animals
+SpeciesUndead = 5      // Undead creatures
+SpeciesDemon = 6       // Demon creatures
+SpeciesPlantCreature = 7  // Animated plant creatures</pre>
+
+              <h3>Body Part Structure</h3>
+              <p>Each creature has these body part slots:</p>
+              <pre class="hash-code">HiddenPartHead = 0x01         // Head
+HiddenPartHair = 0x02         // Hair/mane
+HiddenPartShoulderArmor = 0x04 // Shoulder armor
+HiddenPartChest = 0x08        // Chest/body
+HiddenPartLeftHand = 0x10     // Left hand/front-left leg
+HiddenPartRightHand = 0x20    // Right hand/front-right leg
+HiddenPartWeapons = 0x40      // Held weapons
+HiddenPartLeftFoot = 0x80     // Left foot/back-left leg
+HiddenPartRightFoot = 0x100   // Right foot/back-right leg</pre>
+
+              <h3>Part Positions (from Creature.h)</h3>
+              <p>Default positions for humanoid creatures:</p>
+              <pre class="hash-code">headPosition  = (0, 0.5, 5)     headScale  = 1.01
+chestPosition = (0, 0, -5)      chestScale = 1.0
+handsPosition = (±6, 0, 0)      handsScale = 1.0
+feetPosition  = (±3, 1, -10.5)  feetScale  = 0.98</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
