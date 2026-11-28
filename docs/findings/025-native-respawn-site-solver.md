@@ -1,0 +1,26 @@
+# 0.2.5 E-respawn terrain anchors — c5c08b24
+
+**The selector-3 center is computable for arbitrary XY, without a tile archive or a native DLL at runtime.** `CWO/WollayEmu.Game/RespawnSites025.cs:10–23` exposes `CenterOfCell(uint? seed, int cellX, int cellY)`; line 29 exposes `Near(uint? seed, CharacterPosition025 point)`. Null selects the unchanged stock terrain; any numeric seed, including zero, selects the local CUSTOM seed transformation. Returned XY uses protocol 32.16 and Z is zero. Invalid session XY returns null; corpse Z is irrelevant.
+
+## Exact native center
+
+AVX2 SHA-256 `574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17`; baseline `f86e660dbcc40dc04018556e08b23ef24a8ee72eabffd5677e3db500df3fc1d8`. The normal generators are `0x22F120 / 0x20A7C0`. AVX2 `0x236E99..0x237066` / baseline `0x2113B7..0x211584` perform **nine** `mov word ptr [...+0x15], 3` stores to the center and all eight neighbors. This writes selector 3 and sub-ID 0, not a cemetery ID. The stamp copies its center height across the nine tiles; the two server corrections still sent Z=0.
+
+* Let `mix(v)`: `v=(v^(v>>13))*0x4BF19F61; return v^(v>>16)`; arithmetic wraps at 32 bits. `key=cx*0x165667B1+cy*0x27D4EB2F`. AVX2 `0x236D69..0x236E2A` computes local X and Y independently as `clamp(((mix(key+salt)%60)+2) XOR 32,1,62)`, salts **X `0x52E81374`, Y `0xF935F0A2`**. Final voxel center on each axis is `cell*1024 + localTile*16 + 8`.
+* Exception: region classifier byte **15..19** uses **local `(16,32)`** (`0x236D4C..0x236D64`), not the coordinate lanes. `0x115292..0x11534A`, `0x116F90..0x11720E` require `cx,cy>=2`, `mix(key+0x5235E0A4)%28 == 0`, none of the eight adjacent cells passing that same hash gate, and all nine passing the low-height test. `0x117220..0x117357` uses two transformed 2D simplex samples and threshold **strictly below 525.0f** (constant `0x502300` in 0.2.5; 523 from an older build is wrong). `RespawnSites025.cs:80–103` ports the actual double-coordinate/single-result evaluation and arithmetic. The hash lanes themselves are not salted with a master seed. Only the noise permutation relevant to this special-class decision changes, as specified by `CWO/WollayEmu.Game/tools/survey_sites025.py:57–66` (`value ^ (key(i) & 255)`); the four independently rekeyed macro offsets are not sampled by this gate.
+
+## Which center
+
+| Last pre-E corpse XY (archived client upload) | Actual E correction, Z=0 | Closest vs next closest center |
+|---|---|---|
+| `(1834904900.59050,1347803169.57259)`; C2S seq 10081, `run-mitm/dtls-plain.jsonl` byte 4686240652 | `(1834905000,1347803032)`; S2C 9942, byte 4686784101 | **169.73** vs **467.79** voxels. The corpse was in cell `(1791899,1316214)` and revived in **`(1791899,1316213)`**. A death-cell-only algorithm is disproved. |
+| `(3135260274.39836,2512585777.90781)`; C2S 629802, byte 5000150184 | `(3135260296,2512585944)`; S2C 607370, byte 5001004150 | **167.49** vs **296.37**. The chosen center was in the corpse's cell `(3061777,2453697)`. |
+
+`Near` implements closest Euclidean **horizontal** distance, including sub-voxel fractions. A 5×5 cell window suffices mathematically: the death cell already has a candidate at distance ≤√2×1000, whereas all cells three or more away on an axis start over 2048 away. No unsigned wrap at world edges. **The native center computation is recovered; nearest selection is supported by both recordings but the server algorithm/radius and exact ties are unobserved.** CUSTOM breaks ties by ascending cell Y then X. At Irawen market `(2147485305,2147486482)`, the verified nearest center is `(2147485800,2147486264)`, 540.88 away, not the market's own cell center (705.05).
+
+## Verification and primary hooks
+
+* All **13** cells in the retained [stock actor fixtures](025-stock-actor-cell-fixtures.zip) matched. All **169** independent [seed-2027 decorated cells](025-irawen-2027-cells.zip) matched (including classes 16,17,18); center digest `34e70d291d5cb8d03c96e0a4de18c9c0bcc284d6c4b7a19efcfe6d3d8037f2f5`.
+* **96 additional world-wide coordinates** biased to the 1/28 candidacy gate were passed to each *unchanged* stock DLL's normal cell generator in an isolated offline process. Both emitted exactly nine selector-3 tiles in every cell and agreed on every center and class, including **26 special cells covering all five exceptional classes**. The production C# solver independently reproduced the center digest `92900174e311441cadc88d559901edcebe5caffba6ed100669abe5845781fee8`. No game instance or service was used.
+* `CWO/WollayEmu.Game.Tests/RespawnSiteTests.cs:8` defines `NativeRespawnSites025()`; the fixture passed directly and `dotnet build CWO/WollayEmu.Game.Tests/WollayEmu.Game.Tests.csproj --no-restore -c Release` returned **0 warnings, 0 errors**. Register `Test("stock and seed-specific native respawn sites", NativeRespawnSites025);` in the shared runner.
+* In `CharacterSession025.Death.cs::NearbyRevival025`, use `RespawnSites025.Near(worldSeed025, death)` in place of the arbitrary next-tile guess. For game-original behavior prefer the terrain result for every valid corpse XY; any deliberately chosen live-ally exception remains a separate CUSTOM policy, unsupported by these two records. Preserve the primary's existing atomic HP/position/death-marker transaction. No shared session/HP files were edited by this worker.

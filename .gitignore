@@ -1,0 +1,33 @@
+# Build outputs
+*.exe
+*.obj
+*.o
+*.dll
+*.so
+*.dylib
+*.lib
+*.a
+
+# IDE
+.vs/
+.vscode/
+*.sln
+*.vcxproj*
+.idea/
+*.user
+
+# CMake
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary
+*.tmp
+*.swp
+*~

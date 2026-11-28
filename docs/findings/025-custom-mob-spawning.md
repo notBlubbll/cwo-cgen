@@ -1,0 +1,24 @@
+# CUSTOM 0.2.5: automatic encounters in the running game
+
+The local CUSTOM server now populates the world on ordinary Play. Encounters have stable world IDs; one nearby game client runs the native placement and roaming code, while the server accepts its movement and sends it to the other viewers. Real players and Echo have priority in the existing 32 remote actor slots.
+
+## What was reproduced
+
+The catalogue contains 46 archived creature records from 15 distinct sites across 11 species: cat, chicken, cow, gnobold, hedgehog, lemon beetle, mole, pig, pony, radish creature sprout and snail. Pack spacing, class variants, appearance seeds, level, life, equipment and placement masks are taken from the recorded introductions. Mode 1 is the stock roaming behavior observed in those packs. `CWO/WollayEmu.Game/MobEncounters025.cs:63–64`: `// ponies 166..167 and gnobolds 189..191 were distinct sites in the same identity cell.` The comments next to each pack identify its recording stream and sequence range. Profile composition counts distinct sites, not packets or visits.
+
+Which sites a particular CUSTOM seed populates is a local policy. The captures do not establish the official biome density, reroll timing, or when the server assigns a hostile target. Damage, drops, quest rewards and kill credit are outside this spawning implementation. Watching an animal assigns neither friendship nor a character card.
+
+## Live evidence (local realm, seed 2027)
+
+- 0.2.5 game PID 19976, emulator PID 21600, build `c5c08b24`, protocol 27. The release DLL deployed to `run-emu/WollayEmu.Game.dll` matched the compiled file byte-for-byte, SHA-256 `edff3b780d3d3f02e2a82c5f6d89978cb04dfabcf339f5c7689d5212fefc4b47`.
+- Two F9 snapshots showed **nine different moving pigs** near Blubbll at Irawen Village. Each had model 54, type 5, an independent world ID and owner control. Sample ground elevations ranged from 601.41 to 604.41. Five pigs had meshes submitted in the camera frustum; several are visible in the [game screenshot](025-custom-mob-spawning.png). Native F9 file names and selected rows are in the [observation data](025-custom-mob-views.json). The server separately logged `native terrain placement accepted: Pig` and `native movement accepted: Pig` for instance 1473 at 04:31:18 local time.
+- A second independent, non-rendering protocol client joined the same running realm. It sent no character motion and no creature motion. All **eight of eight** in-range native pig IDs were matched by the observer at each of three samples over 21.47 seconds. All eight moved. The largest separation from the nearest network position in the sample window was 1.021 world units; the two receivers are not frame-locked. Example: instance 1477, native Z=603.41, remote Z=603.40999, three-axis separation 0.462. `025-custom-mob-views.json:858–859`: `"distance": 0.462,` / `"seen_moving": true`.
+- The saved roster, including Blubbll's fixed-point position, equipment, slot, Origin and appearance, compared equal with the pre-deploy copy apart from Blubbll's normal Played/Updated timestamps. No official character was used.
+
+## Regression and ownership results
+
+- `dotnet run --project CWO/WollayEmu.Game.Tests -c Release --no-restore` → `passed 33, failed 0`. The codec round-tripped 36,697 archived messages; all 27 creation replay steps matched. Nine starting origins across five seeds had 3–18 creatures within 96 units. The word-level tests cover delayed/split receipts, stale identity and epoch, human slot reclamation and a region change in the same packet as stale owner motion.
+- A separate loopback UDP fixture with private character storage verified native rows for **all 11 species**, idle observer delivery, rejection of observer writes, and preservation of the same ID and XYZ across disconnect/handoff. With the same running emulator, changing the terrain seed while playing kept existing clients in one world. After disconnect the next client loaded the new seed; switching back restored the original encounter signatures.
+- Live testing exposed a difference between the native home behavior and a hard server leash: pigs sometimes walk beyond the initial tile. The server now indexes an animal at its **current** position and keeps its generator tile alive while any viewer sees it. The protocol publishes the initial terrain-resolved XY as a native roaming anchor; validation limits individual steps, not total travel. A regression follows one ID 360 units, cycles 140 distant regions, then hands it to a second controller without a clone or a ghost.
+
+The source recordings used here are archived. A fresh official-server NPC recording remains outstanding: the running CWO+ account selector offered only the emulated profile, with no signed-in official account. An official play session on an approved character is needed for that comparison.

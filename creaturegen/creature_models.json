@@ -1,0 +1,1025 @@
+[
+  {
+    "m": 0,
+    "g": 0,
+    "n": "ELF"
+  },
+  {
+    "m": 0,
+    "g": 1,
+    "n": "ELF (f)"
+  },
+  {
+    "m": 1,
+    "g": 0,
+    "n": "HUMAN"
+  },
+  {
+    "m": 1,
+    "g": 1,
+    "n": "HUMAN (f)"
+  },
+  {
+    "m": 2,
+    "g": 0,
+    "n": "DWARF"
+  },
+  {
+    "m": 2,
+    "g": 1,
+    "n": "DWARF (f)"
+  },
+  {
+    "m": 3,
+    "g": 0,
+    "n": "GOBLIN"
+  },
+  {
+    "m": 3,
+    "g": 1,
+    "n": "GOBLIN (f)"
+  },
+  {
+    "m": 4,
+    "g": 0,
+    "n": "LIZARDMAN",
+    "c": 1
+  },
+  {
+    "m": 4,
+    "g": 1,
+    "n": "LIZARDMAN (f)"
+  },
+  {
+    "m": 5,
+    "g": 0,
+    "n": "UNDEAD"
+  },
+  {
+    "m": 5,
+    "g": 1,
+    "n": "UNDEAD (f)"
+  },
+  {
+    "m": 6,
+    "g": 0,
+    "n": "FROGMAN"
+  },
+  {
+    "m": 6,
+    "g": 1,
+    "n": "FROGMAN (f)"
+  },
+  {
+    "m": 7,
+    "g": 0,
+    "n": "ORC"
+  },
+  {
+    "m": 7,
+    "g": 1,
+    "n": "ORC (f)"
+  },
+  {
+    "m": 8,
+    "g": 1,
+    "n": "GREEN SLIME"
+  },
+  {
+    "m": 8,
+    "g": 0,
+    "n": "ZOMBIE",
+    "c": 1
+  },
+  {
+    "m": 9,
+    "g": 0,
+    "n": "BLUE SLIME",
+    "c": 1
+  },
+  {
+    "m": 9,
+    "g": 1,
+    "n": "PINK SLIME"
+  },
+  {
+    "m": 10,
+    "g": 1,
+    "n": "HEDGEHOG"
+  },
+  {
+    "m": 10,
+    "g": 0,
+    "n": "YELLOW SLIME"
+  },
+  {
+    "m": 11,
+    "g": 1,
+    "n": "CRAB"
+  },
+  {
+    "m": 11,
+    "g": 0,
+    "n": "HORNET"
+  },
+  {
+    "m": 12,
+    "g": 0,
+    "n": "BAT"
+  },
+  {
+    "m": 12,
+    "g": 1,
+    "n": "TROLL"
+  },
+  {
+    "m": 13,
+    "g": 1,
+    "n": "BUSH"
+  },
+  {
+    "m": 13,
+    "g": 0,
+    "n": "OGRE"
+  },
+  {
+    "m": 14,
+    "g": 1,
+    "n": "IRON DEPOSIT"
+  },
+  {
+    "m": 14,
+    "g": 0,
+    "n": "SNOW BUSH"
+  },
+  {
+    "m": 15,
+    "g": 1,
+    "n": "GOLD DEPOSIT"
+  },
+  {
+    "m": 15,
+    "g": 0,
+    "n": "SILVER DEPOSIT"
+  },
+  {
+    "m": 16,
+    "g": 0,
+    "n": "EMERALD DEPOSIT"
+  },
+  {
+    "m": 16,
+    "g": 1,
+    "n": "SAPPHIRE DEPOSIT"
+  },
+  {
+    "m": 17,
+    "g": 1,
+    "n": "DIAMOND DEPOSIT"
+  },
+  {
+    "m": 17,
+    "g": 0,
+    "n": "RUBY DEPOSIT"
+  },
+  {
+    "m": 18,
+    "g": 1,
+    "n": "MOLE"
+  },
+  {
+    "m": 18,
+    "g": 0,
+    "n": "WATER BUBBLE"
+  },
+  {
+    "m": 19,
+    "g": 1,
+    "n": "OLD MAN"
+  },
+  {
+    "m": 19,
+    "g": 0,
+    "n": "SKELETON"
+  },
+  {
+    "m": 20,
+    "g": 0,
+    "n": "COLLIE"
+  },
+  {
+    "m": 20,
+    "g": 1,
+    "n": "SHEPHERD DOG"
+  },
+  {
+    "m": 21,
+    "g": 1,
+    "n": "ALPACA"
+  },
+  {
+    "m": 21,
+    "g": 0,
+    "n": "SKULL BULL"
+  },
+  {
+    "m": 22,
+    "g": 0,
+    "n": "BROWN ALPACA"
+  },
+  {
+    "m": 22,
+    "g": 1,
+    "n": "EGG"
+  },
+  {
+    "m": 23,
+    "g": 1,
+    "n": "TERRIER"
+  },
+  {
+    "m": 23,
+    "g": 0,
+    "n": "TURTLE"
+  },
+  {
+    "m": 24,
+    "g": 0,
+    "n": "SCOTTISH TERRIER"
+  },
+  {
+    "m": 24,
+    "g": 1,
+    "n": "WOLF"
+  },
+  {
+    "m": 25,
+    "g": 1,
+    "n": "CAT"
+  },
+  {
+    "m": 25,
+    "g": 0,
+    "n": "PANTHER"
+  },
+  {
+    "m": 26,
+    "g": 0,
+    "n": "BROWN CAT"
+  },
+  {
+    "m": 26,
+    "g": 1,
+    "n": "WHITE CAT"
+  },
+  {
+    "m": 27,
+    "g": 0,
+    "n": "PIG"
+  },
+  {
+    "m": 27,
+    "g": 1,
+    "n": "SHEEP"
+  },
+  {
+    "m": 28,
+    "g": 0,
+    "n": "BUNNY"
+  },
+  {
+    "m": 28,
+    "g": 1,
+    "n": "PORCUPINE"
+  },
+  {
+    "m": 29,
+    "g": 0,
+    "n": "FRIGHTENER"
+  },
+  {
+    "m": 29,
+    "g": 1,
+    "n": "SAND HORROR"
+  },
+  {
+    "m": 30,
+    "g": 1,
+    "n": "ROCKLING"
+  },
+  {
+    "m": 30,
+    "g": 0,
+    "n": "WIZARD"
+  },
+  {
+    "m": 31,
+    "g": 0,
+    "n": "GNOLL"
+  },
+  {
+    "m": 31,
+    "g": 1,
+    "n": "POLAR GNOLL"
+  },
+  {
+    "m": 32,
+    "g": 1,
+    "n": "GNOBOLD"
+  },
+  {
+    "m": 32,
+    "g": 0,
+    "n": "MONKEY"
+  },
+  {
+    "m": 33,
+    "g": 1,
+    "n": "INSECT GUARD"
+  },
+  {
+    "m": 33,
+    "g": 0,
+    "n": "INSECTOID"
+  },
+  {
+    "m": 34,
+    "g": 1,
+    "n": "CHICKEN"
+  },
+  {
+    "m": 34,
+    "g": 0,
+    "n": "CROW"
+  },
+  {
+    "m": 35,
+    "g": 1,
+    "n": "PARROT"
+  },
+  {
+    "m": 35,
+    "g": 0,
+    "n": "SEAGULL"
+  },
+  {
+    "m": 36,
+    "g": 0,
+    "n": "FLY"
+  },
+  {
+    "m": 36,
+    "g": 1,
+    "n": "MIDGE"
+  },
+  {
+    "m": 37,
+    "g": 0,
+    "n": "MOSQUITO"
+  },
+  {
+    "m": 37,
+    "g": 1,
+    "n": "PLAIN RUNNER"
+  },
+  {
+    "m": 38,
+    "g": 0,
+    "n": "LEAF RUNNER"
+  },
+  {
+    "m": 38,
+    "g": 1,
+    "n": "SNOW RUNNER"
+  },
+  {
+    "m": 39,
+    "g": 0,
+    "n": "DESERT RUNNER"
+  },
+  {
+    "m": 39,
+    "g": 1,
+    "n": "PEACOCK"
+  },
+  {
+    "m": 40,
+    "g": 1,
+    "n": "DUCKBILL"
+  },
+  {
+    "m": 40,
+    "g": 0,
+    "n": "FROG"
+  },
+  {
+    "m": 41,
+    "g": 1,
+    "n": "ANUBIS"
+  },
+  {
+    "m": 41,
+    "g": 0,
+    "n": "CROCODILE"
+  },
+  {
+    "m": 42,
+    "g": 0,
+    "n": "HORUS"
+  },
+  {
+    "m": 42,
+    "g": 1,
+    "n": "JESTER"
+  },
+  {
+    "m": 43,
+    "g": 1,
+    "n": "DJINN"
+  },
+  {
+    "m": 43,
+    "g": 0,
+    "n": "SPECTRINO"
+  },
+  {
+    "m": 44,
+    "g": 1,
+    "n": "IMP"
+  },
+  {
+    "m": 44,
+    "g": 0,
+    "n": "MINOTAUR"
+  },
+  {
+    "m": 45,
+    "g": 1,
+    "n": "BITER"
+  },
+  {
+    "m": 45,
+    "g": 0,
+    "n": "SQUID"
+  },
+  {
+    "m": 46,
+    "g": 0,
+    "n": "KOALA"
+  },
+  {
+    "m": 46,
+    "g": 1,
+    "n": "SQUIRREL"
+  },
+  {
+    "m": 47,
+    "g": 1,
+    "n": "OWL"
+  },
+  {
+    "m": 47,
+    "g": 0,
+    "n": "RACCOON"
+  },
+  {
+    "m": 48,
+    "g": 0,
+    "n": "PENGUIN"
+  },
+  {
+    "m": 48,
+    "g": 1,
+    "n": "WEREWOLF"
+  },
+  {
+    "m": 49,
+    "g": 1,
+    "n": "PONY"
+  },
+  {
+    "m": 49,
+    "g": 0,
+    "n": "VAMPIRE",
+    "c": 1
+  },
+  {
+    "m": 50,
+    "g": 0,
+    "n": "CAMEL"
+  },
+  {
+    "m": 50,
+    "g": 1,
+    "n": "COW"
+  },
+  {
+    "m": 51,
+    "g": 0,
+    "n": "BARK BEETLE"
+  },
+  {
+    "m": 51,
+    "g": 1,
+    "n": "FIRE BEETLE"
+  },
+  {
+    "m": 52,
+    "g": 1,
+    "n": "LEMON BEETLE"
+  },
+  {
+    "m": 52,
+    "g": 0,
+    "n": "SNOUT BEETLE"
+  },
+  {
+    "m": 53,
+    "g": 1,
+    "n": "GOLEM"
+  },
+  {
+    "m": 53,
+    "g": 0,
+    "n": "HELL DEMON"
+  },
+  {
+    "m": 54,
+    "g": 0,
+    "n": "EMBER GOLEM"
+  },
+  {
+    "m": 54,
+    "g": 1,
+    "n": "SNOW GOLEM"
+  },
+  {
+    "m": 55,
+    "g": 1,
+    "n": "CYCLOPS"
+  },
+  {
+    "m": 55,
+    "g": 0,
+    "n": "YETI"
+  },
+  {
+    "m": 56,
+    "g": 1,
+    "n": "LICH"
+  },
+  {
+    "m": 56,
+    "g": 0,
+    "n": "MAMMOTH"
+  },
+  {
+    "m": 57,
+    "g": 1,
+    "n": "COTTON PLANT"
+  },
+  {
+    "m": 57,
+    "g": 0,
+    "n": "SNOW BERRY BUSH"
+  },
+  {
+    "m": 58,
+    "g": 1,
+    "n": "COBWEB SCRUB"
+  },
+  {
+    "m": 58,
+    "g": 0,
+    "n": "SCRUB"
+  },
+  {
+    "m": 59,
+    "g": 0,
+    "n": "FIRE SCRUB"
+  },
+  {
+    "m": 59,
+    "g": 1,
+    "n": "GINSENG"
+  },
+  {
+    "m": 60,
+    "g": 0,
+    "n": "CACTUS"
+  },
+  {
+    "m": 60,
+    "g": 1,
+    "n": "THORN TREE"
+  },
+  {
+    "m": 61,
+    "g": 1,
+    "n": "AIM"
+  },
+  {
+    "m": 61,
+    "g": 0,
+    "n": "SCARE CROW"
+  },
+  {
+    "m": 62,
+    "g": 0,
+    "n": "DUMMY",
+    "c": 1
+  },
+  {
+    "m": 62,
+    "g": 1,
+    "n": "VASE"
+  },
+  {
+    "m": 63,
+    "g": 1,
+    "n": "BLUE FISH"
+  },
+  {
+    "m": 63,
+    "g": 0,
+    "n": "BOMB"
+  },
+  {
+    "m": 64,
+    "g": 1,
+    "n": "SEAHORSE"
+  },
+  {
+    "m": 64,
+    "g": 0,
+    "n": "YELLOW FISH"
+  },
+  {
+    "m": 65,
+    "g": 0,
+    "n": "MERMAID"
+  },
+  {
+    "m": 65,
+    "g": 1,
+    "n": "MERMAN"
+  },
+  {
+    "m": 66,
+    "g": 1,
+    "n": "LANTERN FISH"
+  },
+  {
+    "m": 66,
+    "g": 0,
+    "n": "SHARK"
+  },
+  {
+    "m": 67,
+    "g": 0,
+    "n": "MAW FISH"
+  },
+  {
+    "m": 67,
+    "g": 1,
+    "n": "PIRANHA"
+  },
+  {
+    "m": 68,
+    "g": 1,
+    "n": "BEAVER"
+  },
+  {
+    "m": 68,
+    "g": 0,
+    "n": "BLOW FISH"
+  },
+  {
+    "m": 69,
+    "g": 0,
+    "n": "MOOSE"
+  },
+  {
+    "m": 69,
+    "g": 1,
+    "n": "ZEBRA"
+  },
+  {
+    "m": 70,
+    "g": 0,
+    "n": "ELEPHANT"
+  },
+  {
+    "m": 70,
+    "g": 1,
+    "n": "ICELING"
+  },
+  {
+    "m": 71,
+    "g": 1,
+    "n": "OSTRICH"
+  },
+  {
+    "m": 71,
+    "g": 0,
+    "n": "RHINO"
+  },
+  {
+    "m": 72,
+    "g": 0,
+    "n": "LION"
+  },
+  {
+    "m": 72,
+    "g": 1,
+    "n": "LIONESS"
+  },
+  {
+    "m": 73,
+    "g": 1,
+    "n": "SKELETON HORSE"
+  },
+  {
+    "m": 73,
+    "g": 0,
+    "n": "SKELETON KNIGHT"
+  },
+  {
+    "m": 74,
+    "g": 1,
+    "n": "HYENA"
+  },
+  {
+    "m": 74,
+    "g": 0,
+    "n": "SORCERER"
+  },
+  {
+    "m": 75,
+    "g": 0,
+    "n": "GIRAFFE"
+  },
+  {
+    "m": 75,
+    "g": 1,
+    "n": "WARTHOG"
+  },
+  {
+    "m": 76,
+    "g": 0,
+    "n": "ANTELOPE"
+  },
+  {
+    "m": 76,
+    "g": 1,
+    "n": "MAKAKE"
+  },
+  {
+    "m": 77,
+    "g": 1,
+    "n": "LAVA TURTLE"
+  },
+  {
+    "m": 77,
+    "g": 0,
+    "n": "SKELETON DOG"
+  },
+  {
+    "m": 78,
+    "g": 0,
+    "n": "MANTIS"
+  },
+  {
+    "m": 78,
+    "g": 1,
+    "n": "PLANT CREATURE"
+  },
+  {
+    "m": 79,
+    "g": 0,
+    "n": "RADISH CREATURE"
+  },
+  {
+    "m": 79,
+    "g": 1,
+    "n": "RADISH CREATURE SPROUT"
+  },
+  {
+    "m": 80,
+    "g": 1,
+    "n": "ONIONLING"
+  },
+  {
+    "m": 80,
+    "g": 0,
+    "n": "PLANT CREATURE SPROUT"
+  },
+  {
+    "m": 81,
+    "g": 0,
+    "n": "DESERT ONIONLING"
+  },
+  {
+    "m": 81,
+    "g": 1,
+    "n": "SEEKER"
+  },
+  {
+    "m": 82,
+    "g": 0,
+    "n": "BABY ELEPHANT"
+  },
+  {
+    "m": 82,
+    "g": 1,
+    "n": "BABY MAMMOTH"
+  },
+  {
+    "m": 83,
+    "g": 0,
+    "n": "PIRATE"
+  },
+  {
+    "m": 83,
+    "g": 1,
+    "n": "PIRATE (f)"
+  },
+  {
+    "m": 84,
+    "g": 1,
+    "n": "FLAMINGO"
+  },
+  {
+    "m": 84,
+    "g": 0,
+    "n": "PIRATE CAPTAIN"
+  },
+  {
+    "m": 85,
+    "g": 1,
+    "n": "SILVER LION"
+  },
+  {
+    "m": 85,
+    "g": 0,
+    "n": "TOUCAN"
+  },
+  {
+    "m": 86,
+    "g": 0,
+    "n": "BLUE TURTLE"
+  },
+  {
+    "m": 86,
+    "g": 1,
+    "n": "SNOW GNOBOLD"
+  },
+  {
+    "m": 87,
+    "g": 0,
+    "n": "SAVAGE DOG"
+  },
+  {
+    "m": 87,
+    "g": 1,
+    "n": "SNOW LION"
+  },
+  {
+    "m": 88,
+    "g": 1,
+    "n": "SNOW LEOPARD"
+  },
+  {
+    "m": 88,
+    "g": 0,
+    "n": "SNOW LIONESS"
+  },
+  {
+    "m": 89,
+    "g": 0,
+    "n": "ALPHA DOG"
+  },
+  {
+    "m": 89,
+    "g": 1,
+    "n": "FLYING EYE"
+  },
+  {
+    "m": 90,
+    "g": 1,
+    "n": "DARK CULTIST"
+  },
+  {
+    "m": 90,
+    "g": 0,
+    "n": "DEMON MARAUDER"
+  },
+  {
+    "m": 91,
+    "g": 1,
+    "n": "CRAWLER"
+  },
+  {
+    "m": 91,
+    "g": 0,
+    "n": "DARK CULTIST (f)",
+    "c": 1
+  },
+  {
+    "m": 92,
+    "g": 0,
+    "n": "NECROMANCER"
+  },
+  {
+    "m": 92,
+    "g": 1,
+    "n": "TREANT"
+  },
+  {
+    "m": 93,
+    "g": 1,
+    "n": "MANA DEER"
+  },
+  {
+    "m": 93,
+    "g": 0,
+    "n": "WRAITH"
+  },
+  {
+    "m": 94,
+    "g": 0,
+    "n": "CHILING"
+  },
+  {
+    "m": 94,
+    "g": 1,
+    "n": "CHILING SPROUT"
+  },
+  {
+    "m": 95,
+    "g": 1,
+    "n": "BLOOMLING"
+  },
+  {
+    "m": 95,
+    "g": 0,
+    "n": "HABANERO"
+  },
+  {
+    "m": 96,
+    "g": 0,
+    "n": "CATERPILLAR"
+  },
+  {
+    "m": 96,
+    "g": 1,
+    "n": "EARTH CATERPILLAR"
+  },
+  {
+    "m": 97,
+    "g": 1,
+    "n": "DARK JESTER"
+  },
+  {
+    "m": 97,
+    "g": 0,
+    "n": "SNAIL"
+  },
+  {
+    "m": 98,
+    "g": 0,
+    "n": "MEAN MUSHROOM"
+  },
+  {
+    "m": 98,
+    "g": 1,
+    "n": "MONSTROSITY"
+  },
+  {
+    "m": 99,
+    "g": 1,
+    "n": "ANGEL",
+    "c": 1
+  },
+  {
+    "m": 99,
+    "g": 0,
+    "n": "DEMON PORTAL"
+  },
+  {
+    "m": 100,
+    "g": 1,
+    "n": "DEMONIC IDOL"
+  },
+  {
+    "m": 100,
+    "g": 0,
+    "n": "FOREST SPIRIT",
+    "c": 1
+  },
+  {
+    "m": 101,
+    "g": 0,
+    "n": "DARK TROLL"
+  }
+]

@@ -1,0 +1,1350 @@
+{
+  "mode": "local CUSTOM 0.2.5",
+  "world_seed": 2027,
+  "game_pid": 19976,
+  "emulator_sha256": "edff3b780d3d3f02e2a82c5f6d89978cb04dfabcf339f5c7689d5212fefc4b47",
+  "compared_roster_excluding_play_timestamps": true,
+  "dumps": [
+    {
+      "dump": "creatures-1795750283495-19976-320228030-F9.txt",
+      "frame": "time_ms=320228030 world_tick=275 remote_sequence=137 appearance_sequence=8 multiplayer=1 online=1 replication_protocol=27 hovered_slot=-1",
+      "animals": [
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1473
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 23,
+          "native_xyz": [
+            2147485238.68,
+            2147486407.41,
+            603.409999996
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1477
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 24,
+          "native_xyz": [
+            2147485239.42,
+            2147486397.71,
+            604.410000006
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1476
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 25,
+          "native_xyz": [
+            2147485236.76,
+            2147486412.98,
+            603.409999996
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1474
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 27,
+          "native_xyz": [
+            2147485238.04,
+            2147486416.23,
+            603.409999996
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1609
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 28,
+          "native_xyz": [
+            2147485256.71,
+            2147486519.34,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1610
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 29,
+          "native_xyz": [
+            2147485251.87,
+            2147486532.56,
+            601.409999996
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1612
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 30,
+          "native_xyz": [
+            2147485255.73,
+            2147486515.71,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1611
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 31,
+          "native_xyz": [
+            2147485260.07,
+            2147486519.44,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1613
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 32,
+          "native_xyz": [
+            2147485256.05,
+            2147486523.53,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        }
+      ]
+    },
+    {
+      "dump": "creatures-1795750288715-19976-320233250-F9.txt",
+      "frame": "time_ms=320233250 world_tick=425 remote_sequence=295 appearance_sequence=10 multiplayer=1 online=1 replication_protocol=27 hovered_slot=-1",
+      "animals": [
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1473
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 23,
+          "native_xyz": [
+            2147485226.2,
+            2147486398.08,
+            604.410000006
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1477
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 24,
+          "native_xyz": [
+            2147485240.68,
+            2147486419.93,
+            603.409999996
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1476
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 25,
+          "native_xyz": [
+            2147485244.58,
+            2147486402.65,
+            603.410000006
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1474
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 27,
+          "native_xyz": [
+            2147485234.97,
+            2147486411.55,
+            604.410000006
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1609
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 28,
+          "native_xyz": [
+            2147485254.33,
+            2147486526.86,
+            601.409999996
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1610
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 29,
+          "native_xyz": [
+            2147485252.89,
+            2147486530.45,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1612
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 30,
+          "native_xyz": [
+            2147485257.1,
+            2147486508.32,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1611
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 31,
+          "native_xyz": [
+            2147485241.55,
+            2147486510.99,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1613
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 32,
+          "native_xyz": [
+            2147485256.06,
+            2147486526.55,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        }
+      ]
+    },
+    {
+      "dump": "creatures-1795750301708-19976-320246243-F9.txt",
+      "frame": "time_ms=320246243 world_tick=697 remote_sequence=570 appearance_sequence=18 multiplayer=1 online=1 replication_protocol=27 hovered_slot=2",
+      "animals": [
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1477
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 24,
+          "native_xyz": [
+            2147485253.24,
+            2147486407.2,
+            603.409999996
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1476
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 25,
+          "native_xyz": [
+            2147485228.01,
+            2147486412.32,
+            604.409999996
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1474
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 27,
+          "native_xyz": [
+            2147485240.63,
+            2147486423.41,
+            603.410000006
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1609
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 28,
+          "native_xyz": [
+            2147485266.34,
+            2147486513.35,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1610
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 29,
+          "native_xyz": [
+            2147485263.87,
+            2147486533.22,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1612
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 30,
+          "native_xyz": [
+            2147485256.18,
+            2147486508.75,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1611
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 31,
+          "native_xyz": [
+            2147485242.55,
+            2147486514.23,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1613
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 32,
+          "native_xyz": [
+            2147485249.24,
+            2147486524.1,
+            601.409999996
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        }
+      ]
+    },
+    {
+      "dump": "creatures-1795750312749-19976-320257284-F9.txt",
+      "frame": "time_ms=320257284 world_tick=986 remote_sequence=859 appearance_sequence=22 multiplayer=1 online=1 replication_protocol=27 hovered_slot=2",
+      "animals": [
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1477
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 24,
+          "native_xyz": [
+            2147485247.45,
+            2147486416.58,
+            602.409999996
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1476
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 25,
+          "native_xyz": [
+            2147485226.43,
+            2147486408.05,
+            604.410000006
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1474
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 27,
+          "native_xyz": [
+            2147485240.59,
+            2147486408.93,
+            603.409999996
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1609
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 28,
+          "native_xyz": [
+            2147485261.8,
+            2147486521.14,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1610
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 29,
+          "native_xyz": [
+            2147485245.87,
+            2147486525.54,
+            601.409999996
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1612
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 30,
+          "native_xyz": [
+            2147485265.21,
+            2147486515.3,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1611
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 31,
+          "native_xyz": [
+            2147485247.98,
+            2147486509.53,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1613
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 32,
+          "native_xyz": [
+            2147485255.39,
+            2147486530.45,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        }
+      ]
+    },
+    {
+      "dump": "creatures-1795750323174-19976-320267709-F9.txt",
+      "frame": "time_ms=320267709 world_tick=1292 remote_sequence=1166 appearance_sequence=28 multiplayer=1 online=1 replication_protocol=27 hovered_slot=2",
+      "animals": [
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1477
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 24,
+          "native_xyz": [
+            2147485246.08,
+            2147486394.9,
+            604.410000006
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1476
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 25,
+          "native_xyz": [
+            2147485227.93,
+            2147486408.47,
+            604.410000006
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1474
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 27,
+          "native_xyz": [
+            2147485251.22,
+            2147486409.69,
+            603.409999996
+          ],
+          "mesh_parts": 0,
+          "in_frustum": false
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1609
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 28,
+          "native_xyz": [
+            2147485256.62,
+            2147486507.67,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1610
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 29,
+          "native_xyz": [
+            2147485263.87,
+            2147486534.61,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1612
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 30,
+          "native_xyz": [
+            2147485264.86,
+            2147486512.48,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1611
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 31,
+          "native_xyz": [
+            2147485239.72,
+            2147486531.05,
+            601.409999996
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        },
+        {
+          "id": [
+            2097153,
+            2097154,
+            2,
+            1613
+          ],
+          "model": 54,
+          "type": 5,
+          "controlled": true,
+          "slot": 32,
+          "native_xyz": [
+            2147485254.21,
+            2147486523.25,
+            602.410000006
+          ],
+          "mesh_parts": 4,
+          "in_frustum": true
+        }
+      ]
+    }
+  ],
+  "observer_type": "second independent protocol-27 receiver on the same local server; no graphics, never submitted any character or creature motion",
+  "observer_comparisons": [
+    [
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1477
+        ],
+        "model": 54,
+        "native": [
+          2147485253.24,
+          2147486407.2,
+          603.409999996
+        ],
+        "observer": [
+          2147485252.8670807,
+          2147486407.472748,
+          603.4099884033203
+        ],
+        "distance": 0.462,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1476
+        ],
+        "model": 54,
+        "native": [
+          2147485228.01,
+          2147486412.32,
+          604.409999996
+        ],
+        "observer": [
+          2147485227.483673,
+          2147486411.814865,
+          604.4099884033203
+        ],
+        "distance": 0.73,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1474
+        ],
+        "model": 54,
+        "native": [
+          2147485240.63,
+          2147486423.41,
+          603.410000006
+        ],
+        "observer": [
+          2147485239.908737,
+          2147486423.520233,
+          603.4099884033203
+        ],
+        "distance": 0.73,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1609
+        ],
+        "model": 54,
+        "native": [
+          2147485266.34,
+          2147486513.35,
+          602.410000006
+        ],
+        "observer": [
+          2147485266.2058105,
+          2147486514.067093,
+          602.4099884033203
+        ],
+        "distance": 0.73,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1610
+        ],
+        "model": 54,
+        "native": [
+          2147485263.87,
+          2147486533.22,
+          602.410000006
+        ],
+        "observer": [
+          2147485263.8354797,
+          2147486533.5635223,
+          602.4099884033203
+        ],
+        "distance": 0.345,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1612
+        ],
+        "model": 54,
+        "native": [
+          2147485256.18,
+          2147486508.75,
+          602.410000006
+        ],
+        "observer": [
+          2147485256.739868,
+          2147486508.282501,
+          602.4099884033203
+        ],
+        "distance": 0.729,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1611
+        ],
+        "model": 54,
+        "native": [
+          2147485242.55,
+          2147486514.23,
+          602.410000006
+        ],
+        "observer": [
+          2147485243.080139,
+          2147486514.13385,
+          602.4099884033203
+        ],
+        "distance": 0.539,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1613
+        ],
+        "model": 54,
+        "native": [
+          2147485249.24,
+          2147486524.1,
+          601.409999996
+        ],
+        "observer": [
+          2147485249.0618134,
+          2147486523.395157,
+          601.4099884033203
+        ],
+        "distance": 0.727,
+        "seen_moving": true
+      }
+    ],
+    [
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1477
+        ],
+        "model": 54,
+        "native": [
+          2147485247.45,
+          2147486416.58,
+          602.409999996
+        ],
+        "observer": [
+          2147485247.566391,
+          2147486416.4093323,
+          602.4099884033203
+        ],
+        "distance": 0.207,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1476
+        ],
+        "model": 54,
+        "native": [
+          2147485226.43,
+          2147486408.05,
+          604.410000006
+        ],
+        "observer": [
+          2147485226.43367,
+          2147486408.0156403,
+          604.4099884033203
+        ],
+        "distance": 0.035,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1474
+        ],
+        "model": 54,
+        "native": [
+          2147485240.59,
+          2147486408.93,
+          603.409999996
+        ],
+        "observer": [
+          2147485240.4475555,
+          2147486408.7776947,
+          603.4099884033203
+        ],
+        "distance": 0.209,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1609
+        ],
+        "model": 54,
+        "native": [
+          2147485261.8,
+          2147486521.14,
+          602.410000006
+        ],
+        "observer": [
+          2147485261.825012,
+          2147486520.933136,
+          602.4099884033203
+        ],
+        "distance": 0.208,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1610
+        ],
+        "model": 54,
+        "native": [
+          2147485245.87,
+          2147486525.54,
+          601.409999996
+        ],
+        "observer": [
+          2147485245.671814,
+          2147486525.564163,
+          601.4099884033203
+        ],
+        "distance": 0.2,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1612
+        ],
+        "model": 54,
+        "native": [
+          2147485265.21,
+          2147486515.3,
+          602.410000006
+        ],
+        "observer": [
+          2147485265.094757,
+          2147486515.4712524,
+          602.4099884033203
+        ],
+        "distance": 0.206,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1611
+        ],
+        "model": 54,
+        "native": [
+          2147485247.98,
+          2147486509.53,
+          602.410000006
+        ],
+        "observer": [
+          2147485247.7814636,
+          2147486509.548538,
+          602.4099884033203
+        ],
+        "distance": 0.199,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1613
+        ],
+        "model": 54,
+        "native": [
+          2147485255.39,
+          2147486530.45,
+          602.410000006
+        ],
+        "observer": [
+          2147485255.468506,
+          2147486530.259384,
+          601.4099884033203
+        ],
+        "distance": 1.021,
+        "seen_moving": true
+      }
+    ],
+    [
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1477
+        ],
+        "model": 54,
+        "native": [
+          2147485246.08,
+          2147486394.9,
+          604.410000006
+        ],
+        "observer": [
+          2147485246.0732117,
+          2147486394.700989,
+          604.4099884033203
+        ],
+        "distance": 0.199,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1476
+        ],
+        "model": 54,
+        "native": [
+          2147485227.93,
+          2147486408.47,
+          604.410000006
+        ],
+        "observer": [
+          2147485227.9338684,
+          2147486408.474991,
+          604.4099884033203
+        ],
+        "distance": 0.006,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1474
+        ],
+        "model": 54,
+        "native": [
+          2147485251.22,
+          2147486409.69,
+          603.409999996
+        ],
+        "observer": [
+          2147485251.0928497,
+          2147486409.847458,
+          603.4099884033203
+        ],
+        "distance": 0.202,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1609
+        ],
+        "model": 54,
+        "native": [
+          2147485256.62,
+          2147486507.67,
+          602.410000006
+        ],
+        "observer": [
+          2147485256.604904,
+          2147486507.8713684,
+          602.4099884033203
+        ],
+        "distance": 0.202,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1610
+        ],
+        "model": 54,
+        "native": [
+          2147485263.87,
+          2147486534.61,
+          602.410000006
+        ],
+        "observer": [
+          2147485263.769394,
+          2147486534.434189,
+          602.4099884033203
+        ],
+        "distance": 0.203,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1612
+        ],
+        "model": 54,
+        "native": [
+          2147485264.86,
+          2147486512.48,
+          602.410000006
+        ],
+        "observer": [
+          2147485264.664612,
+          2147486512.523056,
+          602.4099884033203
+        ],
+        "distance": 0.2,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1611
+        ],
+        "model": 54,
+        "native": [
+          2147485239.72,
+          2147486531.05,
+          601.409999996
+        ],
+        "observer": [
+          2147485239.772766,
+          2147486531.2464294,
+          601.4099884033203
+        ],
+        "distance": 0.203,
+        "seen_moving": true
+      },
+      {
+        "id": [
+          2097153,
+          2097154,
+          2,
+          1613
+        ],
+        "model": 54,
+        "native": [
+          2147485254.21,
+          2147486523.25,
+          602.410000006
+        ],
+        "observer": [
+          2147485254.4858856,
+          2147486522.9506226,
+          602.4099884033203
+        ],
+        "distance": 0.407,
+        "seen_moving": true
+      }
+    ]
+  ]
+}
