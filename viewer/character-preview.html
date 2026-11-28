@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CWO Character Generator - Three.js Voxel Preview</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { 
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: #e7f2ff; 
+    font-family: 'Consolas', 'Courier New', monospace;
+    overflow: hidden;
+  }
+  
+  /* Stats Panel - Cube World Style */
+  .stats-panel {
+    position: fixed;
+    left: 20px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(10, 15, 25, 0.92);
+    border: 3px solid #3a3a5a;
+    border-radius: 8px;
+    padding: 20px 24px;
+    min-width: 280px;
+    box-shadow: 
+      inset 0 0 20px rgba(0,0,0,0.5),
+      0 0 30px rgba(0,0,0,0.6);
+    z-index: 100;
+  }
+  
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(100,100,140,0.2);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  
+  .stat-label {
+    color: #8899aa;
+    font-size: 15px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+  
+  .stat-value {
+    color: #fff;
+    font-size: 15px;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  
+  .stat-value.pink { color: #ff66aa; }
+  .stat-value.blue { color: #66aaff; }
+  .stat-value.green { color: #66ff99; }
+  .stat-value.yellow { color: #ffdd66; }
+  .stat-value.hex { 
+    font-family: 'Consolas', monospace;
+    color: #aabbcc;
+    letter-spacing: 0;
+  }
+  
+  /* Controls */
+  .controls {
+    position: fixed;
+    right: 20px;
+    top: 20px;
+    background: rgba(10, 15, 25, 0.9);
+    border: 2px solid #3a3a5a;
+    border-radius: 8px;
+    padding: 16px;
+    z-index: 100;
+  }
+  
+  .controls h3 {
+    color: #aabbcc;
+    margin-bottom: 12px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+  
+  .control-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  
+  .control-row label {
+    width: 60px;
+    color: #7799aa;
+    font-size: 11px;
+  }
+  
+  input[type="text"], select {
+    background: #0d1520;
+    color: #e7f2ff;
+    border: 1px solid #3a4a60;
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    width: 140px;
+  }
+  
+  input:focus, select:focus {
+    outline: none;
+    border-color: #66aaff;
+  }
+  
+  button {
+    background: linear-gradient(180deg, #2a6a4a 0%, #1a4a3a 100%);
+    color: #fff;
+    border: 1px solid #3a8a5a;
+    border-radius: 4px;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  
+  button:hover {
+    background: linear-gradient(180deg, #3a8a5a 0%, #2a6a4a 100%);
+  }
+  
+  button.randomize {
+    background: linear-gradient(180deg, #4a4a8a 0%, #3a3a6a 100%);
+    border-color: #6a6aaa;
+    width: 100%;
+    margin-top: 8px;
+  }
+  
+  /* Canvas */
+  #viewport {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+  }
+  
+  /* Instructions */
+  .hint {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #667788;
+    font-size: 11px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="viewport"></canvas>
+
+<div class="stats-panel">
+  <div class="stat-row">
+    <span class="stat-label">Race</span>
+    <span class="stat-value pink" id="display-race">ELF</span>
+  </div>
+  <div class="stat-row">
+    <span class="stat-label">Gender</span>
+    <span class="stat-value blue" id="display-gender">FEMALE</span>
+  </div>
+  <div class="stat-row">
+    <span class="stat-label">Class</span>
+    <span class="stat-value green" id="display-class">ROGUE</span>
+  </div>
+  <div class="stat-row">
+    <span class="stat-label">Body</span>
+    <span class="stat-value hex" id="display-body">4E733B26</span>
+  </div>
+  <div class="stat-row">
+    <span class="stat-label">Detail</span>
+    <span class="stat-value hex" id="display-detail">1E13E111</span>
+  </div>
+  <div class="stat-row">
+    <span class="stat-label">Origin</span>
+    <span class="stat-value hex" id="display-origin">00000000</span>
+  </div>
+</div>
+
+<div class="controls">
+  <h3>Character Settings</h3>
+  
+  <div class="control-row">
+    <label>Race</label>
+    <select id="race">
+      <optgroup label="Playable Races">
+        <option value="0">Elf</option>
+        <option value="1">Elf (F)</option>
+        <option value="2">Human</option>
+        <option value="3">Human (F)</option>
+        <option value="4">Dwarf</option>
+        <option value="5">Dwarf (F)</option>
+        <option value="6">Goblin</option>
+        <option value="7">Goblin (F)</option>
+        <option value="8">Lizard</option>
+        <option value="9">Lizard (F)</option>
+        <option value="10">Orc</option>
+        <option value="14">Orc (F)</option>
+        <option value="11">Undead</option>
+        <option value="15">Undead (F)</option>
+        <option value="12">Frogman</option>
+        <option value="13">Frogman (F)</option>
+      </optgroup>
+      <optgroup label="Monsters">
+        <option value="16">Zombie</option>
+        <option value="17">Slime</option>
+        <option value="25">Troll</option>
+        <option value="26">Ogre</option>
+        <option value="38">Skeleton</option>
+        <option value="49">Wolf</option>
+        <option value="98">Minotaur</option>
+        <option value="107">Werewolf</option>
+        <option value="108">Vampire</option>
+        <option value="116">Hell Demon</option>
+        <option value="117">Golem</option>
+        <option value="120">Yeti</option>
+        <option value="121">Cyclops</option>
+        <option value="123">Lich</option>
+        <option value="155">Skeleton Knight</option>
+        <option value="194">Necromancer</option>
+        <option value="209">Angel</option>
+      </optgroup>
+    </select>
+  </div>
+  
+  <div class="control-row">
+    <label>Class</label>
+    <select id="class">
+      <option value="0">Warrior</option>
+      <option value="1">Ranger</option>
+      <option value="2">Mage</option>
+      <option value="3">Rogue</option>
+    </select>
+  </div>
+  
+  <div class="control-row">
+    <label>Body</label>
+    <input type="text" id="body-seed" value="4E733B26">
+  </div>
+  
+  <div class="control-row">
+    <label>Detail</label>
+    <input type="text" id="detail-seed" value="1E13E111">
+  </div>
+  
+  <div class="control-row">
+    <label>Origin</label>
+    <input type="text" id="origin-seed" value="00000000">
+  </div>
+  
+  <div class="control-row">
+    <label>Weapon</label>
+    <select id="weapon">
+      <option value="0">None</option>
+      <option value="1">Sword</option>
+      <option value="2">Axe</option>
+      <option value="3">Mace</option>
+      <option value="4">Dagger</option>
+      <option value="5">Staff</option>
+      <option value="6">Bow</option>
+      <option value="7">Crossbow</option>
+      <option value="8">Shield</option>
+    </select>
+  </div>
+  
+  <div class="control-row">
+    <label style="width:auto">
+      <input type="checkbox" id="show-armor" checked> Show Armor
+    </label>
+  </div>
+  
+  <button class="randomize" id="randomize">🎲 Randomize</button>
+</div>
+
+<div class="hint">
+  Drag to rotate · Scroll to zoom · Arrow keys to change seeds
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ============================================================================
+// CWO PRNG - MurmurHash3-style finalizer (verified from binary)
+// ============================================================================
+
+function appearanceHash(seed) {
+  let x = ((seed ^ 0x3d) * 9) >>> 0;
+  x = ((x ^ (x >>> 4)) * 0x27d4eb2d) >>> 0;
+  return (x ^ (x >>> 15)) >>> 0;
+}
+
+function seedHash(seed, offset = 0) {
+  return appearanceHash((seed + offset) >>> 0);
+}
+
+// Combined 64-bit seed from Body and Detail
+function combinedSeed(body, detail) {
+  // JavaScript doesn't have true 64-bit, but we can simulate it
+  // For visualization purposes we just use body as the main driver
+  return body >>> 0;
+}
+
+// ============================================================================
+// RACE & CLASS DEFINITIONS
+// ============================================================================
+
+const RACES = [
+  // Playable races (0-15)
+  { id: 0, name: 'ELF', gender: 'M', skinType: 'humanoid', hasEars: 'pointed', playable: true },
+  { id: 1, name: 'ELF', gender: 'F', skinType: 'humanoid', hasEars: 'pointed', playable: true },
+  { id: 2, name: 'HUMAN', gender: 'M', skinType: 'humanoid', hasEars: 'round', playable: true },
+  { id: 3, name: 'HUMAN', gender: 'F', skinType: 'humanoid', hasEars: 'round', playable: true },
+  { id: 4, name: 'DWARF', gender: 'M', skinType: 'humanoid', hasEars: 'round', playable: true },
+  { id: 5, name: 'DWARF', gender: 'F', skinType: 'humanoid', hasEars: 'round', playable: true },
+  { id: 6, name: 'GOBLIN', gender: 'M', skinType: 'goblin', hasEars: 'pointed', playable: true },
+  { id: 7, name: 'GOBLIN', gender: 'F', skinType: 'goblin', hasEars: 'pointed', playable: true },
+  { id: 8, name: 'LIZARD', gender: 'M', skinType: 'reptile', hasEars: 'none', playable: true },
+  { id: 9, name: 'LIZARD', gender: 'F', skinType: 'reptile', hasEars: 'none', playable: true },
+  { id: 10, name: 'ORC', gender: 'M', skinType: 'humanoid', hasEars: 'round', playable: true },
+  { id: 11, name: 'UNDEAD', gender: 'M', skinType: 'undead', hasEars: 'round', playable: true },
+  { id: 12, name: 'FROGMAN', gender: 'M', skinType: 'amphibian', hasEars: 'none', playable: true },
+  { id: 13, name: 'FROGMAN', gender: 'F', skinType: 'amphibian', hasEars: 'none', playable: true },
+  { id: 14, name: 'ORC', gender: 'F', skinType: 'humanoid', hasEars: 'round', playable: true },
+  { id: 15, name: 'UNDEAD', gender: 'F', skinType: 'undead', hasEars: 'round', playable: true },
+  // Monster races (16+) - from species_dispatch.cpp
+  { id: 16, name: 'ZOMBIE', gender: 'M', skinType: 'undead', hasEars: 'none', playable: false },
+  { id: 17, name: 'SLIME', gender: '-', skinType: 'slime', hasEars: 'none', playable: false },
+  { id: 21, name: 'HEDGEHOG', gender: '-', skinType: 'creature', hasEars: 'none', playable: false },
+  { id: 22, name: 'HORNET', gender: '-', skinType: 'insect', hasEars: 'none', playable: false },
+  { id: 25, name: 'TROLL', gender: '-', skinType: 'humanoid', hasEars: 'round', playable: false },
+  { id: 26, name: 'OGRE', gender: '-', skinType: 'humanoid', hasEars: 'round', playable: false },
+  { id: 38, name: 'SKELETON', gender: '-', skinType: 'undead', hasEars: 'none', playable: false },
+  { id: 49, name: 'WOLF', gender: '-', skinType: 'creature', hasEars: 'pointed', playable: false },
+  { id: 58, name: 'FRIGHTENER', gender: '-', skinType: 'creature', hasEars: 'none', playable: false },
+  { id: 60, name: 'WIZARD', gender: '-', skinType: 'humanoid', hasEars: 'round', playable: false },
+  { id: 98, name: 'MINOTAUR', gender: '-', skinType: 'creature', hasEars: 'none', playable: false },
+  { id: 107, name: 'WEREWOLF', gender: '-', skinType: 'creature', hasEars: 'pointed', playable: false },
+  { id: 108, name: 'VAMPIRE', gender: '-', skinType: 'undead', hasEars: 'pointed', playable: false },
+  { id: 116, name: 'HELL DEMON', gender: '-', skinType: 'creature', hasEars: 'none', playable: false },
+  { id: 117, name: 'GOLEM', gender: '-', skinType: 'creature', hasEars: 'none', playable: false },
+  { id: 120, name: 'YETI', gender: '-', skinType: 'creature', hasEars: 'round', playable: false },
+  { id: 121, name: 'CYCLOPS', gender: '-', skinType: 'humanoid', hasEars: 'round', playable: false },
+  { id: 123, name: 'LICH', gender: '-', skinType: 'undead', hasEars: 'none', playable: false },
+  { id: 139, name: 'MERMAID', gender: 'F', skinType: 'amphibian', hasEars: 'none', playable: false },
+  { id: 140, name: 'MERMAN', gender: 'M', skinType: 'amphibian', hasEars: 'none', playable: false },
+  { id: 141, name: 'SHARK', gender: '-', skinType: 'creature', hasEars: 'none', playable: false },
+  { id: 155, name: 'SKELETON KNIGHT', gender: '-', skinType: 'undead', hasEars: 'none', playable: false },
+  { id: 176, name: 'PIRATE', gender: 'M', skinType: 'humanoid', hasEars: 'round', playable: false },
+  { id: 189, name: 'FLYING EYE', gender: '-', skinType: 'creature', hasEars: 'none', playable: false },
+  { id: 191, name: 'DARK CULTIST', gender: 'M', skinType: 'humanoid', hasEars: 'round', playable: false },
+  { id: 194, name: 'NECROMANCER', gender: '-', skinType: 'undead', hasEars: 'round', playable: false },
+  { id: 195, name: 'TREANT', gender: '-', skinType: 'creature', hasEars: 'none', playable: false },
+  { id: 196, name: 'WRAITH', gender: '-', skinType: 'undead', hasEars: 'none', playable: false },
+  { id: 209, name: 'ANGEL', gender: '-', skinType: 'humanoid', hasEars: 'none', playable: false },
+];
+
+const CLASSES = ['WARRIOR', 'RANGER', 'MAGE', 'ROGUE'];
+
+// Skin color generation (from HEAD_PAINTERS.md species color ranges)
+function getSkinColor(raceId, seed) {
+  const h = seedHash(seed);
+  const h2 = seedHash(seed, 1);
+  const h3 = seedHash(seed, 2);
+  
+  let r, g, b;
+  const race = RACES.find(r => r.id === raceId) || RACES[0];
+  
+  switch (race.skinType) {
+    case 'humanoid':
+      // Human/Elf/Dwarf/Orc skin tones
+      r = 200 + (h % 50);
+      g = 150 + (h2 % 50);
+      b = 150 + (h3 % 30);
+      break;
+    case 'goblin':
+      // Green goblin skin
+      r = 10 + (h % 100);
+      g = 180 + (h2 % 75);
+      b = 10 + (h3 % 100);
+      break;
+    case 'reptile':
+      // Lizard scales
+      r = 100 + (h % 150);
+      g = 150 + (h2 % 100);
+      b = h3 % 250;
+      break;
+    case 'undead':
+      // Pale undead
+      r = 220 + (h % 30);
+      g = 220 + (h2 % 30);
+      b = 220 + (h3 % 30);
+      break;
+    case 'amphibian':
+      // Frog green
+      r = 50 + (h % 100);
+      g = 150 + (h2 % 100);
+      b = 50 + (h3 % 100);
+      break;
+    default:
+      r = 200; g = 180; b = 160;
+  }
+  
+  // Apply brightness variation (from binary: 0.5 + (hash3 % 999) / 1000.0 * 0.7)
+  const brightness = 0.5 + ((h3 % 999) / 1000.0) * 0.7;
+  
+  return new THREE.Color(
+    Math.min(255, r * brightness) / 255,
+    Math.min(255, g * brightness) / 255,
+    Math.min(255, b * brightness) / 255
+  );
+}
+
+// Hair color generation
+function getHairColor(seed) {
+  const h = seedHash(seed, 0xea); // Hair seed offset from binary
+  const variant = h % 8;
+  
+  // Various hair colors
+  const hairColors = [
+    [0.1, 0.08, 0.05],   // Black
+    [0.4, 0.25, 0.15],   // Brown
+    [0.7, 0.5, 0.3],     // Blonde
+    [0.5, 0.2, 0.1],     // Auburn
+    [0.9, 0.9, 0.9],     // White
+    [1.0, 0.3, 0.6],     // Pink (like the elf in screenshot!)
+    [0.3, 0.3, 0.8],     // Blue
+    [0.8, 0.3, 0.3],     // Red
+  ];
+  
+  const color = hairColors[variant];
+  
+  // Add some variation
+  const v = (seedHash(seed, 0xeb) % 100) / 500;
+  return new THREE.Color(
+    Math.min(1, color[0] + v),
+    Math.min(1, color[1] + v),
+    Math.min(1, color[2] + v)
+  );
+}
+
+// Eye color generation
+function getEyeColor(seed) {
+  const h = seedHash(seed, 0x15);
+  const variant = h % 6;
+  
+  const eyeColors = [
+    [0.2, 0.5, 0.8],   // Blue
+    [0.3, 0.6, 0.3],   // Green
+    [0.5, 0.35, 0.2],  // Brown
+    [0.3, 0.3, 0.3],   // Gray
+    [0.6, 0.3, 0.6],   // Violet
+    [0.1, 0.1, 0.1],   // Black
+  ];
+  
+  return new THREE.Color(...eyeColors[variant]);
+}
+
+// ============================================================================
+// VOXEL CHARACTER GENERATOR
+// ============================================================================
+
+class VoxelCharacter {
+  constructor(scene) {
+    this.scene = scene;
+    this.group = new THREE.Group();
+    this.voxels = [];
+    scene.add(this.group);
+  }
+  
+  clear() {
+    while (this.group.children.length > 0) {
+      const child = this.group.children[0];
+      if (child.geometry) child.geometry.dispose();
+      if (child.material) child.material.dispose();
+      this.group.remove(child);
+    }
+    this.voxels = [];
+  }
+  
+  // Create a single voxel cube
+  addVoxel(x, y, z, color, size = 1) {
+    const geometry = new THREE.BoxGeometry(size, size, size);
+    const material = new THREE.MeshLambertMaterial({ 
+      color: color,
+      // Slight emission for Cube World glow effect
+      emissive: color,
+      emissiveIntensity: 0.05
+    });
+    const cube = new THREE.Mesh(geometry, material);
+    cube.position.set(x, y, z);
+    this.group.add(cube);
+    this.voxels.push(cube);
+    return cube;
+  }
+  
+  // Paint a filled box region
+  paintBox(startX, startY, startZ, width, height, depth, color, rounded = false) {
+    const halfW = width / 2;
+    const halfH = height / 2;
+    const halfD = depth / 2;
+    
+    for (let z = 0; z < depth; z++) {
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          // Skip corners if rounded
+          if (rounded) {
+            const dx = Math.abs(x - halfW + 0.5) / halfW;
+            const dy = Math.abs(y - halfH + 0.5) / halfH;
+            const dz = Math.abs(z - halfD + 0.5) / halfD;
+            if (dx + dy + dz > 1.8) continue;
+          }
+          
+          this.addVoxel(
+            startX + x - halfW + 0.5,
+            startY + y - halfH + 0.5,
+            startZ + z - halfD + 0.5,
+            color
+          );
+        }
+      }
+    }
+  }
+  
+  // Generate weapon voxels
+  paintWeapon(type, classId, seed) {
+    const h = seedHash(seed, 200);
+    
+    // Weapon color based on rarity (simulated)
+    const rarity = h % 5;
+    const colors = [
+      new THREE.Color(0.6, 0.6, 0.65),   // Common (gray)
+      new THREE.Color(0.4, 0.8, 0.4),    // Uncommon (green)
+      new THREE.Color(0.4, 0.5, 0.95),   // Rare (blue)
+      new THREE.Color(0.7, 0.3, 0.9),    // Epic (purple)
+      new THREE.Color(1.0, 0.7, 0.2),    // Legendary (gold)
+    ];
+    const weaponColor = colors[rarity];
+    const handleColor = new THREE.Color(0.4, 0.25, 0.15);
+    
+    const handX = 7;  // Right hand position
+    const handY = -4;
+    const handZ = 4;
+    
+    switch (type) {
+      case 1: // Sword
+        // Blade
+        for (let i = 0; i < 8; i++) {
+          this.addVoxel(handX, handY + i, handZ, weaponColor);
+          if (i > 0 && i < 7) this.addVoxel(handX, handY + i, handZ + 1, weaponColor);
+        }
+        // Handle
+        for (let i = -2; i < 1; i++) {
+          this.addVoxel(handX, handY + i, handZ, handleColor);
+        }
+        // Guard
+        this.addVoxel(handX - 1, handY, handZ, weaponColor);
+        this.addVoxel(handX + 1, handY, handZ, weaponColor);
+        break;
+        
+      case 2: // Axe
+        // Handle
+        for (let i = -2; i < 6; i++) {
+          this.addVoxel(handX, handY + i, handZ, handleColor);
+        }
+        // Blade
+        for (let i = 0; i < 4; i++) {
+          this.addVoxel(handX + 1, handY + 3 + i, handZ, weaponColor);
+          this.addVoxel(handX + 2, handY + 4 + i, handZ, weaponColor);
+        }
+        break;
+        
+      case 3: // Mace
+        // Handle
+        for (let i = -2; i < 4; i++) {
+          this.addVoxel(handX, handY + i, handZ, handleColor);
+        }
+        // Head
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = 0; dy <= 2; dy++) {
+            for (let dz = -1; dz <= 1; dz++) {
+              this.addVoxel(handX + dx, handY + 4 + dy, handZ + dz, weaponColor);
+            }
+          }
+        }
+        break;
+        
+      case 4: // Dagger
+        // Blade
+        for (let i = 0; i < 4; i++) {
+          this.addVoxel(handX, handY + i, handZ, weaponColor);
+        }
+        // Handle
+        this.addVoxel(handX, handY - 1, handZ, handleColor);
+        this.addVoxel(handX, handY - 2, handZ, handleColor);
+        break;
+        
+      case 5: // Staff
+        // Staff body
+        for (let i = -3; i < 10; i++) {
+          this.addVoxel(handX, handY + i, handZ, handleColor);
+        }
+        // Crystal/orb top
+        const orbColor = new THREE.Color(0.3, 0.6, 1.0);
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dy = 0; dy <= 1; dy++) {
+            this.addVoxel(handX + dx, handY + 10 + dy, handZ, orbColor);
+          }
+        }
+        this.addVoxel(handX, handY + 11, handZ, orbColor);
+        break;
+        
+      case 6: // Bow
+        // Bow body (curved)
+        const bowColor = handleColor;
+        for (let i = -3; i <= 5; i++) {
+          const curve = Math.abs(i - 1) * 0.5;
+          this.addVoxel(handX + curve, handY + i, handZ, bowColor);
+        }
+        // String
+        const stringColor = new THREE.Color(0.8, 0.8, 0.7);
+        for (let i = -2; i <= 4; i++) {
+          this.addVoxel(handX - 1, handY + i, handZ, stringColor);
+        }
+        break;
+        
+      case 7: // Crossbow
+        // Stock
+        for (let i = -2; i < 2; i++) {
+          this.addVoxel(handX, handY + i, handZ, handleColor);
+        }
+        // Arms
+        for (let dx = -2; dx <= 2; dx++) {
+          this.addVoxel(handX + dx, handY + 2, handZ, weaponColor);
+        }
+        // String
+        this.addVoxel(handX - 2, handY + 1, handZ, new THREE.Color(0.8, 0.8, 0.7));
+        this.addVoxel(handX + 2, handY + 1, handZ, new THREE.Color(0.8, 0.8, 0.7));
+        break;
+        
+      case 8: // Shield (left hand)
+        const shieldX = -7;
+        // Shield body
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dz = -2; dz <= 2; dz++) {
+            if (Math.abs(dy) + Math.abs(dz) <= 3) {
+              this.addVoxel(shieldX, handY + dy, handZ + dz, weaponColor);
+            }
+          }
+        }
+        // Rim
+        const rimColor = weaponColor.clone().multiplyScalar(0.7);
+        for (let dy = -2; dy <= 2; dy++) {
+          this.addVoxel(shieldX, handY + dy, handZ - 2, rimColor);
+          this.addVoxel(shieldX, handY + dy, handZ + 2, rimColor);
+        }
+        break;
+    }
+  }
+  
+  // Generate character from seeds
+  generate(raceId, classId, bodySeed, detailSeed, weaponType = 0, showArmor = true) {
+    this.clear();
+    
+    const race = RACES.find(r => r.id === raceId) || RACES[0];
+    const seed = combinedSeed(bodySeed, detailSeed);
+    
+    // Colors based on seeds
+    const skinColor = getSkinColor(raceId, seed);
+    const hairColor = getHairColor(seed);
+    const eyeColor = getEyeColor(seed);
+    const eyeWhite = new THREE.Color(0.95, 0.95, 0.95);
+    const pupilColor = new THREE.Color(0.05, 0.05, 0.05);
+    
+    // Size variations from seed (from HEAD_PAINTERS.md)
+    const h0 = seedHash(seed);
+    const h1 = seedHash(seed, 1);
+    const h4 = seedHash(seed, 4);
+    
+    const sizeVarX = (h0 * 2) & 2;        // 0 or 2
+    const sizeVarY = h1 & 1;              // 0 or 1
+    const sizeVarZ = (h4 / 0x1e) % 2;     // 0 or 1
+    
+    const headWidth = sizeVarX + 10;
+    const headHeight = sizeVarY + 10;
+    const headDepth = sizeVarZ + 10;
+    
+    // === HEAD ===
+    this.paintBox(0, 8, 0, headWidth, headHeight, headDepth, skinColor, true);
+    
+    // === NECK ===
+    const neckWidth = sizeVarX + 6;
+    this.paintBox(0, 2, 0, neckWidth, 4, 6, skinColor, false);
+    
+    // === BODY (torso preview) ===
+    const bodyColor = this.getArmorColor(classId, seed);
+    this.paintBox(0, -4, 0, 12, 8, 8, bodyColor, true);
+    
+    // === SHOULDERS ===
+    this.paintBox(-8, -2, 0, 4, 4, 6, bodyColor.clone().multiplyScalar(0.8), true);
+    this.paintBox(8, -2, 0, 4, 4, 6, bodyColor.clone().multiplyScalar(0.8), true);
+    
+    // === EYES ===
+    const eyeY = 9;
+    const eyeZ = headDepth / 2;
+    const eyeSpacing = 2;
+    
+    // Eye whites
+    this.addVoxel(-eyeSpacing, eyeY, eyeZ, eyeWhite);
+    this.addVoxel(-eyeSpacing + 1, eyeY, eyeZ, eyeWhite);
+    this.addVoxel(eyeSpacing - 1, eyeY, eyeZ, eyeWhite);
+    this.addVoxel(eyeSpacing, eyeY, eyeZ, eyeWhite);
+    
+    // Irises
+    this.addVoxel(-eyeSpacing, eyeY, eyeZ + 0.5, eyeColor);
+    this.addVoxel(eyeSpacing, eyeY, eyeZ + 0.5, eyeColor);
+    
+    // Pupils
+    this.addVoxel(-eyeSpacing, eyeY, eyeZ + 1, pupilColor);
+    this.addVoxel(eyeSpacing, eyeY, eyeZ + 1, pupilColor);
+    
+    // === MOUTH ===
+    const mouthY = 6;
+    const mouthColor = skinColor.clone().multiplyScalar(0.7);
+    for (let x = -1; x <= 1; x++) {
+      this.addVoxel(x, mouthY, eyeZ, mouthColor);
+    }
+    
+    // === EARS (species-specific) ===
+    if (race.hasEars === 'pointed') {
+      // Elf/Goblin pointed ears
+      const earColor = skinColor.clone();
+      for (let i = 0; i < 4; i++) {
+        this.addVoxel(-(headWidth / 2 + 1 + i * 0.3), 9 + i * 0.5, 0, earColor);
+        this.addVoxel((headWidth / 2 + 1 + i * 0.3), 9 + i * 0.5, 0, earColor);
+      }
+    } else if (race.hasEars === 'round') {
+      // Human/Dwarf round ears
+      this.addVoxel(-(headWidth / 2 + 0.5), 8, 0, skinColor);
+      this.addVoxel(-(headWidth / 2 + 0.5), 9, 0, skinColor);
+      this.addVoxel((headWidth / 2 + 0.5), 8, 0, skinColor);
+      this.addVoxel((headWidth / 2 + 0.5), 9, 0, skinColor);
+    }
+    
+    // === HAIR ===
+    const isBald = (seedHash(seed, 0x2b) % 10) === 0; // 10% bald chance
+    
+    if (!isBald && race.skinType === 'humanoid') {
+      this.paintHair(headWidth, headHeight, headDepth, hairColor, seed);
+    }
+    
+    // === SPECIAL FEATURES ===
+    if (race.name === 'ORC') {
+      // Orc tusks
+      const tuskColor = new THREE.Color(0.9, 0.85, 0.7);
+      this.addVoxel(-2, 5, eyeZ + 1, tuskColor);
+      this.addVoxel(-2, 4, eyeZ + 1.5, tuskColor);
+      this.addVoxel(2, 5, eyeZ + 1, tuskColor);
+      this.addVoxel(2, 4, eyeZ + 1.5, tuskColor);
+    }
+    
+    if (race.name === 'UNDEAD') {
+      // Some skull-like features
+      const boneColor = new THREE.Color(0.8, 0.8, 0.75);
+      this.addVoxel(0, 7, eyeZ + 0.5, boneColor);
+    }
+    
+    if (race.name === 'LIZARD') {
+      // Scales/spines
+      const scaleColor = skinColor.clone().multiplyScalar(0.8);
+      for (let i = 0; i < 4; i++) {
+        this.addVoxel(0, 12 + i, -headDepth / 2 - i * 0.3, scaleColor);
+      }
+    }
+    
+    if (race.name === 'FROGMAN') {
+      // Bigger eyes
+      this.addVoxel(-eyeSpacing, eyeY + 1, eyeZ, eyeWhite);
+      this.addVoxel(eyeSpacing, eyeY + 1, eyeZ, eyeWhite);
+    }
+    
+    // === WEAPON ===
+    if (weaponType > 0) {
+      this.paintWeapon(weaponType, classId, seed);
+    }
+  }
+  
+  // Hair generation (following hair neighbor-check algorithm concept)
+  paintHair(headW, headH, headD, color, seed) {
+    const startY = 11;
+    const h = seedHash(seed, 0xea);
+    const hairStyle = h % 4; // Different hair styles
+    
+    // Hair coverage varies by style
+    const coverage = 0.5 + (seedHash(seed, 0xeb) % 50) / 100;
+    
+    for (let z = -headD / 2; z < headD / 4; z++) {
+      for (let x = -headW / 2 - 1; x <= headW / 2 + 1; x++) {
+        for (let y = 0; y < 6; y++) {
+          // Check if this voxel should have hair
+          const posHash = seedHash(seed + x * 1000 + y * 100 + Math.floor(z) * 10);
+          
+          // Hair density decreases toward edges
+          const edgeDist = Math.abs(x) / (headW / 2);
+          const heightFactor = 1 - y / 6;
+          
+          if ((posHash % 100) / 100 < coverage * heightFactor * (1 - edgeDist * 0.3)) {
+            // Add slight color variation
+            const varColor = color.clone();
+            const brightness = 0.85 + (posHash % 30) / 100;
+            varColor.multiplyScalar(brightness);
+            
+            this.addVoxel(x, startY + y, z, varColor);
+          }
+        }
+      }
+    }
+    
+    // Extra hair volume on top
+    if (hairStyle >= 2) {
+      for (let i = 0; i < 8; i++) {
+        const px = (seedHash(seed, 0xec + i) % (headW + 2)) - headW / 2;
+        const pz = (seedHash(seed, 0xed + i) % headD) - headD / 2;
+        this.addVoxel(px, startY + 6, pz, color);
+      }
+    }
+  }
+  
+  // Armor color based on class
+  getArmorColor(classId, seed) {
+    const h = seedHash(seed, 100);
+    
+    switch (classId) {
+      case 0: // Warrior - metallic
+        return new THREE.Color(0.4 + (h % 20) / 100, 0.4 + (h % 15) / 100, 0.5);
+      case 1: // Ranger - green/brown
+        return new THREE.Color(0.3, 0.45 + (h % 20) / 100, 0.25);
+      case 2: // Mage - blue/purple
+        return new THREE.Color(0.3, 0.3, 0.6 + (h % 20) / 100);
+      case 3: // Rogue - dark
+        return new THREE.Color(0.25 + (h % 15) / 100, 0.2, 0.3);
+      default:
+        return new THREE.Color(0.5, 0.5, 0.5);
+    }
+  }
+}
+
+// ============================================================================
+// THREE.JS SCENE SETUP
+// ============================================================================
+
+const canvas = document.getElementById('viewport');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x1a1a2e);
+
+const scene = new THREE.Scene();
+
+// Camera
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+camera.position.set(25, 15, 30);
+
+// Controls
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.05;
+controls.target.set(0, 5, 0);
+controls.update();
+
+// Lighting (Cube World style - soft ambient + directional)
+const ambientLight = new THREE.AmbientLight(0x6688aa, 0.6);
+scene.add(ambientLight);
+
+const sunLight = new THREE.DirectionalLight(0xffffee, 1.0);
+sunLight.position.set(20, 40, 30);
+sunLight.castShadow = true;
+scene.add(sunLight);
+
+const fillLight = new THREE.DirectionalLight(0x8899aa, 0.3);
+fillLight.position.set(-20, 10, -10);
+scene.add(fillLight);
+
+// Ground plane (subtle)
+const groundGeometry = new THREE.PlaneGeometry(100, 100);
+const groundMaterial = new THREE.MeshLambertMaterial({ 
+  color: 0x2a2a4a,
+  transparent: true,
+  opacity: 0.5
+});
+const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -10;
+scene.add(ground);
+
+// Character
+const character = new VoxelCharacter(scene);
+
+// ============================================================================
+// UI STATE & UPDATE
+// ============================================================================
+
+function parseHex(str) {
+  const cleaned = str.replace(/^0x/i, '').replace(/[^0-9a-fA-F]/g, '');
+  return parseInt(cleaned, 16) >>> 0;
+}
+
+function toHexString(num) {
+  return (num >>> 0).toString(16).toUpperCase().padStart(8, '0');
+}
+
+function updateCharacter() {
+  const raceId = parseInt(document.getElementById('race').value);
+  const classId = parseInt(document.getElementById('class').value);
+  const bodySeed = parseHex(document.getElementById('body-seed').value);
+  const detailSeed = parseHex(document.getElementById('detail-seed').value);
+  const originSeed = parseHex(document.getElementById('origin-seed').value);
+  const weaponType = parseInt(document.getElementById('weapon').value);
+  const showArmor = document.getElementById('show-armor').checked;
+  
+  // Update display
+  const race = RACES.find(r => r.id === raceId) || RACES[0];
+  document.getElementById('display-race').textContent = race.name;
+  document.getElementById('display-gender').textContent = race.gender === 'F' ? 'FEMALE' : (race.gender === 'M' ? 'MALE' : '-');
+  document.getElementById('display-class').textContent = race.playable ? CLASSES[classId] : 'MONSTER';
+  document.getElementById('display-body').textContent = toHexString(bodySeed);
+  document.getElementById('display-detail').textContent = toHexString(detailSeed);
+  document.getElementById('display-origin').textContent = toHexString(originSeed);
+  
+  // Regenerate character
+  character.generate(raceId, classId, bodySeed, detailSeed, weaponType, showArmor);
+}
+
+function randomizeSeed() {
+  const random32 = () => Math.floor(Math.random() * 0xFFFFFFFF);
+  document.getElementById('body-seed').value = toHexString(random32());
+  document.getElementById('detail-seed').value = toHexString(random32());
+  document.getElementById('race').value = Math.floor(Math.random() * RACES.length);
+  document.getElementById('class').value = Math.floor(Math.random() * 4);
+  updateCharacter();
+}
+
+// Event listeners
+document.getElementById('race').addEventListener('change', updateCharacter);
+document.getElementById('class').addEventListener('change', updateCharacter);
+document.getElementById('body-seed').addEventListener('change', updateCharacter);
+document.getElementById('detail-seed').addEventListener('change', updateCharacter);
+document.getElementById('origin-seed').addEventListener('change', updateCharacter);
+document.getElementById('weapon').addEventListener('change', updateCharacter);
+document.getElementById('show-armor').addEventListener('change', updateCharacter);
+document.getElementById('randomize').addEventListener('click', randomizeSeed);
+
+// Arrow keys to tweak seeds
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  
+  const bodyInput = document.getElementById('body-seed');
+  const detailInput = document.getElementById('detail-seed');
+  
+  switch (e.key) {
+    case 'ArrowRight':
+      bodyInput.value = toHexString(parseHex(bodyInput.value) + 1);
+      updateCharacter();
+      break;
+    case 'ArrowLeft':
+      bodyInput.value = toHexString(parseHex(bodyInput.value) - 1);
+      updateCharacter();
+      break;
+    case 'ArrowUp':
+      detailInput.value = toHexString(parseHex(detailInput.value) + 1);
+      updateCharacter();
+      break;
+    case 'ArrowDown':
+      detailInput.value = toHexString(parseHex(detailInput.value) - 1);
+      updateCharacter();
+      break;
+    case 'r':
+    case 'R':
+      randomizeSeed();
+      break;
+  }
+});
+
+// Initial generation
+updateCharacter();
+
+// Animation loop
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+// Resize handler
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+</script>
+</body>
+</html>
