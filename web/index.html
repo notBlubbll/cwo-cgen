@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
   <title>Omega Creature Viewer</title>
   <style>
     :root {
@@ -16,14 +16,14 @@
       --gold: #ffd700;
       --green: #4ade80;
       --purple: #a78bfa;
-      --red: #f87171;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
       background: var(--bg);
       color: var(--text);
       height: 100vh;
+      height: 100dvh;
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -35,188 +35,173 @@
       align-items: center;
       background: var(--bg-panel);
       border-bottom: 1px solid var(--border);
-      padding: 0 16px;
-      height: 48px;
+      padding: 0 12px;
+      height: 44px;
       flex-shrink: 0;
     }
     .nav-brand {
       font-weight: 700;
-      font-size: 18px;
+      font-size: 16px;
       color: var(--gold);
-      margin-right: 32px;
+      margin-right: 20px;
     }
-    .nav-tabs {
-      display: flex;
-      gap: 4px;
-    }
+    .nav-tabs { display: flex; gap: 4px; }
     .nav-tab {
-      padding: 12px 20px;
+      padding: 10px 16px;
       color: var(--text-muted);
       text-decoration: none;
       border-bottom: 2px solid transparent;
-      transition: all 0.2s;
-    }
-    .nav-tab:hover { color: var(--text); }
-    .nav-tab.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-    }
-
-    /* Main Layout */
-    .main {
-      flex: 1;
-      display: flex;
-      overflow: hidden;
-    }
-
-    /* Left Panel - Controls */
-    .panel-left {
-      width: 280px;
-      background: var(--bg-panel);
-      border-right: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-    }
-    .panel-section {
-      padding: 16px;
-      border-bottom: 1px solid var(--border);
-    }
-    .panel-title {
-      font-size: 11px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: var(--text-muted);
-      margin-bottom: 12px;
-    }
-
-    /* Form Controls */
-    .field {
-      margin-bottom: 12px;
-    }
-    .field:last-child { margin-bottom: 0; }
-    .field-label {
-      display: block;
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 4px;
-    }
-    .field-select, .field-input {
-      width: 100%;
-      padding: 8px 12px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text);
-      font-size: 13px;
-      outline: none;
-    }
-    .field-select:focus, .field-input:focus {
-      border-color: var(--accent);
-    }
-    .seed-row {
-      display: flex;
-      gap: 6px;
-    }
-    .seed-row .field-input { flex: 1; font-family: monospace; }
-    .seed-btn {
-      width: 36px;
-      background: var(--bg-input);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      color: var(--text);
-      cursor: pointer;
       font-size: 14px;
     }
-    .seed-btn:hover { background: var(--border); }
+    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 
-    /* 3D Viewer */
+    /* Main Layout */
+    .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .page { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .page.active { display: flex; }
+
+    /* 3D Viewer - Takes priority on mobile */
     .viewer {
       flex: 1;
       position: relative;
       background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0f 100%);
+      min-height: 200px;
     }
-    #viewer-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
-    .viewer-overlay {
+    #viewer-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+    
+    .viewer-controls {
       position: absolute;
-      top: 16px;
-      right: 16px;
+      top: 8px;
+      right: 8px;
       display: flex;
-      gap: 8px;
+      gap: 6px;
     }
     .viewer-btn {
-      padding: 8px 14px;
-      background: rgba(0,0,0,0.6);
+      padding: 6px 12px;
+      background: rgba(0,0,0,0.7);
       border: 1px solid var(--border);
       border-radius: 6px;
       color: var(--text);
       font-size: 12px;
       cursor: pointer;
     }
-    .viewer-btn:hover { background: rgba(255,255,255,0.1); }
     .viewer-btn.active { border-color: var(--accent); color: var(--accent); }
 
-    /* Bottom Stats Bar */
-    .stats-bar {
-      height: 36px;
+    /* Bottom Panel - Collapsible on mobile */
+    .panel-bottom {
       background: var(--bg-panel);
       border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      padding: 0 16px;
-      gap: 24px;
-      font-size: 12px;
-      flex-shrink: 0;
-    }
-    .stat {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .stat-label { color: var(--text-muted); }
-    .stat-value { color: var(--text); font-weight: 500; }
-    .stat-value.green { color: var(--green); }
-    .stat-value.purple { color: var(--purple); }
-    .stat-value.gold { color: var(--gold); }
-    .part-badges {
-      display: flex;
-      gap: 4px;
-    }
-    .part-badge {
-      padding: 2px 8px;
-      background: var(--bg-input);
-      border-radius: 4px;
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-    .part-badge.active {
-      background: var(--accent);
-      color: white;
-    }
-
-    /* Docs Page */
-    .page { display: none; flex: 1; }
-    .page.active { display: flex; }
-    .docs-content {
-      flex: 1;
-      padding: 32px;
+      max-height: 50vh;
       overflow-y: auto;
     }
-    .docs-content h1 { color: var(--gold); margin-bottom: 16px; }
-    .docs-content h2 { color: var(--accent); margin: 24px 0 12px; font-size: 18px; }
-    .docs-content p { color: var(--text-muted); line-height: 1.6; margin-bottom: 12px; }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .panel-header h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gold);
+    }
+    .panel-toggle {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .panel-content {
+      padding: 12px;
+      display: grid;
+      gap: 12px;
+    }
+    .panel-content.collapsed { display: none; }
+
+    /* Controls Grid */
+    .controls-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .controls-row.full { grid-template-columns: 1fr; }
+    
+    .field-label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .field-select, .field-input {
+      width: 100%;
+      padding: 10px 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .seed-row { display: flex; gap: 6px; }
+    .seed-row .field-input { flex: 1; font-family: monospace; font-size: 13px; }
+    .seed-btn {
+      width: 44px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* Stats Bar */
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .stat { display: flex; align-items: center; gap: 4px; }
+    .stat-label { color: var(--text-muted); }
+    .stat-value { font-weight: 500; }
+    .stat-value.gold { color: var(--gold); }
+    .stat-value.green { color: var(--green); }
+    .stat-value.purple { color: var(--purple); }
+    
+    .part-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+    .part-badge {
+      padding: 2px 6px;
+      background: var(--bg-input);
+      border-radius: 4px;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+    .part-badge.active { background: var(--accent); color: white; }
+
+    /* Docs Page */
+    .docs-content {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .docs-content h1 { color: var(--gold); font-size: 24px; margin-bottom: 12px; }
+    .docs-content h2 { color: var(--accent); margin: 20px 0 8px; font-size: 16px; }
+    .docs-content p { color: var(--text-muted); line-height: 1.5; margin-bottom: 10px; font-size: 14px; }
     .docs-content pre {
       background: var(--bg-input);
-      padding: 16px;
+      padding: 12px;
       border-radius: 8px;
       overflow-x: auto;
-      font-size: 13px;
-      margin: 12px 0;
+      font-size: 12px;
+      margin: 10px 0;
     }
 
     /* Loading */
@@ -232,24 +217,42 @@
     }
     .loading.hidden { display: none; }
     .spinner {
-      width: 40px;
-      height: 40px;
+      width: 36px;
+      height: 36px;
       border: 3px solid var(--border);
       border-top-color: var(--accent);
       border-radius: 50%;
       animation: spin 1s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .loading-text { margin-top: 16px; color: var(--text-muted); }
+    .loading-text { margin-top: 12px; color: var(--text-muted); font-size: 14px; }
+
+    /* Desktop: Side-by-side layout */
+    @media (min-width: 768px) {
+      .page#page-viewer { flex-direction: row; }
+      .viewer { flex: 1; }
+      .panel-bottom {
+        width: 300px;
+        max-height: none;
+        border-top: none;
+        border-left: 1px solid var(--border);
+        display: flex;
+        flex-direction: column;
+      }
+      .panel-header { cursor: default; }
+      .panel-toggle { display: none; }
+      .panel-content { flex: 1; overflow-y: auto; }
+      .panel-content.collapsed { display: grid; }
+      .stats-bar { border-top: 1px solid var(--border); }
+    }
   </style>
 </head>
 <body>
   <div class="loading" id="loading">
     <div class="spinner"></div>
-    <div class="loading-text" id="loading-text">Loading creature data...</div>
+    <div class="loading-text" id="loading-text">Loading...</div>
   </div>
 
-  <!-- Top Nav -->
   <nav class="nav">
     <div class="nav-brand">OMEGA</div>
     <div class="nav-tabs">
@@ -258,62 +261,65 @@
     </div>
   </nav>
 
-  <!-- Main Content -->
   <div class="main">
     <!-- VIEWER PAGE -->
     <div class="page active" id="page-viewer">
-      <!-- Left Panel -->
-      <div class="panel-left">
-        <div class="panel-section">
-          <div class="panel-title">Creature</div>
-          <div class="field">
-            <label class="field-label">Species</label>
-            <select class="field-select" id="creature-select"></select>
-          </div>
-        </div>
-
-        <div class="panel-section">
-          <div class="panel-title">Appearance Seeds</div>
-          <div class="field">
-            <label class="field-label" style="color: var(--accent)">Body Seed</label>
-            <div class="seed-row">
-              <input type="text" class="field-input" id="seed-body" value="0x07B63E6A">
-              <button class="seed-btn" onclick="randomSeed('body')">🎲</button>
-            </div>
-          </div>
-          <div class="field">
-            <label class="field-label" style="color: var(--purple)">Detail Seed</label>
-            <div class="seed-row">
-              <input type="text" class="field-input" id="seed-detail" value="0x135A5934">
-              <button class="seed-btn" onclick="randomSeed('detail')">🎲</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel-section">
-          <div class="panel-title">Info</div>
-          <div class="field">
-            <label class="field-label">Species ID</label>
-            <div class="stat-value" id="info-id">-</div>
-          </div>
-          <div class="field">
-            <label class="field-label">Type</label>
-            <div class="stat-value green" id="info-type">-</div>
-          </div>
-          <div class="field">
-            <label class="field-label">Total Voxels</label>
-            <div class="stat-value purple" id="info-voxels">-</div>
-          </div>
-        </div>
-      </div>
-
       <!-- 3D Viewer -->
       <div class="viewer">
         <canvas id="viewer-canvas"></canvas>
-        <div class="viewer-overlay">
+        <div class="viewer-controls">
           <button class="viewer-btn" onclick="resetView()">Reset</button>
-          <button class="viewer-btn" onclick="toggleWireframe()">Wireframe</button>
-          <button class="viewer-btn active" id="btn-rotate" onclick="toggleRotate()">Rotate</button>
+          <button class="viewer-btn" onclick="toggleWireframe()">Wire</button>
+          <button class="viewer-btn active" id="btn-rotate" onclick="toggleRotate()">Spin</button>
+        </div>
+      </div>
+
+      <!-- Bottom Panel -->
+      <div class="panel-bottom">
+        <div class="panel-header" onclick="togglePanel()">
+          <h3>Controls</h3>
+          <button class="panel-toggle" id="panel-toggle">▼</button>
+        </div>
+        <div class="panel-content" id="panel-content">
+          <div class="controls-row full">
+            <div>
+              <label class="field-label">Species</label>
+              <select class="field-select" id="creature-select"></select>
+            </div>
+          </div>
+          <div class="controls-row">
+            <div>
+              <label class="field-label" style="color: var(--accent)">Body Seed</label>
+              <div class="seed-row">
+                <input type="text" class="field-input" id="seed-body" value="0x07B63E6A">
+                <button class="seed-btn" onclick="randomSeed('body')">🎲</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" style="color: var(--purple)">Detail Seed</label>
+              <div class="seed-row">
+                <input type="text" class="field-input" id="seed-detail" value="0x135A5934">
+                <button class="seed-btn" onclick="randomSeed('detail')">🎲</button>
+              </div>
+            </div>
+          </div>
+          <div class="controls-row">
+            <div>
+              <label class="field-label">Type</label>
+              <div class="stat-value green" id="info-type">-</div>
+            </div>
+            <div>
+              <label class="field-label">Voxels</label>
+              <div class="stat-value purple" id="info-voxels">-</div>
+            </div>
+          </div>
+        </div>
+        <div class="stats-bar">
+          <div class="stat">
+            <span class="stat-label">Species:</span>
+            <span class="stat-value gold" id="stat-species">-</span>
+          </div>
+          <div class="part-badges" id="part-badges"></div>
         </div>
       </div>
     </div>
@@ -321,11 +327,10 @@
     <!-- DOCS PAGE -->
     <div class="page" id="page-docs">
       <div class="docs-content">
-        <h1>Creature Generation System</h1>
-        <p>Cube World uses a procedural generation system to create creature appearances. Each creature is defined by its species (model ID) and two 32-bit seeds.</p>
+        <h1>Creature Generation</h1>
+        <p>Cube World uses procedural generation for creature appearances. Each creature has a species ID and two 32-bit seeds.</p>
         
         <h2>Hash Function</h2>
-        <p>MurmurHash3 finalizer variant used for all procedural decisions:</p>
         <pre>uint32_t hash(seed, salt) {
   x = seed + salt;
   x = (x ^ 0x3d) * 9;
@@ -336,42 +341,20 @@
 }</pre>
 
         <h2>Body Parts</h2>
-        <pre>Part 0  = Head
-Part 2  = Left Hand / Front-Left Leg
-Part 3  = Right Hand / Front-Right Leg  
-Part 6  = Body / Chest
-Part 8  = Left Foot / Back-Left Leg
-Part 9  = Right Foot / Back-Right Leg
-Part 10 = Left Wing
-Part 11 = Right Wing
-Part 12 = Tail</pre>
+        <pre>0  = Head
+2  = Left Hand
+3  = Right Hand
+6  = Body
+8  = Left Foot
+9  = Right Foot
+10 = Left Wing
+11 = Right Wing
+12 = Tail</pre>
 
         <h2>Species Types</h2>
-        <pre>Humanoid (3) - Bipedal creatures
-Animal (4)   - Quadruped animals
-Undead (5)   - Undead creatures
-Demon (6)    - Demon creatures</pre>
-      </div>
-    </div>
-  </div>
-
-  <!-- Bottom Stats Bar -->
-  <div class="stats-bar">
-    <div class="stat">
-      <span class="stat-label">Species:</span>
-      <span class="stat-value gold" id="stat-species">-</span>
-    </div>
-    <div class="stat">
-      <span class="stat-label">Parts:</span>
-      <div class="part-badges" id="part-badges">
-        <span class="part-badge">Head</span>
-        <span class="part-badge">Body</span>
-        <span class="part-badge">L.Hand</span>
-        <span class="part-badge">R.Hand</span>
-        <span class="part-badge">L.Foot</span>
-        <span class="part-badge">R.Foot</span>
-        <span class="part-badge">Wings</span>
-        <span class="part-badge">Tail</span>
+        <pre>Humanoid - Bipedal (skeleton, gnoll...)
+Quadruped - Four legs (wolf, mammoth...)
+Flying - Wings (bat, crow...)</pre>
       </div>
     </div>
   </div>

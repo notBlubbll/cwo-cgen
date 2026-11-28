@@ -309,6 +309,13 @@ function randomSeed(type) {
   document.getElementById('seed-' + type).value = val;
 }
 
+function togglePanel() {
+  const content = document.getElementById('panel-content');
+  const toggle = document.getElementById('panel-toggle');
+  content.classList.toggle('collapsed');
+  toggle.textContent = content.classList.contains('collapsed') ? '▲' : '▼';
+}
+
 function initNavigation() {
   document.querySelectorAll('.nav-tab').forEach(tab => {
     tab.addEventListener('click', e => {
