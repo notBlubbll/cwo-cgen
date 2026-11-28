@@ -1,6 +1,6 @@
 # Species Table
 
-Complete enumeration of all 203 creature models in Cube World, extracted from `cubeworld-avx2.dll`.
+Complete enumeration of all 203 creature models in Cube World 0.2.5, extracted from `cubeworld-avx2.dll` and verified against `CreatureModels025.json`.
 
 ## Overview
 
@@ -9,149 +9,320 @@ Complete enumeration of all 203 creature models in Cube World, extracted from `c
 - **Unique Handlers:** 175 (many species share parameter presets)
 - **Jump Table RVA:** 0x4ECB14
 
-## Playable Races (IDs 0-15)
+## Model Number Formula
 
-| ID | Name | Gender | Scale | Notes |
-|----|------|--------|-------|-------|
-| 0 | ELF | Male | 1.0 | Long pointed ears |
-| 1 | ELF_F | Female | 1.0 | |
-| 2 | HUMAN | Male | 1.0 | 10% bald |
-| 3 | HUMAN_F | Female | 1.0 | |
-| 4 | DWARF | Male | 0.8 | 50% bald, goblin haircuts |
-| 5 | DWARF_F | Female | 0.8 | |
-| 6 | GOBLIN | Male | 0.9 | Green skin |
-| 7 | GOBLIN_F | Female | 0.9 | |
-| 8 | LIZARDMAN | Male | 1.0 | Scaled skin, snout |
-| 9 | LIZARDMAN_F | Female | 1.0 | |
-| 10 | UNDEAD | Male | 1.0 | 50% angry expression |
-| 11 | UNDEAD_F | Female | 1.0 | |
-| 12 | FROGMAN | Male | 1.0 | Wide mouth, snout |
-| 13 | FROGMAN_F | Female | 1.0 | |
-| 14 | ORC | Male | 1.1 | Tusks, large ears |
-| 15 | ORC_F | Female | 1.1 | |
+```
+model_number = 2 * race + lowBit
+```
+Where `lowBit` is 0 or 1 (often male/female or variant A/B).
 
-## Monsters (IDs 16-50)
+## Complete Species List (Verified from Binary)
 
-| ID | Name | Scale | Category |
-|----|------|-------|----------|
-| 16 | ZOMBIE | 1.0 | Undead |
-| 17 | GREEN_SLIME | 1.5 | Slime |
-| 18 | BLUE_SLIME | 1.5 | Slime |
-| 19 | PINK_SLIME | 1.5 | Slime |
-| 20 | YELLOW_SLIME | 1.5 | Slime |
-| 21 | HEDGEHOG | 2.0 | Beast |
-| 22 | HORNET | 3.6 | Insect |
-| 23 | CRAB | 2.0 | Crustacean |
-| 24 | BAT | 2.5 | Flying |
-| 25 | TROLL | 6.0 | Giant |
-| 26 | OGRE | 5.0 | Giant |
-| 37 | MOLE | 1.5 | Beast |
-| 38 | SKELETON | 1.0 | Undead |
-| 42 | SKULL_BULL | 3.0 | Boss |
-| 46 | TURTLE | 2.0 | Beast |
-| 49 | WOLF | 2.3 | Beast |
-| 50 | PANTHER | 2.5 | Beast |
+### Playable Races (IDs 0-15)
 
-## Pets & Animals (IDs 40-80)
+| ID | Name | Variant | Notes |
+|----|------|---------|-------|
+| 0 | ELF | Male | Long pointed ears |
+| 1 | ELF (f) | Female | |
+| 2 | HUMAN | Male | 10% bald |
+| 3 | HUMAN (f) | Female | |
+| 4 | DWARF | Male | 50% bald, goblin haircuts |
+| 5 | DWARF (f) | Female | |
+| 6 | GOBLIN | Male | Green skin |
+| 7 | GOBLIN (f) | Female | |
+| 8 | LIZARDMAN | Male | Scaled skin, snout |
+| 9 | LIZARDMAN (f) | Female | |
+| 10 | UNDEAD | Male | 50% angry expression |
+| 11 | UNDEAD (f) | Female | |
+| 12 | FROGMAN | Male | Wide mouth |
+| 13 | FROGMAN (f) | Female | |
+| 14 | ORC | Male | Tusks, large ears |
+| 15 | ORC (f) | Female | |
 
-| ID | Name | Scale | Tameable |
-|----|------|-------|----------|
-| 40 | COLLIE | 2.0 | Yes |
-| 41 | SHEPHERD_DOG | 2.0 | Yes |
-| 43 | ALPACA | 2.5 | Yes |
-| 44 | BROWN_ALPACA | 2.5 | Yes |
-| 47 | TERRIER | 2.0 | Yes |
-| 48 | SCOTTISH_TERRIER | 2.0 | Yes |
-| 51 | CAT | 3.23 | Yes |
-| 52 | BROWN_CAT | 3.23 | Yes |
-| 53 | WHITE_CAT | 3.23 | Yes |
-| 54 | PIG | 1.2 | Yes |
-| 55 | SHEEP | 1.5 | Yes |
-| 56 | BUNNY | 1.1 | Yes |
-| 64 | MONKEY | 1.5 | Yes |
-| 68 | CROW | 2.5 | No |
-| 69 | CHICKEN | 2.0 | No |
-| 70 | SEAGULL | 2.5 | No |
-| 71 | PARROT | 2.5 | Yes |
-| 79 | PEACOCK | 2.5 | No |
-| 80 | FROG | 1.0 | No |
+### Monsters & Slimes (IDs 16-27)
 
-## Insects (IDs 72-74, 102-105)
+| ID | Name | Category |
+|----|------|----------|
+| 16 | ZOMBIE | Undead |
+| 17 | GREEN SLIME | Slime |
+| 18 | BLUE SLIME | Slime |
+| 19 | PINK SLIME | Slime |
+| 20 | YELLOW SLIME | Slime |
+| 21 | HEDGEHOG | Beast |
+| 22 | HORNET | Insect |
+| 23 | CRAB | Crustacean |
+| 24 | BAT | Flying |
+| 25 | TROLL | Giant |
+| 26 | OGRE | Giant |
+| 27 | BUSH | Plant |
 
-| ID | Name | Scale |
-|----|------|-------|
-| 72 | FLY | 3.0 |
-| 73 | MIDGE | 2.5 |
-| 74 | MOSQUITO | 2.5 |
-| 102 | BARK_BEETLE | 3.0 |
-| 103 | FIRE_BEETLE | 3.0 |
-| 104 | SNOUT_BEETLE | 3.0 |
-| 105 | LEMON_BEETLE | 3.0 |
-
-## Bosses & Special (IDs 85-115)
-
-| ID | Name | Scale | Type |
-|----|------|-------|------|
-| 88 | MINOTAUR | 4.0 | Boss |
-| 97 | WEREWOLF | 3.0 | Boss |
-| 98 | VAMPIRE | 1.5 | Boss |
-| 106 | HELL_DEMON | 5.0 | Boss |
-| 107 | GOLEM | 4.0 | Boss |
-| 108 | EMBER_GOLEM | 4.5 | Boss |
-| 109 | SNOW_GOLEM | 4.5 | Boss |
-| 110 | YETI | 5.0 | Boss |
-| 111 | CYCLOPS | 5.5 | Boss |
-| 112 | MAMMOTH | 5.0 | Boss |
-| 113 | LICH | 2.0 | Boss |
-
-## Aquatic Creatures (IDs 127-145)
-
-| ID | Name | Scale |
-|----|------|-------|
-| 127 | BLUE_FISH | 2.0 |
-| 128 | YELLOW_FISH | 2.0 |
-| 129 | SEAHORSE | 2.0 |
-| 130 | MERMAID | 1.0 |
-| 131 | MERMAN | 1.0 |
-| 132 | SHARK | 3.0 |
-| 135 | PIRANHA | 1.5 |
-| 136 | BLOW_FISH | 2.0 |
-| 139 | CLOWNFISH | 1.5 |
-| 140 | JELLYFISH | 2.0 |
-| 141 | SWORDFISH | 2.5 |
-| 142 | ANGLER_FISH | 2.0 |
-| 143 | CUTTLEFISH | 2.0 |
-
-## Dragons (IDs 155-170)
-
-| ID | Name | Scale | Element |
-|----|------|-------|---------|
-| 155 | DRAGON | 6.0 | Fire |
-| 156 | FIRE_DRAGON | 6.5 | Fire |
-| 157 | FROST_DRAGON | 6.5 | Ice |
-| 158 | EARTH_DRAGON | 6.5 | Earth |
-| 159 | THUNDER_DRAGON | 6.5 | Lightning |
-| 160 | DARK_DRAGON | 7.0 | Dark |
-
-## Environment Objects (IDs 27-36, 114-126)
+### Environment & Deposits (IDs 28-37)
 
 | ID | Name | Type |
 |----|------|------|
-| 27 | BUSH | Plant |
-| 28 | SNOW_BUSH | Plant |
-| 29 | IRON_DEPOSIT | Ore |
-| 30 | SILVER_DEPOSIT | Ore |
-| 31 | GOLD_DEPOSIT | Ore |
-| 32 | EMERALD_DEPOSIT | Ore |
-| 33 | SAPPHIRE_DEPOSIT | Ore |
-| 34 | RUBY_DEPOSIT | Ore |
-| 35 | DIAMOND_DEPOSIT | Ore |
-| 36 | WATER_BUBBLE | Effect |
-| 114 | SNOW_BERRY_BUSH | Plant |
-| 115 | COTTON_PLANT | Plant |
-| 119 | GINSENG | Plant |
-| 120 | CACTUS | Plant |
-| 121 | THORN_TREE | Plant |
+| 28 | SNOW BUSH | Plant |
+| 29 | IRON DEPOSIT | Ore |
+| 30 | SILVER DEPOSIT | Ore |
+| 31 | GOLD DEPOSIT | Ore |
+| 32 | EMERALD DEPOSIT | Ore |
+| 33 | SAPPHIRE DEPOSIT | Ore |
+| 34 | RUBY DEPOSIT | Ore |
+| 35 | DIAMOND DEPOSIT | Ore |
+| 36 | WATER BUBBLE | Effect |
+| 37 | MOLE | Beast |
+
+### Skeletons & Dogs (IDs 38-49)
+
+| ID | Name |
+|----|------|
+| 38 | SKELETON |
+| 39 | OLD MAN |
+| 40 | COLLIE |
+| 41 | SHEPHERD DOG |
+| 42 | SKULL BULL |
+| 43 | ALPACA |
+| 44 | BROWN ALPACA |
+| 45 | EGG |
+| 46 | TURTLE |
+| 47 | TERRIER |
+| 48 | SCOTTISH TERRIER |
+| 49 | WOLF |
+
+### Cats & Small Animals (IDs 50-59)
+
+| ID | Name |
+|----|------|
+| 50 | PANTHER |
+| 51 | CAT |
+| 52 | BROWN CAT |
+| 53 | WHITE CAT |
+| 54 | PIG |
+| 55 | SHEEP |
+| 56 | BUNNY |
+| 57 | PORCUPINE |
+| 58 | FRIGHTENER |
+| 59 | SAND HORROR |
+
+### Humanoids & Gnolls (IDs 60-67)
+
+| ID | Name |
+|----|------|
+| 60 | WIZARD |
+| 61 | ROCKLING |
+| 62 | GNOLL |
+| 63 | POLAR GNOLL |
+| 64 | MONKEY |
+| 65 | GNOBOLD |
+| 66 | INSECTOID |
+| 67 | INSECT GUARD |
+
+### Birds (IDs 68-79)
+
+| ID | Name |
+|----|------|
+| 68 | CROW |
+| 69 | CHICKEN |
+| 70 | SEAGULL |
+| 71 | PARROT |
+| 72 | FLY |
+| 73 | MIDGE |
+| 74 | MOSQUITO |
+| 75 | PLAIN RUNNER |
+| 76 | LEAF RUNNER |
+| 77 | SNOW RUNNER |
+| 78 | DESERT RUNNER |
+| 79 | PEACOCK |
+
+### Amphibians & Reptiles (IDs 80-85)
+
+| ID | Name |
+|----|------|
+| 80 | FROG |
+| 81 | DUCKBILL |
+| 82 | CROCODILE |
+| 83 | ANUBIS |
+| 84 | HORUS |
+| 85 | JESTER |
+
+### Magical Creatures (IDs 86-91)
+
+| ID | Name |
+|----|------|
+| 86 | SPECTRINO |
+| 87 | DJINN |
+| 88 | MINOTAUR |
+| 89 | IMP |
+| 90 | SQUID |
+| 91 | BITER |
+
+### Forest Animals (IDs 92-99)
+
+| ID | Name |
+|----|------|
+| 92 | KOALA |
+| 93 | SQUIRREL |
+| 94 | RACCOON |
+| 95 | OWL |
+| 96 | PENGUIN |
+| 97 | WEREWOLF |
+| 98 | VAMPIRE |
+| 99 | PONY |
+
+### Large Animals (IDs 100-107)
+
+| ID | Name |
+|----|------|
+| 100 | CAMEL |
+| 101 | COW |
+| 102 | BARK BEETLE |
+| 103 | FIRE BEETLE |
+| 104 | SNOUT BEETLE |
+| 105 | LEMON BEETLE |
+| 106 | HELL DEMON |
+| 107 | GOLEM |
+
+### Golems & Giants (IDs 108-113)
+
+| ID | Name |
+|----|------|
+| 108 | EMBER GOLEM |
+| 109 | SNOW GOLEM |
+| 110 | YETI |
+| 111 | CYCLOPS |
+| 112 | MAMMOTH |
+| 113 | LICH |
+
+### Plants (IDs 114-121)
+
+| ID | Name |
+|----|------|
+| 114 | SNOW BERRY BUSH |
+| 115 | COTTON PLANT |
+| 116 | SCRUB |
+| 117 | COBWEB SCRUB |
+| 118 | FIRE SCRUB |
+| 119 | GINSENG |
+| 120 | CACTUS |
+| 121 | THORN TREE |
+
+### Objects & Training (IDs 122-126)
+
+| ID | Name |
+|----|------|
+| 122 | SCARE CROW |
+| 123 | AIM |
+| 124 | DUMMY |
+| 125 | VASE |
+| 126 | BOMB |
+
+### Aquatic Creatures (IDs 127-137)
+
+| ID | Name |
+|----|------|
+| 127 | BLUE FISH |
+| 128 | YELLOW FISH |
+| 129 | SEAHORSE |
+| 130 | MERMAID |
+| 131 | MERMAN |
+| 132 | SHARK |
+| 133 | LANTERN FISH |
+| 134 | MAW FISH |
+| 135 | PIRANHA |
+| 136 | BLOW FISH |
+| 137 | BEAVER |
+
+### Safari Animals (IDs 138-153)
+
+| ID | Name |
+|----|------|
+| 138 | MOOSE |
+| 139 | ZEBRA |
+| 140 | ELEPHANT |
+| 141 | ICELING |
+| 142 | RHINO |
+| 143 | OSTRICH |
+| 144 | LION |
+| 145 | LIONESS |
+| 146 | SKELETON KNIGHT |
+| 147 | SKELETON HORSE |
+| 148 | SORCERER |
+| 149 | HYENA |
+| 150 | GIRAFFE |
+| 151 | WARTHOG |
+| 152 | ANTELOPE |
+| 153 | MAKAKE |
+
+### Skeletons & Lava (IDs 154-163)
+
+| ID | Name |
+|----|------|
+| 154 | SKELETON DOG |
+| 155 | LAVA TURTLE |
+| 156 | MANTIS |
+| 157 | PLANT CREATURE |
+| 158 | RADISH CREATURE |
+| 159 | RADISH CREATURE SPROUT |
+| 160 | PLANT CREATURE SPROUT |
+| 161 | ONIONLING |
+| 162 | DESERT ONIONLING |
+| 163 | SEEKER |
+
+### Baby Animals & Pirates (IDs 164-177)
+
+| ID | Name |
+|----|------|
+| 164 | BABY ELEPHANT |
+| 165 | BABY MAMMOTH |
+| 166 | PIRATE |
+| 167 | PIRATE (f) |
+| 168 | PIRATE CAPTAIN |
+| 169 | FLAMINGO |
+| 170 | TOUCAN |
+| 171 | SILVER LION |
+| 172 | BLUE TURTLE |
+| 173 | SNOW GNOBOLD |
+| 174 | SAVAGE DOG |
+| 175 | SNOW LION |
+| 176 | SNOW LIONESS |
+| 177 | SNOW LEOPARD |
+
+### Dark Creatures (IDs 178-202)
+
+| ID | Name |
+|----|------|
+| 178 | ALPHA DOG |
+| 179 | FLYING EYE |
+| 180 | DEMON MARAUDER |
+| 181 | DARK CULTIST |
+| 182 | DARK CULTIST (f) |
+| 183 | CRAWLER |
+| 184 | NECROMANCER |
+| 185 | TREANT |
+| 186 | WRAITH |
+| 187 | MANA DEER |
+| 188 | CHILING |
+| 189 | CHILING SPROUT |
+| 190 | HABANERO |
+| 191 | BLOOMLING |
+| 192 | CATERPILLAR |
+| 193 | EARTH CATERPILLAR |
+| 194 | SNAIL |
+| 195 | DARK JESTER |
+| 196 | MEAN MUSHROOM |
+| 197 | MONSTROSITY |
+| 198 | DEMON PORTAL |
+| 199 | ANGEL |
+| 200 | FOREST SPIRIT |
+| 201 | DEMONIC IDOL |
+| 202 | DARK TROLL |
+
+## NOT in Cube World 0.2.5
+
+The following creatures do **NOT** exist in this version:
+- ❌ Dragons (no dragon species at all)
+- ❌ Phoenixes
+- ❌ Griffins
+- ❌ Any flying mounts beyond basic birds
 
 ## Handler Groups (Shared Presets)
 
@@ -166,11 +337,6 @@ Many species share identical rendering parameters:
 ### 3 Species Share Handler
 - YELLOW_SLIME, HEDGEHOG, HORNET
 - ROCKLING, OSTRICH, SNOW_LIONESS
-
-### 2 Species Share Handler (examples)
-- GOBLIN_F / ORC_F
-- LIZARDMAN / ZOMBIE
-- GOLD_DEPOSIT / GOLEM
 
 ## Species ID Formula
 
@@ -199,4 +365,5 @@ IDs 0-3 (Elf/Human male/female) are handled separately as player characters.
 
 ---
 
-*Extracted from cubeworld-avx2.dll at RVA 0x4ECB14*
+*Verified from cubeworld-avx2.dll and CreatureModels025.json embedded resource*
+*Last updated: 2026-11-28*
