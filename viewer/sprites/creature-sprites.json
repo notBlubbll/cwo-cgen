@@ -1,0 +1,629 @@
+{
+  "24": {
+    "head": "bat-head.cub",
+    "body": "bat-body.cub",
+    "foot": "bat-foot.cub",
+    "wing": "bat-hand.cub"
+  },
+  "37": {
+    "head": "mole-head.cub",
+    "hand": "mole-hand.cub",
+    "body": "mole-body.cub",
+    "foot": "mole-foot.cub"
+  },
+  "38": {
+    "head": "skeleton-head.cub",
+    "hand": "skeleton-hand.cub",
+    "body": "skeleton-body.cub",
+    "foot": "skeleton-foot.cub"
+  },
+  "39": {
+    "head": "old-head.cub",
+    "hand": "hand2.cub",
+    "body": "body2.cub",
+    "foot": "foot.cub"
+  },
+  "40": {
+    "head": "collie-head.cub",
+    "hand": "collie-hand.cub",
+    "body": "collie-body.cub",
+    "foot": "collie-foot.cub",
+    "tail": "collie-tail.cub"
+  },
+  "41": {
+    "head": "shepherd-dog-head.cub",
+    "hand": "shepherd-dog-hand.cub",
+    "body": "shepherd-dog-body.cub",
+    "foot": "shepherd-dog-foot.cub",
+    "tail": "shepherd-dog-tail.cub"
+  },
+  "42": {
+    "head": "skull-bull-head.cub",
+    "hand": "skull-bull-hand.cub",
+    "body": "skull-bull-body.cub",
+    "foot": "skull-bull-foot.cub",
+    "tail": "skull-bull-tail.cub"
+  },
+  "43": {
+    "head": "alpaca-head.cub",
+    "hand": "alpaca-hand.cub",
+    "body": "alpaca-body.cub",
+    "foot": "alpaca-foot.cub"
+  },
+  "44": {
+    "head": "alpaca-brown-head.cub",
+    "hand": "alpaca-brown-hand.cub",
+    "body": "alpaca-brown-body.cub",
+    "foot": "alpaca-brown-foot.cub",
+    "part45": "egg1.cub"
+  },
+  "46": {
+    "head": "turtle-head.cub",
+    "foot": "turtle-foot.cub",
+    "body": "turtle-body.cub"
+  },
+  "47": {
+    "head": "dog-head2.cub",
+    "hand": "dog-hand2.cub",
+    "body": "dog-body2.cub",
+    "foot": "dog-foot2.cub",
+    "tail": "dog-tail2.cub"
+  },
+  "48": {
+    "head": "scottish-terrier-head.cub",
+    "hand": "scottish-terrier-hand.cub",
+    "body": "scottish-terrier-body.cub",
+    "foot": "scottish-terrier-foot.cub",
+    "tail": "scottish-terrier-tail.cub"
+  },
+  "49": {
+    "head": "wolf-head.cub",
+    "hand": "wolf-hand.cub",
+    "body": "wolf-body.cub",
+    "foot": "wolf-foot.cub",
+    "tail": "wolf-tail.cub"
+  },
+  "50": {
+    "head": "panther-head.cub",
+    "foot": "panther-foot.cub",
+    "body": "panther-body.cub",
+    "tail": "panther-tail.cub"
+  },
+  "51": {
+    "head": "cat-head.cub",
+    "hand": "cat-hand.cub",
+    "body": "cat-body.cub",
+    "foot": "cat-foot.cub",
+    "tail": "cat-tail.cub"
+  },
+  "52": {
+    "head": "cat-head2.cub",
+    "hand": "cat-hand2.cub",
+    "body": "cat-body2.cub",
+    "foot": "cat-foot2.cub",
+    "tail": "cat-tail2.cub"
+  },
+  "53": {
+    "head": "cat-head3.cub",
+    "hand": "cat-hand3.cub",
+    "body": "cat-body3.cub",
+    "foot": "cat-foot3.cub",
+    "tail": "cat-tail3.cub"
+  },
+  "54": {
+    "head": "pig-head.cub",
+    "foot": "pig-foot.cub",
+    "body": "pig-body.cub"
+  },
+  "55": {
+    "head": "sheep-head.cub",
+    "foot": "sheep-foot.cub",
+    "body": "sheep-body.cub",
+    "part56": "bunny-body.cub",
+    "part57": "porcupine-body.cub",
+    "part58": "frightener-head.cub",
+    "part59": "sand-horror-head.cub"
+  },
+  "60": {
+    "head": "wizard-head.cub",
+    "body": "wizard-body.cub",
+    "part61": "rockling-head.cub"
+  },
+  "62": {
+    "head": "gnoll-head.cub",
+    "hand": "gnoll-hand.cub",
+    "body": "gnoll-body.cub",
+    "foot": "gnoll-foot.cub"
+  },
+  "63": {
+    "head": "polar-gnoll-head.cub",
+    "hand": "polar-gnoll-hand.cub",
+    "body": "polar-gnoll-body.cub",
+    "foot": "polar-gnoll-foot.cub"
+  },
+  "64": {
+    "head": "monkey-head.cub",
+    "hand": "monkey-hand.cub",
+    "body": "monkey-body.cub",
+    "foot": "monkey-foot.cub"
+  },
+  "65": {
+    "head": "gnobold-head.cub",
+    "hand": "gnobold-hand.cub",
+    "body": "zombie-body.cub",
+    "foot": "gnobold-foot.cub"
+  },
+  "66": {
+    "head": "insectoid-head.cub",
+    "hand": "insectoid-hand.cub",
+    "body": "insectoid-body.cub",
+    "foot": "insectoid-foot.cub"
+  },
+  "67": {
+    "head": "insect-guard-head.cub",
+    "hand": "insect-guard-hand.cub",
+    "body": "insect-guard-body.cub",
+    "foot": "insect-guard-foot.cub",
+    "wing": "insect-guard-wing.cub"
+  },
+  "68": {
+    "head": "crow-head.cub",
+    "body": "crow-body.cub",
+    "foot": "crow-foot.cub",
+    "wing": "crow-hand.cub"
+  },
+  "69": {
+    "head": "chicken-head.cub",
+    "body": "chicken-body.cub",
+    "foot": "chicken-foot.cub",
+    "wing": "chicken-hand.cub"
+  },
+  "70": {
+    "head": "seagull-head.cub",
+    "body": "seagull-body.cub",
+    "foot": "seagull-foot.cub",
+    "wing": "seagull-hand.cub"
+  },
+  "71": {
+    "head": "parrot-blue-head.cub",
+    "body": "parrot-blue-body.cub",
+    "foot": "parrot-blue-foot.cub",
+    "wing": "parrot-blue-hand.cub"
+  },
+  "72": {
+    "head": "fly-head.cub",
+    "body": "fly-body.cub",
+    "foot": "fly-foot.cub",
+    "wing": "fly-hand.cub"
+  },
+  "73": {
+    "head": "midge-head.cub",
+    "body": "midge-body.cub",
+    "foot": "midge-foot.cub",
+    "wing": "midge-hand.cub"
+  },
+  "74": {
+    "head": "mosquito-head.cub",
+    "body": "mosquito-body.cub",
+    "foot": "mosquito-foot.cub",
+    "wing": "mosquito-hand.cub",
+    "part75": "plainrunner-body.cub",
+    "part76": "leafrunner-body.cub",
+    "part77": "snowrunner-body.cub",
+    "part78": "desertrunner-body.cub",
+    "part79": "peacock-body.cub"
+  },
+  "80": {
+    "head": "frog-head.cub",
+    "hand": "frog-hand.cub",
+    "body": "frog-body.cub",
+    "foot": "frog-foot.cub"
+  },
+  "81": {
+    "head": "duckbill-head.cub",
+    "foot": "duckbill-foot.cub",
+    "body": "duckbill-body.cub",
+    "tail": "duckbill-tail.cub"
+  },
+  "82": {
+    "head": "crocodile-head.cub",
+    "foot": "crocodile-foot.cub",
+    "body": "crocodile-body.cub"
+  },
+  "83": {
+    "head": "anubis-head.cub",
+    "hand": "anubis-hand.cub",
+    "body": "anubis-body.cub",
+    "foot": "anubis-foot.cub"
+  },
+  "84": {
+    "head": "horus-head.cub",
+    "hand": "horus-hand.cub",
+    "body": "horus-body.cub",
+    "foot": "horus-foot.cub"
+  },
+  "85": {
+    "head": "jester-head.cub",
+    "hand": "jester-hand.cub",
+    "body": "jester-body.cub",
+    "foot": "jester-foot.cub"
+  },
+  "86": {
+    "head": "spectrino-head.cub",
+    "hand": "spectrino-hand.cub",
+    "body": "spectrino-body.cub",
+    "foot": "spectrino-foot.cub"
+  },
+  "87": {
+    "head": "djinn-head.cub",
+    "hand": "djinn-hand.cub",
+    "body": "djinn-body.cub",
+    "foot": "djinn-foot.cub"
+  },
+  "88": {
+    "head": "minotaur-head.cub",
+    "hand": "minotaur-hand.cub",
+    "body": "minotaur-body.cub",
+    "foot": "minotaur-foot.cub"
+  },
+  "89": {
+    "head": "imp-head.cub",
+    "hand": "imp-hand.cub",
+    "body": "imp-body.cub",
+    "foot": "imp-foot.cub",
+    "part90": "squid-body.cub"
+  },
+  "91": {
+    "head": "biter-head.cub",
+    "hand": "biter-hand.cub",
+    "body": "biter-body.cub",
+    "foot": "biter-foot.cub"
+  },
+  "92": {
+    "head": "koala-head.cub",
+    "hand": "koala-hand.cub",
+    "body": "koala-body.cub",
+    "foot": "koala-foot.cub"
+  },
+  "93": {
+    "head": "squirrel-head.cub",
+    "hand": "squirrel-hand.cub",
+    "body": "squirrel-body.cub",
+    "foot": "squirrel-foot.cub"
+  },
+  "94": {
+    "head": "raccoon-head.cub",
+    "hand": "raccoon-hand.cub",
+    "body": "raccoon-body.cub",
+    "foot": "raccoon-foot.cub",
+    "part95": "owl-head.cub"
+  },
+  "96": {
+    "head": "penguin-head.cub",
+    "hand": "penguin-hand.cub",
+    "body": "penguin-body.cub",
+    "foot": "penguin-foot.cub"
+  },
+  "97": {
+    "head": "werewolf-head.cub",
+    "hand": "werewolf-hand.cub",
+    "body": "werewolf-body.cub",
+    "foot": "werewolf-foot.cub"
+  },
+  "98": {
+    "head": "camel-head.cub",
+    "hand": "vampire-hand.cub",
+    "body": "camel-body.cub",
+    "foot": "camel-foot.cub",
+    "tail": "pony-tail.cub"
+  },
+  "101": {
+    "head": "cow-head.cub",
+    "foot": "cow-foot.cub",
+    "body": "cow-body.cub",
+    "part102": "barkbeetle-head.cub",
+    "part103": "firebeetle-head.cub",
+    "part104": "snoutbeetle-head.cub",
+    "part105": "lemonbeetle-head.cub"
+  },
+  "106": {
+    "head": "hell-demon-head.cub",
+    "hand": "hell-demon-hand.cub",
+    "body": "hell-demon-body.cub",
+    "foot": "hell-demon-foot.cub"
+  },
+  "107": {
+    "head": "golem-head.cub",
+    "hand": "golem-hand.cub",
+    "body": "golem-body.cub",
+    "foot": "golem-foot.cub"
+  },
+  "108": {
+    "head": "golem-ember-head.cub",
+    "hand": "golem-ember-hand.cub",
+    "body": "golem-ember-body.cub",
+    "foot": "golem-ember-foot.cub"
+  },
+  "109": {
+    "head": "golem-snow-head.cub",
+    "hand": "golem-snow-hand.cub",
+    "body": "golem-snow-body.cub",
+    "foot": "golem-snow-foot.cub"
+  },
+  "110": {
+    "head": "yeti-head.cub",
+    "hand": "yeti-hand.cub",
+    "body": "yeti-body.cub",
+    "foot": "yeti-foot.cub"
+  },
+  "111": {
+    "head": "cyclops-head.cub",
+    "hand": "cyclops-hand.cub",
+    "body": "cyclops-body.cub",
+    "foot": "cyclops-foot.cub"
+  },
+  "112": {
+    "head": "mammoth-head.cub",
+    "foot": "mammoth-foot.cub",
+    "body": "mammoth-body.cub",
+    "part113": "lich-head.cub",
+    "part114": "berry-bush.cub",
+    "part115": "cotton-plant.cub",
+    "part117": "cobwebscrub.cub",
+    "part118": "fire-scrub.cub",
+    "part119": "ginseng.cub",
+    "part120": "cactus1.cub",
+    "part121": "thorn-tree.cub",
+    "part122": "scarecrow.cub",
+    "part123": "aim.cub",
+    "part124": "dummy.cub",
+    "part126": "bomb1.cub",
+    "part127": "fish1.cub",
+    "part128": "fish2.cub",
+    "part129": "seahorse.cub",
+    "part130": "mermaid-body.cub",
+    "part131": "mermaid-hand.cub",
+    "part132": "shark.cub",
+    "part133": "lantern-fish.cub",
+    "part134": "mawfish.cub",
+    "part135": "piranha.cub",
+    "part136": "blowfish.cub"
+  },
+  "137": {
+    "head": "beaver-head.cub",
+    "hand": "beaver-hand.cub",
+    "body": "beaver-body.cub",
+    "foot": "beaver-foot.cub"
+  },
+  "138": {
+    "head": "moose-head.cub",
+    "foot": "moose-foot.cub",
+    "body": "moose-body.cub"
+  },
+  "139": {
+    "head": "zebra-head.cub",
+    "foot": "zebra-foot.cub",
+    "body": "zebra-body.cub",
+    "tail": "zebra-tail.cub"
+  },
+  "140": {
+    "head": "elephant-head.cub",
+    "foot": "elephant-foot.cub",
+    "body": "elephant-body.cub"
+  },
+  "141": {
+    "head": "iceling-head.cub",
+    "hand": "iceling-hand.cub",
+    "body": "iceling-body.cub",
+    "foot": "iceling-foot.cub"
+  },
+  "142": {
+    "head": "rhino-head.cub",
+    "foot": "rhino-foot.cub",
+    "body": "rhino-body.cub",
+    "part143": "ostrich-body.cub"
+  },
+  "144": {
+    "head": "lion-head-male.cub",
+    "foot": "lion-foot.cub",
+    "body": "lion-body.cub",
+    "tail": "lion-tail.cub"
+  },
+  "145": {
+    "head": "lion-head-female.cub"
+  },
+  "146": {
+    "hand": "skeleton-knight-hand.cub",
+    "body": "skeleton-knight-body.cub",
+    "foot": "skeleton-foot.cub"
+  },
+  "147": {
+    "head": "skull-horse-head.cub",
+    "foot": "skull-horse-foot.cub",
+    "body": "skull-horse-body.cub",
+    "tail": "skull-horse-tail.cub",
+    "part148": "sorcerer-head.cub"
+  },
+  "149": {
+    "head": "hyena-head.cub",
+    "hand": "hyena-hand.cub",
+    "body": "hyena-body.cub",
+    "foot": "hyena-foot.cub",
+    "tail": "hyena-tail.cub"
+  },
+  "150": {
+    "head": "giraffe-head.cub",
+    "foot": "giraffe-foot.cub",
+    "body": "giraffe-body.cub"
+  },
+  "151": {
+    "head": "warthog-head.cub",
+    "foot": "warthog-foot.cub",
+    "body": "warthog-body.cub"
+  },
+  "152": {
+    "head": "antelope-head.cub",
+    "foot": "antelope-foot.cub",
+    "body": "antelope-body.cub"
+  },
+  "153": {
+    "head": "makake-head.cub",
+    "hand": "makake-hand.cub",
+    "body": "makake-body.cub",
+    "foot": "makake-foot.cub"
+  },
+  "154": {
+    "head": "skeleton-dog-head.cub",
+    "hand": "skeleton-dog-hand.cub",
+    "body": "skeleton-dog-body.cub",
+    "foot": "skeleton-dog-foot.cub"
+  },
+  "155": {
+    "head": "lava-turtle-head.cub",
+    "foot": "lava-turtle-foot.cub",
+    "body": "lava-turtle-body.cub"
+  },
+  "156": {
+    "head": "mantis-head.cub",
+    "hand": "mantis-hand.cub",
+    "body": "mantis-body.cub",
+    "foot": "mantis-foot.cub"
+  },
+  "157": {
+    "head": "plant-creature-head.cub",
+    "hand": "plant-creature-hand.cub",
+    "body": "plant-creature-body.cub",
+    "foot": "plant-creature-foot.cub",
+    "part158": "radish-creature-head.cub",
+    "part159": "radish-creature-sprout-head.cub",
+    "part160": "plant-creature-sprout-head.cub",
+    "part161": "onionling-head.cub",
+    "part162": "desert-onionling.cub"
+  },
+  "163": {
+    "head": "seeker-head.cub",
+    "hand": "seeker-hand.cub",
+    "body": "seeker-body.cub",
+    "foot": "seeker-foot.cub"
+  },
+  "164": {
+    "head": "elephant-baby-head.cub",
+    "foot": "elephant-baby-foot.cub",
+    "body": "elephant-baby-body.cub"
+  },
+  "165": {
+    "head": "mammoth-baby-head.cub",
+    "foot": "mammoth-baby-foot.cub",
+    "body": "mammoth-baby-body.cub"
+  },
+  "166": {
+    "hand": "pirate-hand.cub",
+    "foot": "pirate-foot.cub"
+  },
+  "168": {
+    "hand": "pirate-boss-hand.cub",
+    "body": "pirate-boss-body.cub",
+    "foot": "pirate-boss-foot.cub",
+    "part169": "flamingo-body.cub",
+    "part170": "toucan-body.cub"
+  },
+  "171": {
+    "head": "silver-lion-head.cub",
+    "foot": "silver-lion-foot.cub",
+    "body": "silver-lion-body.cub",
+    "tail": "silver-lion-tail.cub"
+  },
+  "172": {
+    "head": "blue-turtle-head.cub",
+    "foot": "blue-turtle-foot.cub",
+    "body": "blue-turtle-body.cub"
+  },
+  "173": {
+    "head": "snow-gnobold-head.cub",
+    "hand": "snow-gnobold-hand.cub",
+    "body": "snow-gnobold-Body.cub",
+    "foot": "snow-gnobold-foot.cub"
+  },
+  "174": {
+    "head": "savage-dog-head.cub",
+    "hand": "savage-dog-hand.cub",
+    "body": "savage-dog-body.cub",
+    "foot": "savage-dog-foot.cub",
+    "tail": "savage-dog-tail.cub"
+  },
+  "175": {
+    "head": "snow-lion-head-male.cub",
+    "foot": "snow-lion-foot.cub",
+    "body": "snow-lion-body.cub",
+    "tail": "snow-lion-tail.cub"
+  },
+  "176": {
+    "head": "snow-lion-head-female.cub"
+  },
+  "177": {
+    "head": "snow-leopard-head.cub",
+    "hand": "snow-leopard-hand.cub",
+    "body": "snow-leopard-body.cub",
+    "foot": "snow-leopard-foot.cub",
+    "tail": "snow-leopard-tail.cub"
+  },
+  "178": {
+    "head": "alpha-dog-head.cub",
+    "hand": "alpha-dog-hand.cub",
+    "body": "alpha-dog-body.cub",
+    "foot": "alpha-dog-foot.cub",
+    "tail": "alpha-dog-tail.cub",
+    "part179": "flying-eye-head.cub"
+  },
+  "180": {
+    "head": "demon-marauder-head2.cub",
+    "hand": "demon-marauder-hand.cub",
+    "body": "demon-marauder-body.cub",
+    "foot": "demon-marauder-foot.cub"
+  },
+  "181": {
+    "hand": "dark-cultist-hand.cub",
+    "body": "dark-cultist-body.cub",
+    "foot": "dark-cultist-foot.cub"
+  },
+  "182": {
+    "part183": "crawler-head.cub"
+  },
+  "184": {
+    "head": "necromancer-head.cub",
+    "hand": "hand2.cub",
+    "body": "necromancer-body.cub",
+    "foot": "foot.cub",
+    "part185": "treant-body.cub",
+    "part186": "wraith-head.cub"
+  },
+  "187": {
+    "head": "mana-deer-head.cub",
+    "hand": "mana-deer-hand.cub",
+    "body": "mana-deer-body.cub",
+    "foot": "mana-deer-foot.cub",
+    "part188": "chiling-head.cub",
+    "part189": "chiling-sprout.cub",
+    "part190": "habanero-head.cub",
+    "part191": "bloomling-head.cub",
+    "part192": "caterpillar-head.cub",
+    "part193": "earth-caterpillar-head.cub",
+    "part194": "snail-head.cub"
+  },
+  "195": {
+    "head": "dark-jester-head.cub",
+    "hand": "dark-jester-hand.cub",
+    "body": "dark-jester-body.cub",
+    "foot": "dark-jester-foot.cub",
+    "part196": "mean-mushroom.cub"
+  },
+  "197": {
+    "head": "angel-head.cub",
+    "hand": "hand2.cub",
+    "body": "angel-body.cub",
+    "foot": "monstrosity-foot.cub",
+    "part198": "demon-portal.cub",
+    "wing": "angel-wings.cub",
+    "part200": "forest-spirit-body.cub"
+  }
+}
