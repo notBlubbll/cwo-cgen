@@ -18,7 +18,7 @@ namespace creaturegen {
 // Constants from data section (DAT_1804e*)
 // ============================================================================
 
-static constexpr float SCALE_FACTOR = 1.0f;    // DAT_1804e16e8
+static constexpr float SCALE_FACTOR = 0.5f;    // DAT_1804e16e8 (verified from binary)
 static constexpr float INV_SCALE = 0.001f;     // DAT_1804e16e0 (1/999)
 static constexpr float BRIGHTNESS_BASE = 0.6f; // DAT_1804e81a4
 static constexpr float BRIGHTNESS_VAR = 0.004f;// DAT_1804e44f8
@@ -558,9 +558,12 @@ void paintBodyScales(VoxelSprite* sprite, uint32_t seed, uint64_t colorPacked) {
     sprite->type_magic = MAGIC_SCALES;
     sprite->clear();
     
-    // Uses rand() for scale placement (matches decompilation)
-    int r1 = rand();
-    int r2 = rand();
+    // NOTE: Original Wollay code uses rand() without srand(), making scales
+    // non-deterministic per game session. We use seed-based hash instead
+    // for deterministic output (better for multiplayer/saves).
+    // Original: int r1 = rand(); int r2 = rand();
+    uint32_t r1 = seedHash(seed + 0x5CA1E5);  // "SCALES" salt for determinism
+    uint32_t r2 = seedHash(seed + 0x5CA1E6);
     
     // Dimension computation from seed
     uint32_t h = seedHash(seed);
