@@ -208,10 +208,24 @@ Binary region analyzed: `0x13A5A0..0x144D93` (creaturegen core)
 
 ## 📚 Documentation
 
+### Core Documentation
 - [WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md) - Verification against official code
 - [HASH_CONSTANTS.md](docs/HASH_CONSTANTS.md) - All hash constants and their uses
 - [SPECIES_TABLE.md](docs/SPECIES_TABLE.md) - Complete species enumeration
-- [findings/](docs/findings/) - Original RE reports
+
+### Reverse Engineering Findings
+- [**Seed/Name/Appearance System**](docs/findings/seed-name-appearance-system.md) - Complete name & appearance generation docs
+  - 201 race name templates with per-race syllable banks
+  - 20 land/location cultural naming templates
+  - Full seed → appearance pipeline documentation
+- [**Additional Creature Features**](docs/findings/creature-additional-features.md) - Size, expressions, animation, equipment
+- [Race Families Data](docs/data/race-families.txt) - All 193 race families (201 IDs)
+
+### Interactive Tools
+- [**Seed/PRNG Demo**](viewer/character-preview.html) - Demonstrates the hash function behavior
+  - ⚠️ **NOT actual voxel generation** - simplified visualization only
+  - Shows verified PRNG (MurmurHash3 finalizer) in action
+  - Real voxel generation requires the 33+ painter functions (~400KB code)
 
 ## 🙏 Credits
 

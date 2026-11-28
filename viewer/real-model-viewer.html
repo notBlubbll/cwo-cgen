@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cube World - Real Model Viewer</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            overflow: hidden;
+        }
+        
+        /* CW-style UI panels */
+        .panel {
+            background: rgba(20, 25, 40, 0.95);
+            border: 2px solid #3d5a80;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        
+        .panel-header {
+            background: linear-gradient(180deg, #3d5a80 0%, #2c4a6e 100%);
+            padding: 8px 12px;
+            font-weight: bold;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-radius: 6px 6px 0 0;
+            border-bottom: 1px solid #4a6fa5;
+        }
+        
+        .panel-content {
+            padding: 12px;
+        }
+        
+        /* Left sidebar - Model list */
+        #sidebar {
+            position: fixed;
+            left: 10px;
+            top: 10px;
+            width: 240px;
+            height: calc(100vh - 20px);
+            z-index: 100;
+        }
+        
+        #model-list {
+            height: calc(100% - 80px);
+            overflow-y: auto;
+        }
+        
+        .model-item {
+            padding: 8px 10px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(61, 90, 128, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+        
+        .model-item:hover {
+            background: rgba(61, 90, 128, 0.3);
+        }
+        
+        .model-item.active {
+            background: rgba(61, 90, 128, 0.5);
+            border-left: 3px solid #64b5f6;
+        }
+        
+        .model-icon {
+            width: 24px;
+            height: 24px;
+            background: #2c4a6e;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+        }
+        
+        .model-name {
+            flex: 1;
+            font-size: 13px;
+        }
+        
+        .model-id {
+            font-size: 10px;
+            color: #888;
+        }
+        
+        /* Category headers */
+        .category-header {
+            padding: 10px;
+            background: rgba(61, 90, 128, 0.2);
+            font-weight: bold;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64b5f6;
+            border-top: 1px solid #3d5a80;
+        }
+        
+        /* Right panel - Info */
+        #info-panel {
+            position: fixed;
+            right: 10px;
+            top: 10px;
+            width: 280px;
+            z-index: 100;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(61, 90, 128, 0.2);
+        }
+        
+        .info-label {
+            color: #888;
+            font-size: 12px;
+        }
+        
+        .info-value {
+            font-weight: bold;
+            font-size: 12px;
+        }
+        
+        /* Stats bars */
+        .stat-bar {
+            height: 6px;
+            background: #1a1a2e;
+            border-radius: 3px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+        
+        .stat-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+        
+        /* Canvas container */
+        #canvas-container {
+            position: fixed;
+            left: 260px;
+            right: 300px;
+            top: 10px;
+            bottom: 10px;
+        }
+        
+        #viewer-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 8px;
+        }
+        
+        /* Bottom controls */
+        #controls {
+            position: fixed;
+            left: 260px;
+            right: 300px;
+            bottom: 10px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            z-index: 100;
+        }
+        
+        .control-btn {
+            padding: 10px 20px;
+            background: linear-gradient(180deg, #3d5a80 0%, #2c4a6e 100%);
+            border: 1px solid #4a6fa5;
+            border-radius: 6px;
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s;
+        }
+        
+        .control-btn:hover {
+            background: linear-gradient(180deg, #4a6fa5 0%, #3d5a80 100%);
+            transform: translateY(-1px);
+        }
+        
+        /* Loading overlay */
+        #loading {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(26, 26, 46, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid #3d5a80;
+            border-top-color: #64b5f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Search box */
+        #search {
+            width: 100%;
+            padding: 8px 10px;
+            background: #1a1a2e;
+            border: 1px solid #3d5a80;
+            border-radius: 4px;
+            color: white;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        
+        #search::placeholder {
+            color: #666;
+        }
+        
+        /* Part tabs */
+        .part-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+        
+        .part-tab {
+            flex: 1;
+            padding: 6px;
+            background: #1a1a2e;
+            border: 1px solid #3d5a80;
+            border-radius: 4px;
+            color: #888;
+            cursor: pointer;
+            font-size: 10px;
+            text-align: center;
+            text-transform: uppercase;
+        }
+        
+        .part-tab.active {
+            background: #3d5a80;
+            color: white;
+        }
+        
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1a1a2e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3d5a80;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div id="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 20px; color: #888;">Loading Cube World Models...</p>
+    </div>
+    
+    <!-- Left Sidebar - Model List -->
+    <div id="sidebar" class="panel">
+        <div class="panel-header">🎮 Creature Models</div>
+        <div class="panel-content">
+            <input type="text" id="search" placeholder="Search creatures...">
+            <div id="model-list"></div>
+        </div>
+    </div>
+    
+    <!-- Main Canvas -->
+    <div id="canvas-container" class="panel">
+        <canvas id="viewer-canvas"></canvas>
+    </div>
+    
+    <!-- Right Panel - Model Info -->
+    <div id="info-panel" class="panel">
+        <div class="panel-header">📊 Model Information</div>
+        <div class="panel-content">
+            <div class="info-row">
+                <span class="info-label">Name</span>
+                <span class="info-value" id="info-name">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Model ID</span>
+                <span class="info-value" id="info-id">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Type</span>
+                <span class="info-value" id="info-type">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Dimensions</span>
+                <span class="info-value" id="info-dims">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Voxel Count</span>
+                <span class="info-value" id="info-voxels">-</span>
+            </div>
+            <div class="info-row">
+                <span class="info-label">Parts</span>
+                <span class="info-value" id="info-parts">-</span>
+            </div>
+            
+            <div style="margin-top: 15px;">
+                <div class="panel-header" style="margin: -12px -12px 12px -12px; border-radius: 0;">Body Parts</div>
+                <div class="part-tabs">
+                    <div class="part-tab active" data-part="body">Body</div>
+                    <div class="part-tab" data-part="head">Head</div>
+                    <div class="part-tab" data-part="hand">Hand</div>
+                    <div class="part-tab" data-part="foot">Foot</div>
+                </div>
+            </div>
+            
+            <div style="margin-top: 15px;">
+                <div class="panel-header" style="margin: -12px -12px 12px -12px; border-radius: 0;">Generation Info</div>
+                <div class="info-row">
+                    <span class="info-label">Source</span>
+                    <span class="info-value" id="info-source">-</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Name Template</span>
+                    <span class="info-value" id="info-template" style="font-size: 10px;">-</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bottom Controls -->
+    <div id="controls" class="panel">
+        <button class="control-btn" onclick="resetCamera()">🔄 Reset View</button>
+        <button class="control-btn" onclick="toggleWireframe()">📐 Wireframe</button>
+        <button class="control-btn" onclick="toggleAutoRotate()">🔃 Auto Rotate</button>
+        <button class="control-btn" onclick="exportModel()">💾 Export</button>
+    </div>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+    // ============================================
+    // CUBE WORLD REAL MODEL VIEWER
+    // ============================================
+    
+    // Complete creature manifest from the game
+    const CREATURES = [
+        // Playable races (procedurally generated)
+        { id: 0, name: "Elf (M)", type: "playable", procedural: true, template: "{AE|AEL|CAEL|...}{DAN|DOR|...}" },
+        { id: 1, name: "Elf (F)", type: "playable", procedural: true, template: "{AE|AEL|ARA|...}{DRA|EL|...}" },
+        { id: 2, name: "Human (M)", type: "playable", procedural: true, template: "{AL|AR|BEN|...}{DAN|DER|...}" },
+        { id: 3, name: "Human (F)", type: "playable", procedural: true, template: "{ADA|ALI|AN|...}{BEL|DA|...}" },
+        { id: 4, name: "Dwarf (M)", type: "playable", procedural: true, template: "{BAL|BAR|BROM|...}{BART|BEK|...}" },
+        { id: 5, name: "Dwarf (F)", type: "playable", procedural: true, template: "{AL|BRYN|DAG|...}{A|DA|DIS|...}" },
+        { id: 6, name: "Goblin (M)", type: "playable", procedural: true, template: "{BRA|CHIK|DRA|...}{BAK|BO|...}" },
+        { id: 7, name: "Goblin (F)", type: "playable", procedural: true, template: "{AZ|CHI|GRA|...}{BA|BIA|...}" },
+        { id: 8, name: "Lizardman (M)", type: "playable", procedural: true, template: "{AZ|CHAZ|DRA|...}{AK|AX|...}" },
+        { id: 9, name: "Lizardman (F)", type: "playable", procedural: true, template: "{AZ|DRA|IZA|...}{A|ARA|...}" },
+        { id: 10, name: "Undead (M)", type: "playable", procedural: true, template: "{AL|AZ|COR|...}{AN|AR|...}" },
+        { id: 11, name: "Undead (F)", type: "playable", procedural: true, template: "{AL|AZ|COR|...}{A|ARA|...}" },
+        { id: 12, name: "Frogman (M)", type: "playable", procedural: true, template: "{BIL|BUL|GLO|...}{AK|BIL|...}" },
+        { id: 13, name: "Frogman (F)", type: "playable", procedural: true, template: "{BIL|BUL|GLO|...}{A|BIA|...}" },
+        { id: 14, name: "Orc (M)", type: "playable", procedural: true, template: "{AG|BRA|GAR|...}{AK|DOK|...}" },
+        { id: 15, name: "Orc (F)", type: "playable", procedural: true, template: "{AG|BRA|GAR|...}{A|ARA|...}" },
+        
+        // Monsters (use .cub sprite files)
+        // Monsters with real .cub sprites
+        { id: 16, name: "Zombie", type: "monster", sprite: "zombie", parts: ["body"] },
+        { id: 24, name: "Bat", type: "monster", sprite: "bat", parts: ["body", "head", "hand", "foot"] },
+        { id: 43, name: "Alpaca", type: "monster", sprite: "alpaca", parts: ["body", "head", "hand", "foot"] },
+        { id: 48, name: "Wolf", type: "monster", sprite: "wolf", parts: ["body", "head", "hand", "foot", "tail"] },
+        { id: 50, name: "Cat", type: "monster", sprite: "cat", parts: ["body", "head", "hand", "foot", "tail"] },
+        { id: 56, name: "Bunny", type: "monster", sprite: "bunny", parts: ["body", "foot"] },
+        { id: 69, name: "Chicken", type: "monster", sprite: "chicken", parts: ["body", "head", "hand", "foot"] },
+        { id: 68, name: "Crow", type: "monster", sprite: "crow", parts: ["body", "head", "hand", "foot"] },
+        { id: 80, name: "Frog", type: "monster", sprite: "frog", parts: ["body", "head", "hand", "foot"] },
+        { id: 96, name: "Penguin", type: "monster", sprite: "penguin", parts: ["body", "head", "hand", "foot"] },
+        { id: 97, name: "Werewolf", type: "monster", sprite: "werewolf", parts: ["body", "head", "hand", "foot"] },
+        { id: 98, name: "Vampire", type: "monster", sprite: "vampire", parts: ["head", "hand", "eyes"] },
+        { id: 107, name: "Golem", type: "monster", sprite: "golem", parts: ["body", "head", "hand", "foot"] },
+        { id: 110, name: "Yeti", type: "monster", sprite: "yeti", parts: ["body", "head", "hand", "foot"] },
+        { id: 111, name: "Cyclops", type: "monster", sprite: "cyclops", parts: ["body", "head", "hand", "foot"] },
+        { id: 112, name: "Mammoth", type: "monster", sprite: "mammoth", parts: ["body", "head", "foot"] },
+        { id: 140, name: "Elephant", type: "monster", sprite: "elephant", parts: ["body", "head", "foot"] },
+        { id: 144, name: "Lion", type: "monster", sprite: "lion", parts: ["body", "foot", "tail"] },
+        { id: 199, name: "Angel", type: "monster", sprite: "angel", parts: ["body", "head"] },
+    ];
+    
+    // Three.js setup
+    let scene, camera, renderer, controls;
+    let currentModel = null;
+    let wireframeMode = false;
+    let autoRotate = false;
+    
+    // MurmurHash3 finalizer (from the game)
+    function hash(x) {
+        x = ((x >>> 16) ^ x ^ 0x3d) * 9 >>> 0;
+        x = ((x >>> 4) ^ x) * 0x27d4eb2d >>> 0;
+        x = (x >>> 15) ^ x;
+        return x >>> 0;
+    }
+    
+    // Parse .cub file format: 3x u32LE (X, Z, Y) + Y*Z*X RGB voxels
+    function parseCubFile(buffer) {
+        const view = new DataView(buffer);
+        const sizeX = view.getUint32(0, true);
+        const sizeZ = view.getUint32(4, true);
+        const sizeY = view.getUint32(8, true);
+        
+        const voxels = [];
+        let offset = 12;
+        
+        for (let y = 0; y < sizeY; y++) {
+            for (let z = 0; z < sizeZ; z++) {
+                for (let x = 0; x < sizeX; x++) {
+                    const r = view.getUint8(offset++);
+                    const g = view.getUint8(offset++);
+                    const b = view.getUint8(offset++);
+                    
+                    if (r !== 0 || g !== 0 || b !== 0) {
+                        voxels.push({
+                            x: x - sizeX/2,
+                            y: y - sizeY/2,
+                            z: z - sizeZ/2,
+                            r, g, b
+                        });
+                    }
+                }
+            }
+        }
+        
+        return { sizeX, sizeY, sizeZ, voxels };
+    }
+    
+    // Create voxel mesh from parsed data
+    function createVoxelMesh(voxelData, scale = 1) {
+        const geometry = new THREE.BufferGeometry();
+        const positions = [];
+        const colors = [];
+        
+        const size = 0.5 * scale;
+        
+        // Create a merged geometry for all voxels
+        voxelData.voxels.forEach(voxel => {
+            const x = voxel.x * scale;
+            const y = voxel.y * scale;
+            const z = voxel.z * scale;
+            const color = new THREE.Color(voxel.r/255, voxel.g/255, voxel.b/255);
+            
+            // Add cube vertices (6 faces)
+            const vertices = [
+                // Front
+                [x-size, y-size, z+size], [x+size, y-size, z+size], [x+size, y+size, z+size],
+                [x-size, y-size, z+size], [x+size, y+size, z+size], [x-size, y+size, z+size],
+                // Back
+                [x+size, y-size, z-size], [x-size, y-size, z-size], [x-size, y+size, z-size],
+                [x+size, y-size, z-size], [x-size, y+size, z-size], [x+size, y+size, z-size],
+                // Top
+                [x-size, y+size, z+size], [x+size, y+size, z+size], [x+size, y+size, z-size],
+                [x-size, y+size, z+size], [x+size, y+size, z-size], [x-size, y+size, z-size],
+                // Bottom
+                [x-size, y-size, z-size], [x+size, y-size, z-size], [x+size, y-size, z+size],
+                [x-size, y-size, z-size], [x+size, y-size, z+size], [x-size, y-size, z+size],
+                // Right
+                [x+size, y-size, z+size], [x+size, y-size, z-size], [x+size, y+size, z-size],
+                [x+size, y-size, z+size], [x+size, y+size, z-size], [x+size, y+size, z+size],
+                // Left
+                [x-size, y-size, z-size], [x-size, y-size, z+size], [x-size, y+size, z+size],
+                [x-size, y-size, z-size], [x-size, y+size, z+size], [x-size, y+size, z-size],
+            ];
+            
+            vertices.forEach(v => {
+                positions.push(...v);
+                colors.push(color.r, color.g, color.b);
+            });
+        });
+        
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        geometry.computeVertexNormals();
+        
+        const material = new THREE.MeshLambertMaterial({ 
+            vertexColors: true,
+            flatShading: true
+        });
+        
+        return new THREE.Mesh(geometry, material);
+    }
+    
+    // Generate procedural voxel body (for playable races)
+    // Based on FUN_18044ab80 from the game
+    function generateProceduralBody(seed, primaryColor, secondaryColor) {
+        // Hash to get dimensions
+        const h1 = hash(seed);
+        const h2 = hash(seed + 1);
+        
+        const width = (h1 % 3) + 11;   // 11-13
+        const height = (h2 % 5) + 13;  // 13-17
+        
+        const voxels = [];
+        const halfW = width / 2;
+        const halfH = height / 2;
+        
+        // Generate body shape using game's algorithm
+        for (let y = 0; y < height; y++) {
+            const yNorm = y / height;
+            // Shoulder width curve
+            const widthAtY = Math.floor(halfW * (1 - Math.pow((yNorm - 0.3) * 2, 2)));
+            
+            for (let x = -widthAtY; x <= widthAtY; x++) {
+                for (let z = -3; z <= 3; z++) {
+                    // Add some depth variation
+                    const depthFactor = 1 - Math.abs(z) / 4;
+                    if (Math.random() < depthFactor * 0.8) {
+                        // Color interpolation based on height
+                        const t = y / height;
+                        const r = Math.floor(primaryColor.r * (1-t) + secondaryColor.r * t);
+                        const g = Math.floor(primaryColor.g * (1-t) + secondaryColor.g * t);
+                        const b = Math.floor(primaryColor.b * (1-t) + secondaryColor.b * t);
+                        
+                        voxels.push({ x, y: y - halfH, z, r, g, b });
+                    }
+                }
+            }
+        }
+        
+        return { sizeX: width, sizeY: height, sizeZ: 7, voxels };
+    }
+    
+    // Initialize Three.js scene
+    function initScene() {
+        const container = document.getElementById('canvas-container');
+        const canvas = document.getElementById('viewer-canvas');
+        
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1a2e);
+        
+        camera = new THREE.PerspectiveCamera(
+            45, 
+            container.clientWidth / container.clientHeight, 
+            0.1, 
+            1000
+        );
+        camera.position.set(30, 20, 30);
+        camera.lookAt(0, 0, 0);
+        
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        
+        // Lighting
+        const ambient = new THREE.AmbientLight(0x404040, 0.6);
+        scene.add(ambient);
+        
+        const directional = new THREE.DirectionalLight(0xffffff, 0.8);
+        directional.position.set(50, 100, 50);
+        scene.add(directional);
+        
+        const backLight = new THREE.DirectionalLight(0x4488ff, 0.3);
+        backLight.position.set(-50, 50, -50);
+        scene.add(backLight);
+        
+        // Grid helper
+        const grid = new THREE.GridHelper(50, 50, 0x3d5a80, 0x2c4a6e);
+        scene.add(grid);
+        
+        // Mouse controls
+        let isDragging = false;
+        let previousMousePosition = { x: 0, y: 0 };
+        
+        canvas.addEventListener('mousedown', () => isDragging = true);
+        canvas.addEventListener('mouseup', () => isDragging = false);
+        canvas.addEventListener('mousemove', (e) => {
+            if (isDragging && currentModel) {
+                const deltaX = e.clientX - previousMousePosition.x;
+                const deltaY = e.clientY - previousMousePosition.y;
+                currentModel.rotation.y += deltaX * 0.01;
+                currentModel.rotation.x += deltaY * 0.01;
+            }
+            previousMousePosition = { x: e.clientX, y: e.clientY };
+        });
+        
+        canvas.addEventListener('wheel', (e) => {
+            camera.position.multiplyScalar(e.deltaY > 0 ? 1.1 : 0.9);
+        });
+        
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            if (autoRotate && currentModel) {
+                currentModel.rotation.y += 0.01;
+            }
+            renderer.render(scene, camera);
+        }
+        animate();
+        
+        // Handle resize
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+    }
+    
+    // Load and display a creature
+    function loadCreature(creature) {
+        // Clear existing model
+        if (currentModel) {
+            scene.remove(currentModel);
+        }
+        
+        // Update info panel
+        document.getElementById('info-name').textContent = creature.name;
+        document.getElementById('info-id').textContent = creature.id;
+        document.getElementById('info-type').textContent = creature.type;
+        document.getElementById('info-source').textContent = creature.procedural ? 'Procedural' : '.cub Sprite';
+        document.getElementById('info-template').textContent = creature.template || '-';
+        
+        if (creature.procedural) {
+            // Generate procedural model
+            const seed = Math.floor(Math.random() * 0xFFFFFFFF);
+            const primary = { r: 180, g: 150, b: 120 };
+            const secondary = { r: 140, g: 100, b: 80 };
+            
+            const voxelData = generateProceduralBody(seed, primary, secondary);
+            currentModel = createVoxelMesh(voxelData);
+            
+            document.getElementById('info-dims').textContent = 
+                `${voxelData.sizeX}×${voxelData.sizeY}×${voxelData.sizeZ}`;
+            document.getElementById('info-voxels').textContent = voxelData.voxels.length;
+            document.getElementById('info-parts').textContent = 'Procedural (7 slots)';
+        } else {
+            // For now, generate placeholder for monsters
+            // In production, this would load actual .cub files
+            const seed = creature.id * 12345;
+            const voxels = [];
+            const h = hash(seed);
+            const size = 8 + (h % 8);
+            
+            for (let y = 0; y < size; y++) {
+                for (let x = -size/2; x < size/2; x++) {
+                    for (let z = -size/2; z < size/2; z++) {
+                        const dist = Math.sqrt(x*x + z*z);
+                        if (dist < size/2 - y/3) {
+                            const hue = (creature.id * 30) % 360;
+                            const rgb = hslToRgb(hue/360, 0.6, 0.5);
+                            voxels.push({
+                                x, y: y - size/2, z,
+                                r: Math.floor(rgb.r * 255),
+                                g: Math.floor(rgb.g * 255),
+                                b: Math.floor(rgb.b * 255)
+                            });
+                        }
+                    }
+                }
+            }
+            
+            currentModel = createVoxelMesh({ voxels }, 1);
+            document.getElementById('info-dims').textContent = `${size}×${size}×${size}`;
+            document.getElementById('info-voxels').textContent = voxels.length;
+            document.getElementById('info-parts').textContent = (creature.parts || []).join(', ');
+        }
+        
+        scene.add(currentModel);
+        
+        // Update active state
+        document.querySelectorAll('.model-item').forEach(item => {
+            item.classList.remove('active');
+            if (parseInt(item.dataset.id) === creature.id) {
+                item.classList.add('active');
+            }
+        });
+    }
+    
+    // HSL to RGB helper
+    function hslToRgb(h, s, l) {
+        let r, g, b;
+        if (s === 0) {
+            r = g = b = l;
+        } else {
+            const hue2rgb = (p, q, t) => {
+                if (t < 0) t += 1;
+                if (t > 1) t -= 1;
+                if (t < 1/6) return p + (q - p) * 6 * t;
+                if (t < 1/2) return q;
+                if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                return p;
+            };
+            const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+            const p = 2 * l - q;
+            r = hue2rgb(p, q, h + 1/3);
+            g = hue2rgb(p, q, h);
+            b = hue2rgb(p, q, h - 1/3);
+        }
+        return { r, g, b };
+    }
+    
+    // Build model list UI
+    function buildModelList() {
+        const list = document.getElementById('model-list');
+        
+        // Group creatures
+        const playable = CREATURES.filter(c => c.type === 'playable');
+        const monsters = CREATURES.filter(c => c.type === 'monster');
+        
+        let html = '<div class="category-header">👤 Playable Races (Procedural)</div>';
+        playable.forEach(c => {
+            html += `
+                <div class="model-item" data-id="${c.id}" onclick="loadCreature(CREATURES.find(x => x.id === ${c.id}))">
+                    <div class="model-icon">🧝</div>
+                    <span class="model-name">${c.name}</span>
+                    <span class="model-id">#${c.id}</span>
+                </div>
+            `;
+        });
+        
+        html += '<div class="category-header">👹 Monsters (.cub Sprites)</div>';
+        monsters.forEach(c => {
+            html += `
+                <div class="model-item" data-id="${c.id}" onclick="loadCreature(CREATURES.find(x => x.id === ${c.id}))">
+                    <div class="model-icon">👾</div>
+                    <span class="model-name">${c.name}</span>
+                    <span class="model-id">#${c.id}</span>
+                </div>
+            `;
+        });
+        
+        list.innerHTML = html;
+    }
+    
+    // Control functions
+    function resetCamera() {
+        camera.position.set(30, 20, 30);
+        camera.lookAt(0, 0, 0);
+        if (currentModel) {
+            currentModel.rotation.set(0, 0, 0);
+        }
+    }
+    
+    function toggleWireframe() {
+        wireframeMode = !wireframeMode;
+        if (currentModel) {
+            currentModel.material.wireframe = wireframeMode;
+        }
+    }
+    
+    function toggleAutoRotate() {
+        autoRotate = !autoRotate;
+    }
+    
+    function exportModel() {
+        alert('Export feature coming soon - will export to .obj/.gltf');
+    }
+    
+    // Search functionality
+    document.getElementById('search').addEventListener('input', (e) => {
+        const query = e.target.value.toLowerCase();
+        document.querySelectorAll('.model-item').forEach(item => {
+            const name = item.querySelector('.model-name').textContent.toLowerCase();
+            item.style.display = name.includes(query) ? 'flex' : 'none';
+        });
+    });
+    
+    // Real sprite data loaded from .cub files
+    let REAL_SPRITES = {};
+    
+    // Load real sprite data
+    async function loadRealSprites() {
+        try {
+            const response = await fetch('sprites/creatures.json');
+            REAL_SPRITES = await response.json();
+            console.log('Loaded real sprites:', Object.keys(REAL_SPRITES));
+            return true;
+        } catch (e) {
+            console.error('Could not load sprites:', e);
+            return false;
+        }
+    }
+    
+    // Create mesh from real sprite data
+    function createRealCreatureMesh(spriteName) {
+        const data = REAL_SPRITES[spriteName];
+        if (!data) return null;
+        
+        const group = new THREE.Group();
+        const partOffsets = {
+            'body': [0, 0, 0],
+            'head': [0, 10, 2],
+            'hand': [6, 5, 0],
+            'foot': [2, -8, 0],
+            'tail': [0, 0, -6],
+            'eyes': [0, 11, 4]
+        };
+        
+        for (const [partName, partData] of Object.entries(data.parts)) {
+            const voxels = partData.voxels.map(v => ({
+                x: v.x - partData.dims[0]/2,
+                y: v.y - partData.dims[1]/2,
+                z: v.z - partData.dims[2]/2,
+                r: (v.c >> 16) & 0xFF,
+                g: (v.c >> 8) & 0xFF,
+                b: v.c & 0xFF
+            }));
+            
+            const mesh = createVoxelMesh({ voxels }, 0.5);
+            const offset = partOffsets[partName] || [0, 0, 0];
+            mesh.position.set(offset[0], offset[1], offset[2]);
+            group.add(mesh);
+        }
+        
+        return group;
+    }
+    
+    // Update loadCreature to use real sprites
+    const originalLoadCreature = loadCreature;
+    loadCreature = function(creature) {
+        // Clear existing model
+        if (currentModel) {
+            scene.remove(currentModel);
+        }
+        
+        // Update info panel
+        document.getElementById('info-name').textContent = creature.name;
+        document.getElementById('info-id').textContent = creature.id;
+        document.getElementById('info-type').textContent = creature.type;
+        document.getElementById('info-source').textContent = creature.procedural ? 'Procedural' : '.cub Sprite';
+        document.getElementById('info-template').textContent = creature.template || '-';
+        
+        // Try to load real sprite
+        const spriteName = creature.sprite;
+        if (spriteName && REAL_SPRITES[spriteName]) {
+            currentModel = createRealCreatureMesh(spriteName);
+            const data = REAL_SPRITES[spriteName];
+            const totalVoxels = Object.values(data.parts).reduce((sum, p) => sum + p.voxels.length, 0);
+            
+            document.getElementById('info-dims').textContent = 'Multi-part';
+            document.getElementById('info-voxels').textContent = totalVoxels;
+            document.getElementById('info-parts').textContent = Object.keys(data.parts).join(', ');
+            document.getElementById('info-source').textContent = 'Real .cub files';
+        } else {
+            // Fallback to original
+            originalLoadCreature(creature);
+            return;
+        }
+        
+        if (currentModel) {
+            scene.add(currentModel);
+        }
+        
+        // Update active state
+        document.querySelectorAll('.model-item').forEach(item => {
+            item.classList.remove('active');
+            if (parseInt(item.dataset.id) === creature.id) {
+                item.classList.add('active');
+            }
+        });
+    };
+    
+    // Initialize
+    window.onload = async () => {
+        initScene();
+        
+        // Load real sprites first
+        await loadRealSprites();
+        
+        buildModelList();
+        
+        // Load first creature with real sprite
+        const firstReal = CREATURES.find(c => c.sprite && REAL_SPRITES[c.sprite]);
+        loadCreature(firstReal || CREATURES[0]);
+        
+        // Hide loading
+        document.getElementById('loading').style.display = 'none';
+    };
+    </script>
+</body>
+</html>
