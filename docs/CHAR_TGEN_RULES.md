@@ -99,16 +99,27 @@ intensity = 0.5f + (light % 999) / 1000.0f * 0.7f;
   - `buckle`: `160 + lane(s, 14..16) % 20`, `buckleInset = 4 - (lane(s, 17) & 1)`, optional center hole when `buckleInset == 3 && beltHeight == 3 && (lane(s, 18) & 1)`
   - `backInset = 3 - (lane(s, 6) & 1)`, `neckInset = 4 - (lane(s, 7) & 1)`, `neckBase = 9 - (lane(s, 8) % 3)`
 
-### Heads (`[B + D + V]`, 7 Dedicated 0.2.5 Sub-Painters)
+### Heads (`[B + D + V]`, 7 Dedicated 0.2.5 Sub-Painters — Live in `web/wasm/omega-head.wasm`)
 | Races | 0.2.5 RVA | Size | Grid (`W×D×H`) | Key Decompiled Rules |
 |-------|-----------|------|----------------|----------------------|
-| Elf, Human, Mermaid, Merman | `0x3C86B0` | 11,443 B | `18×20×16` | Human male 10% bald (`% 10 == 0`), female always has hair; Elf pointed ears |
-| Undead | `0x3CDCB0` | 45,345 B | `18×20×16` | 50% angry eyebrows in neutral mood (`& 1`) |
+| Elf, Human, Mermaid, Merman | `0x3C86B0` | 11,443 B | `18×20×16` | Male 10% bald (`lane(detail, 7) % 10 == 0`), female always has hair + 4 dark `(1,1,1)` eyelash voxels + skin-tinted brows; outer ear = `skin*255 + (120,75,50)`, inner ear/cheek = `skin*255 + (110,60,40)` |
+| Undead | `0x3CDCB0` | 45,345 B | `18×20×16` | 50% angry eyebrows in neutral mood (`& 1`); 7 distinct `head_variant` states (`0..6`) |
 | Goblin | `0x3DA010` | 72,953 B | `18×22×18` | Wide pointed ears, spiky/mohawk hair variants |
 | Orc | `0x3EC1B0` | 82,505 B | `18×20×16` | Tusks, heavy brow, large ears |
 | Dwarf | `0x400400` | 47,769 B | `18×18×24` | Male 50% bald (`% 2 == 0`), beard geometry, goblin-style hair |
 | Frogman | `0x40C3B0` | 83,122 B | `14×16×16` | Top-mounted bulbous eyes, wide mouth, no hair |
 | Lizardman | `0x420870` | 48,681 B | `12×20×18` | Forward snout, dorsal crest/horns, no hair |
+
+### Facial Expressions (`head_variant` `0..6` — Decompiled from `0x3CB370` Eyes & `0x3CC960` Eyebrows)
+| `head_variant` | Name | Eyes (`0x3CB370`) | Eyebrows (`0x3CC960`) | Cheeks (`0x3CCE30`) |
+|:-:|------|-------------------|----------------------|---------------------|
+| `0` | Neutral | Open | Flat neutral | Base cheek (`skin*255 + (110,60,40)`) |
+| `1` | Happy | Happy arc (`param_7 == 1`) | Raised (`param_6 == 1`) | Pink blush: `lerp(cheek, (240,100,100), 0.25)` |
+| `2` | Angry | Open | Slanted inward (`param_6 == 2`) | Base cheek |
+| `3` | Sad | Open | Slanted outward (`param_6 == 3`) | Base cheek |
+| `4` | Surprised | Open | Raised (`param_6 == 4`) | Base cheek |
+| `5` | Blink / Sleep | Closed (`param_7 == 5`) | Low/flat | Base cheek |
+| `6` | Special (Undead) | Undead-only 7th state (`>=6` falls back to `0` on other races) | — | — |
 
 ---
 
