@@ -102,7 +102,7 @@ function loadCreature(id) {
     if (!partData.voxels || !partData.dims) continue;
     const mesh = createVoxelMesh(partData.voxels, partData.dims);
     if (!mesh) continue;
-    totalVoxels += partData.voxels.length / 4;
+    totalVoxels += partData.voxels.length;
     
     let pos = { x: 0, y: 0, z: 0 };
     if (partKey === 'head') { pos = { x: 0, y: 5, z: 0.5 }; activeParts.head = true; }
@@ -124,13 +124,24 @@ function loadCreature(id) {
 }
 
 function createVoxelMesh(voxels, dims) {
+  if (!voxels || !dims || !Array.isArray(voxels)) return null;
   const [sizeX, sizeZ, sizeY] = dims;
   const positions = [], colors = [];
-  for (let i = 0; i < voxels.length; i += 4) {
-    const x = voxels[i] - sizeX / 2, z = voxels[i + 1] - sizeZ / 2, y = voxels[i + 2] - sizeY / 2;
-    const c = voxels[i + 3];
-    addCube(positions, colors, x, y, z, ((c >> 5) & 7) / 7, ((c >> 2) & 7) / 7, (c & 3) / 3);
+  
+  for (const v of voxels) {
+    if (!v || typeof v !== 'object') continue;
+    const x = (v.x || 0) - sizeX / 2;
+    const z = (v.z || 0) - sizeZ / 2;
+    const y = (v.y || 0) - sizeY / 2;
+    const c = v.c || 0;
+    // Convert 24-bit RGB color to 0-1 range
+    const r = ((c >> 16) & 0xFF) / 255;
+    const g = ((c >> 8) & 0xFF) / 255;
+    const b = (c & 0xFF) / 255;
+    addCube(positions, colors, x, y, z, r, g, b);
   }
+  
+  if (positions.length === 0) return null;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
