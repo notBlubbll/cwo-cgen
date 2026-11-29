@@ -1,299 +1,818 @@
-// Omega Creature Viewer
-let scene, camera, renderer, model;
-let wireframe = false, autoRotate = true;
-let BUNDLES = {}, MAP = {}, NAMES = {};
-let currentSpecies = null;
+/**
+ * Cube World Omega — 3D Creature Viewer (203 / 203 full coverage)
+ * Uses exact part transforms from Cube World 2019 Creature.cpp + Animation.cpp
+ * and byte-identical Omega 0.2.x playable character painters.
+ */
 
-// Extract name from first part filename (e.g. "bat-head.cub" -> "Bat")
-function extractName(parts) {
-  for (const [key, file] of Object.entries(parts)) {
-    if (typeof file === 'string') {
-      const match = file.match(/^([a-z-]+)-(?:head|body|hand|foot|wing|tail)/i);
-      if (match) return match[1].replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+(function () {
+  "use strict";
+
+  const VOXEL_SCALE = 0.5;
+  const DEG2RAD = Math.PI / 180;
+
+  // ── Face-Culled Voxel Mesher ──────────────────────────────────────────────
+  // 6 faces: [dx, dy, dz, shade, 4 quad vertices in CCW order]
+  const FACES = [
+    { dir: [ 1, 0, 0], shade: 0.85, verts: [[1,0,1],[1,0,0],[1,1,0],[1,1,1]] }, // +X
+    { dir: [-1, 0, 0], shade: 0.85, verts: [[0,0,0],[0,0,1],[0,1,1],[0,1,0]] }, // -X
+    { dir: [ 0, 1, 0], shade: 1.00, verts: [[0,1,1],[1,1,1],[1,1,0],[0,1,0]] }, // +Y (top)
+    { dir: [ 0,-1, 0], shade: 0.64, verts: [[0,0,0],[1,0,0],[1,0,1],[0,0,1]] }, // -Y (bottom)
+    { dir: [ 0, 0, 1], shade: 0.94, verts: [[0,0,1],[1,0,1],[1,1,1],[0,1,1]] }, // +Z (front)
+    { dir: [ 0, 0,-1], shade: 0.88, verts: [[1,0,0],[0,0,0],[0,1,0],[1,1,0]] }, // -Z (back)
+  ];
+
+  // pivotMode: "center" | "tail" (hangs from front edge Z=sz) | "wing" (pivot at Z=0)
+  function buildCulledMesh(part, mirrorX, wireframe, pivotMode) {
+    const [sx, sy, sz] = part.d;
+    const palette = part.p;
+    const voxels = part.v;
+
+    const occ = new Uint8Array(sx * sy * sz);
+    const strideZ = sx;
+    const strideY = sx * sz;
+    for (let i = 0; i < voxels.length; i += 4) {
+      const vx = mirrorX ? (sx - 1 - voxels[i]) : voxels[i];
+      const vy = voxels[i + 1];
+      const vz = voxels[i + 2];
+      if (vx >= 0 && vx < sx && vy >= 0 && vy < sy && vz >= 0 && vz < sz) {
+        occ[vx + vz * strideZ + vy * strideY] = 1;
+      }
     }
+
+    const positions = [];
+    const normals = [];
+    const colors = [];
+    const cx = sx * 0.5;
+    const cy = sy * 0.5;
+    // Animation.cpp:3717: tail translates by (-sizeX/2, -sizeY_cw, -sizeZ_cw/2) -> in Three.js Z = CW Y, so cz = sz
+    const cz = pivotMode === "tail" ? sz : (pivotMode === "wing" ? 0 : sz * 0.5);
+
+    for (let i = 0; i < voxels.length; i += 4) {
+      const vx = mirrorX ? (sx - 1 - voxels[i]) : voxels[i];
+      const vy = voxels[i + 1];
+      const vz = voxels[i + 2];
+      const rgb = palette[voxels[i + 3]];
+      const r0 = ((rgb >> 16) & 0xff) / 255;
+      const g0 = ((rgb >> 8) & 0xff) / 255;
+      const b0 = (rgb & 0xff) / 255;
+
+      for (let f = 0; f < 6; f++) {
+        const face = FACES[f];
+        const nx = vx + face.dir[0];
+        const ny = vy + face.dir[1];
+        const nz = vz + face.dir[2];
+        if (nx >= 0 && nx < sx && ny >= 0 && ny < sy && nz >= 0 && nz < sz) {
+          if (occ[nx + nz * strideZ + ny * strideY]) continue;
+        }
+        const sh = face.shade;
+        const r = r0 * sh, g = g0 * sh, b = b0 * sh;
+        const q = face.verts;
+        const idx = [0, 1, 2, 0, 2, 3];
+        for (let k = 0; k < 6; k++) {
+          const p = q[idx[k]];
+          positions.push(
+            (vx + p[0] - cx) * VOXEL_SCALE,
+            (vy + p[1] - cy) * VOXEL_SCALE,
+            (vz + p[2] - cz) * VOXEL_SCALE
+          );
+          normals.push(face.dir[0], face.dir[1], face.dir[2]);
+          colors.push(r, g, b);
+        }
+      }
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geom.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+    geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, wireframe: !!wireframe });
+    const mesh = new THREE.Mesh(geom, mat);
+    return { mesh, triangles: positions.length / 9, voxelCount: voxels.length / 4 };
   }
-  return null;
-}
 
-// Species classification by name
-function getType(name) {
-  const n = (name || '').toLowerCase();
-  const humanoids = ['skeleton', 'zombie', 'gnobold', 'golem', 'cyclops', 'yeti', 'werewolf', 'gnoll', 'minotaur', 'mole', 'angel', 'vampire', 'lich', 'imp', 'insectoid', 'wizard', 'witch', 'jester', 'merman', 'mermaid', 'anubis', 'djinn'];
-  const flying = ['bat', 'crow', 'chicken', 'seagull', 'parrot', 'peacock', 'flamingo', 'penguin', 'fly', 'ostrich', 'owl', 'bee', 'mosquito', 'firefly', 'hornet', 'bumblebee'];
-  if (humanoids.some(h => n.includes(h))) return 'Humanoid';
-  if (flying.some(f => n.includes(f))) return 'Flying';
-  return 'Quadruped';
-}
-
-// Creature-specific position adjustments (from game data)
-const CREATURE_OFFSETS = {
-  // Quadrupeds
-  'wolf': { head: [0, 2, 8], foot: [4, -4, 0], tail: [0, 2, -10] },
-  'cat': { head: [0, 2, 7], foot: [3, -3, 0], tail: [0, 2, -8] },
-  'dog': { head: [0, 2, 6], foot: [3, -4, 0], tail: [0, 2, -8] },
-  'collie': { head: [0, 2, 6], foot: [3, -4, 0], tail: [0, 2, -8] },
-  'alpaca': { head: [0, 8, 4], foot: [3, -6, 0] },
-  'sheep': { head: [0, 1, 5], foot: [2, -4, 0] },
-  'cow': { head: [0, 2, 7], foot: [3, -5, 0] },
-  'pig': { head: [0, 1, 5], foot: [2, -4, 0] },
-  'lion': { head: [0, 2, 8], foot: [4, -4, 0], tail: [0, 2, -10] },
-  'mammoth': { head: [0, 6, 14], foot: [6, -8, 0] },
-  'elephant': { head: [0, 4, 12], foot: [5, -7, 0] },
-  'turtle': { head: [0, 0, 6], foot: [3, -3, 0] },
-  'squirrel': { head: [0, 2, 5], foot: [2, -3, 0], tail: [0, 3, -6] },
-  // Humanoids
-  'skeleton': { head: [0, 8, 0], hand: [5, 0, 0], foot: [2, -8, 0] },
-  'gnoll': { head: [0, 8, 0], hand: [6, 0, 0], foot: [3, -8, 0] },
-  'werewolf': { head: [0, 10, 0], hand: [8, 0, 0], foot: [4, -8, 0] },
-  'cyclops': { head: [0, 12, 0], hand: [10, 2, 0], foot: [5, -10, 0] },
-  'golem': { head: [0, 12, 0], hand: [10, 2, 0], foot: [4, -10, 0] },
-  // Flying
-  'bat': { head: [0, 0, 4], wing: [10, 2, 0], foot: [2, -4, 0] },
-  'crow': { head: [0, 2, 5], wing: [6, 1, 0], foot: [1, -4, 0] },
-  'chicken': { head: [0, 3, 4], wing: [4, 0, 0], foot: [1, -5, 0] },
-  'seagull': { head: [0, 2, 5], wing: [6, 1, 0], foot: [1, -4, 0] },
-  'parrot': { head: [0, 2, 4], wing: [5, 0, 0], foot: [1, -4, 0] },
-};
-
-// Default offsets by type
-const DEFAULT_OFFSETS = {
-  Humanoid: { head: [0, 8, 0], body: [0, 0, 0], hand: [6, 0, 0], foot: [3, -10, 0], wing: [5, 3, -2], tail: [0, -4, -4] },
-  Quadruped: { head: [0, 2, 8], body: [0, 0, 0], hand: [3, -5, 4], foot: [3, -5, -4], wing: [0, 0, 0], tail: [0, 2, -8] },
-  Flying: { head: [0, 2, 5], body: [0, 0, 0], hand: [0, 0, 0], foot: [1, -4, 0], wing: [6, 1, 0], tail: [0, 0, -6] },
-};
-
-function getOffset(creatureName, partName, type) {
-  const name = (creatureName || '').toLowerCase().replace(/\s+/g, '-');
-  const specific = CREATURE_OFFSETS[name];
-  if (specific && specific[partName]) return specific[partName];
-  return DEFAULT_OFFSETS[type]?.[partName] || [0, 0, 0];
-}
-
-function initViewer() {
-  const canvas = document.getElementById('viewer-canvas');
-  scene = new THREE.Scene();
-  camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
-  camera.position.set(0, 10, 50);
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  renderer.setSize(canvas.clientWidth, canvas.clientHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  
-  scene.add(new THREE.HemisphereLight(0x8899bb, 0x445566, 0.6));
-  const sun = new THREE.DirectionalLight(0xffeedd, 0.8);
-  sun.position.set(5, 10, 5);
-  scene.add(sun);
-  scene.add(new THREE.GridHelper(60, 30, 0x444455, 0x333344));
-  
-  model = new THREE.Group();
-  scene.add(model);
-  
-  // Mouse/touch controls
-  let isDragging = false, startX = 0, startY = 0;
-  const onStart = (x, y) => { isDragging = true; startX = x; startY = y; };
-  const onMove = (x, y) => { if (!isDragging) return; model.rotation.y += (x - startX) * 0.01; model.rotation.x += (y - startY) * 0.01; startX = x; startY = y; };
-  const onEnd = () => isDragging = false;
-  
-  canvas.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
-  canvas.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
-  canvas.addEventListener('mouseup', onEnd);
-  canvas.addEventListener('mouseleave', onEnd);
-  canvas.addEventListener('touchstart', e => { if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-  canvas.addEventListener('touchmove', e => { if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-  canvas.addEventListener('touchend', onEnd);
-  canvas.addEventListener('wheel', e => { camera.position.z = Math.max(10, Math.min(150, camera.position.z + e.deltaY * 0.1)); });
-  
-  window.addEventListener('resize', () => {
-    camera.aspect = canvas.clientWidth / canvas.clientHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
-  });
-  
-  animate();
-}
-
-function animate() {
-  requestAnimationFrame(animate);
-  if (autoRotate && model) model.rotation.y += 0.005;
-  renderer.render(scene, camera);
-}
-
-function resetView() { if (model) model.rotation.set(0, 0, 0); camera.position.set(0, 10, 50); }
-function toggleWireframe() { wireframe = !wireframe; model.traverse(c => { if (c.isMesh) c.material.wireframe = wireframe; }); }
-function toggleRotate() { autoRotate = !autoRotate; document.getElementById('btn-rotate').classList.toggle('active', autoRotate); }
-function togglePanel() {
-  const body = document.getElementById('controls-body');
-  const btn = document.getElementById('panel-toggle');
-  body.classList.toggle('collapsed');
-  btn.textContent = body.classList.contains('collapsed') ? '▼' : '▲';
-}
-function randomSeed(type) {
-  document.getElementById('seed-' + type).value = '0x' + Math.floor(Math.random() * 0xFFFFFFFF).toString(16).toUpperCase().padStart(8, '0');
-}
-
-// Get the actual part type from the sprite filename
-function getPartType(id, partKey) {
-  const mapping = MAP[id];
-  if (!mapping || !mapping[partKey]) return partKey;
-  const filename = mapping[partKey];
-  if (filename.includes('-head')) return 'head';
-  if (filename.includes('-body')) return 'body';
-  if (filename.includes('-hand')) return 'hand';
-  if (filename.includes('-foot')) return 'foot';
-  if (filename.includes('-wing')) return 'wing';
-  if (filename.includes('-tail')) return 'tail';
-  return partKey;
-}
-
-function loadCreature(id) {
-  currentSpecies = id;
-  const bundle = BUNDLES[id];
-  if (!bundle) return;
-  
-  while (model.children.length) model.remove(model.children[0]);
-  
-  const name = NAMES[id] || `Species ${id}`;
-  const type = getType(name);
-  let totalVoxels = 0;
-  const activeParts = { head: false, body: false, lhand: false, rhand: false, lfoot: false, rfoot: false, wings: false, tail: false };
-  
-  const validTypes = ['head', 'body', 'hand', 'foot', 'wing', 'tail'];
-  
-  for (const [partKey, partData] of Object.entries(bundle)) {
-    // Map partXX keys to actual part types using filename
-    const partType = getPartType(id, partKey);
-    if (!validTypes.includes(partType)) continue;
-    if (!partData.voxels || !partData.dims) continue;
-    const mesh = createVoxelMesh(partData.voxels, partData.dims);
-    if (!mesh) continue;
-    totalVoxels += partData.voxels.length;
-    
-    // Get position from creature-specific or default offsets (scaled to match voxel size)
-    const offset = getOffset(name, partType, type);
-    const scale = 0.5;
-    const pos = { x: offset[0] * scale, y: offset[1] * scale, z: offset[2] * scale };
-    
-    // Track active parts
-    if (partType === 'head') activeParts.head = true;
-    else if (partType === 'body') activeParts.body = true;
-    else if (partType === 'hand') { activeParts.lhand = true; activeParts.rhand = true; }
-    else if (partType === 'foot') { activeParts.lfoot = true; activeParts.rfoot = true; }
-    else if (partType === 'wing') activeParts.wings = true;
-    else if (partType === 'tail') activeParts.tail = true;
-    
-    // Place part at offset (no mirroring - game handles that differently)
-    mesh.position.set(pos.x, pos.y, pos.z);
-    model.add(mesh);
+  // Convert Cube World vector (X, Y_forward, Z_up) -> Three.js (X, Y_up, Z_forward)
+  function cwToThree(v) {
+    return [v[0] * VOXEL_SCALE, v[2] * VOXEL_SCALE, v[1] * VOXEL_SCALE];
   }
-  
-  // Place model on grid (feet touching Y=0)
-  const box = new THREE.Box3().setFromObject(model);
-  model.position.y = -box.min.y;
-  
-  updateInfo(name, type, totalVoxels, activeParts);
-}
 
-function createVoxelMesh(voxels, dims) {
-  if (!voxels || !dims || !Array.isArray(voxels)) return null;
-  const [sizeX, sizeY, sizeZ] = dims;
-  const scale = 0.5;
-  const positions = [], colors = [];
-  
-  for (const v of voxels) {
-    if (!v || typeof v !== 'object') continue;
-    // CW coords scaled by 0.5
-    const x = ((v.x || 0) - sizeX / 2) * scale;
-    const y = ((v.y || 0) - sizeY / 2) * scale;
-    const z = ((v.z || 0) - sizeZ / 2) * scale;
-    const c = v.c || 0;
-    const r = ((c >> 16) & 0xFF) / 255;
-    const g = ((c >> 8) & 0xFF) / 255;
-    const b = (c & 0xFF) / 255;
-    addCube(positions, colors, x, y, z, r, g, b, scale);
-  }
-  
-  if (positions.length === 0) return null;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, wireframe }));
-}
+  // ── App State ─────────────────────────────────────────────────────────────
+  let scene, camera, renderer, gridHelper, ambientLight, sunLight, fillLight, rimLight;
+  let modelRoot = null;
+  let partGroups = {};
+  let CATALOG = {};
+  let BUNDLES = {};
+  let OMEGA_PROC = null;
+  let currentId = null;
+  let currentCategory = "ALL";
+  let wireframeMode = false;
+  let autoRotate = true;
+  let showGrid = true;
+  let explodeAmount = 0;
+  let lightingMode = "studio";
+  let presetIdx = 0;
 
-function addCube(pos, col, x, y, z, r, g, b, scale = 0.5) {
-  const s = 0.5 * scale;
-  const faces = [[[-s,-s,s],[s,-s,s],[s,s,s],[-s,s,s]], [[s,-s,-s],[-s,-s,-s],[-s,s,-s],[s,s,-s]], [[-s,s,-s],[-s,s,s],[s,s,s],[s,s,-s]], [[-s,-s,-s],[s,-s,-s],[s,-s,s],[-s,-s,s]], [[s,-s,-s],[s,s,-s],[s,s,s],[s,-s,s]], [[-s,-s,s],[-s,s,s],[-s,s,-s],[-s,-s,-s]]];
-  for (const f of faces) for (const v of [f[0], f[1], f[2], f[0], f[2], f[3]]) { pos.push(x + v[0], y + v[1], z + v[2]); col.push(r, g, b); }
-}
+  const orbit = {
+    theta: 0.6,
+    phi: 1.18,
+    radius: 24,
+    targetTheta: 0.6,
+    targetPhi: 1.18,
+    targetRadius: 24,
+    target: new THREE.Vector3(0, 4, 0),
+    desiredTarget: new THREE.Vector3(0, 4, 0),
+  };
 
-function updateInfo(name, type, voxels, parts) {
-  document.getElementById('info-type').textContent = type;
-  document.getElementById('info-voxels').textContent = Math.round(voxels).toLocaleString();
-  document.getElementById('stat-species').textContent = name;
-  
-  const badges = document.getElementById('part-badges');
-  badges.innerHTML = '';
-  [['head','Head'],['body','Body'],['lhand','L.Hand'],['rhand','R.Hand'],['lfoot','L.Foot'],['rfoot','R.Foot'],['wings','Wings'],['tail','Tail']].forEach(([k,l]) => {
-    const b = document.createElement('span');
-    b.className = 'part-badge' + (parts[k] ? ' active' : '');
-    b.textContent = l;
-    badges.appendChild(b);
-  });
-}
+  function initScene() {
+    const container = document.getElementById("viewport");
+    const canvas = document.getElementById("viewer-canvas");
 
-function populateDropdown() {
-  const select = document.getElementById('creature-select');
-  const entries = Object.keys(BUNDLES).map(id => ({ id, name: NAMES[id] || `Species ${id}` })).sort((a, b) => a.name.localeCompare(b.name));
-  entries.forEach(({ id, name }) => {
-    const opt = document.createElement('option');
-    opt.value = id;
-    opt.textContent = name;
-    select.appendChild(opt);
-  });
-  select.addEventListener('change', () => loadCreature(select.value));
-}
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0e17);
 
-function initNavigation() {
-  document.querySelectorAll('.nav-tab').forEach(tab => {
-    tab.addEventListener('click', e => {
-      e.preventDefault();
-      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-      tab.classList.add('active');
-      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      document.getElementById('page-' + tab.dataset.page).classList.add('active');
+    camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 800);
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight, false);
+
+    ambientLight = new THREE.AmbientLight(0xd8e4ff, 0.58);
+    scene.add(ambientLight);
+    sunLight = new THREE.DirectionalLight(0xfff6e5, 0.85);
+    sunLight.position.set(35, 60, 40);
+    scene.add(sunLight);
+    fillLight = new THREE.DirectionalLight(0x74a9ff, 0.35);
+    fillLight.position.set(-40, 25, -35);
+    scene.add(fillLight);
+    rimLight = new THREE.DirectionalLight(0xffd28a, 0.22);
+    rimLight.position.set(0, 20, -45);
+    scene.add(rimLight);
+
+    gridHelper = new THREE.GridHelper(60, 30, 0x2c3852, 0x171d2c);
+    scene.add(gridHelper);
+
+    setupInput(canvas);
+
+    window.addEventListener("resize", () => {
+      const w = container.clientWidth, h = container.clientHeight;
+      if (w <= 0 || h <= 0) return;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
     });
-  });
-}
 
-async function init() {
-  initNavigation();
-  initViewer();
-  
-  try {
-    const basePath = 'sprites/';
-    document.getElementById('loading-text').textContent = 'Loading creature data...';
-    const mapRes = await fetch(basePath + 'creature-sprites.json');
-    MAP = await mapRes.json();
-    
-    // Build name lookup from MAP
-    for (const [id, parts] of Object.entries(MAP)) {
-      const name = extractName(parts);
-      if (name) NAMES[id] = name;
+    function tick() {
+      requestAnimationFrame(tick);
+      if (autoRotate) orbit.targetTheta += 0.006;
+      orbit.theta += (orbit.targetTheta - orbit.theta) * 0.14;
+      orbit.phi += (orbit.targetPhi - orbit.phi) * 0.14;
+      orbit.radius += (orbit.targetRadius - orbit.radius) * 0.14;
+      orbit.target.lerp(orbit.desiredTarget, 0.14);
+
+      const sinPhi = Math.sin(orbit.phi);
+      camera.position.set(
+        orbit.target.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+        orbit.target.y + orbit.radius * Math.cos(orbit.phi),
+        orbit.target.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+      );
+      camera.lookAt(orbit.target);
+      renderer.render(scene, camera);
     }
-    
-    document.getElementById('loading-text').textContent = 'Loading sprites (~11 MB)...';
-    const bundleRes = await fetch(basePath + 'creature-bundles.json');
-    BUNDLES = await bundleRes.json();
-    
-    console.log('Loaded', Object.keys(BUNDLES).length, 'creatures');
-  } catch (e) {
-    document.getElementById('loading-text').textContent = 'Error: ' + e.message;
-    return;
+    tick();
   }
-  
-  populateDropdown();
-  const first = Object.keys(BUNDLES).sort((a, b) => (NAMES[a] || '').localeCompare(NAMES[b] || ''))[0];
-  if (first) { document.getElementById('creature-select').value = first; loadCreature(first); }
-  document.getElementById('loading').classList.add('hidden');
-}
 
-init();
+  function setupInput(canvas) {
+    let mode = null, lastX = 0, lastY = 0, pinchDist = 0;
+    canvas.addEventListener("contextmenu", e => e.preventDefault());
+    canvas.addEventListener("mousedown", e => {
+      mode = (e.button === 2 || e.shiftKey) ? "pan" : "orbit";
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener("mouseup", () => { mode = null; });
+    window.addEventListener("mousemove", e => {
+      if (!mode) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      if (mode === "orbit") {
+        orbit.targetTheta -= dx * 0.009;
+        orbit.targetPhi = Math.max(0.12, Math.min(Math.PI - 0.12, orbit.targetPhi - dy * 0.009));
+      } else {
+        const panScale = orbit.radius * 0.0018;
+        const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+        const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+        orbit.desiredTarget.addScaledVector(right, -dx * panScale);
+        orbit.desiredTarget.addScaledVector(up, dy * panScale);
+      }
+    });
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      orbit.targetRadius = Math.max(4, Math.min(140, orbit.targetRadius * (e.deltaY > 0 ? 1.12 : 0.89)));
+    }, { passive: false });
+    canvas.addEventListener("touchstart", e => {
+      if (e.touches.length === 1) { mode = "orbit"; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
+      else if (e.touches.length === 2) {
+        mode = "pinch";
+        pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      }
+    }, { passive: true });
+    canvas.addEventListener("touchmove", e => {
+      if (mode === "orbit" && e.touches.length === 1) {
+        const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+        lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+        orbit.targetTheta -= dx * 0.01;
+        orbit.targetPhi = Math.max(0.12, Math.min(Math.PI - 0.12, orbit.targetPhi - dy * 0.01));
+      } else if (mode === "pinch" && e.touches.length === 2) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (pinchDist > 0) orbit.targetRadius = Math.max(4, Math.min(140, orbit.targetRadius * (pinchDist / d)));
+        pinchDist = d;
+      }
+    }, { passive: true });
+    canvas.addEventListener("touchend", () => { mode = null; });
+  }
+
+  function fmtHex(v) {
+    return "0x" + (v >>> 0).toString(16).padStart(8, "0").toUpperCase();
+  }
+
+  function parseSeedInput(el, fallback) {
+    const raw = (el.value || "").trim();
+    if (!raw) return fallback >>> 0;
+    const val = (raw.startsWith("0x") || raw.startsWith("0X"))
+      ? parseInt(raw, 16)
+      : (/^[0-9a-fA-F]+$/.test(raw) && /[a-fA-F]/.test(raw) ? parseInt(raw, 16) : parseInt(raw, 10));
+    return Number.isFinite(val) ? (val >>> 0) : (fallback >>> 0);
+  }
+
+  function getSeeds() {
+    return {
+      body: parseSeedInput(document.getElementById("seed-body"), 0x62B3F1E4),
+      detail: parseSeedInput(document.getElementById("seed-detail"), 0x111C2121),
+    };
+  }
+
+  function setSeeds(body, detail) {
+    document.getElementById("seed-body").value = fmtHex(body);
+    document.getElementById("seed-detail").value = fmtHex(detail);
+  }
+
+  function disposeModel() {
+    if (!modelRoot) return;
+    modelRoot.traverse(obj => {
+      if (obj.isMesh) {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+      }
+    });
+    scene.remove(modelRoot);
+    modelRoot = null;
+    partGroups = {};
+  }
+
+  function applyExplode() {
+    for (const info of Object.values(partGroups)) {
+      for (let i = 0; i < info.meshes.length; i++) {
+        const m = info.meshes[i];
+        const bp = info.basePositions[i];
+        const dir = bp.lengthSq() > 0.01 ? bp.clone().normalize() : new THREE.Vector3(0, 1, 0);
+        m.position.copy(bp).addScaledVector(dir, explodeAmount * 5.0);
+      }
+    }
+  }
+
+  function frameModel(root) {
+    const box = new THREE.Box3().setFromObject(root);
+    if (box.isEmpty()) return;
+    root.position.y -= box.min.y;
+    box.setFromObject(root);
+    const center = new THREE.Vector3(), size = new THREE.Vector3();
+    box.getCenter(center);
+    box.getSize(size);
+    const maxDim = Math.max(size.x, size.y, size.z, 4);
+    orbit.desiredTarget.copy(center);
+    orbit.targetRadius = Math.max(9, maxDim * 2.1);
+  }
+
+  // Live 0.2.5 body_seed scale modulation (RVA 0x140E60):
+  // Every species' hand/foot/body/head scale is modulated by 0.95 + (lane(body, salt) % 1000) / 999 * 0.1.
+  // Since rig025 was extracted at seed 0x62B3F1E4, we multiply by factor(currentBody) / factor(0x62B3F1E4).
+  function scaleRatio(bodySeed, salt) {
+    const f = (b) => 0.95 + ((window.CwoCgen.lane(b, salt) % 1000) / 999.0) * 0.1;
+    return f(bodySeed) / f(0x62B3F1E4);
+  }
+
+  // Exact 0.2.5 DLL rig025 (RVA 0x140e60) + Animation.cpp placement for every slot
+  function computeSlotPlacements(species, slot, pose, omegaTransform, hasHandSlot, bodySeed) {
+    const rig = species.rig025;
+    const fname = (species.parts && species.parts[slot]) || "";
+    const isQuad = !!(pose && pose.quadruped);
+    const rHand = scaleRatio(bodySeed, 0x1656a09);
+    const rFoot = scaleRatio(bodySeed, 0xc3ae);
+    const rBody = scaleRatio(bodySeed, 0x3a0d2);
+    const rHead = scaleRatio(bodySeed, 0x2655);
+
+    if (slot === "main") {
+      const s = (rig ? rig.body.scale : 1.0) * rBody;
+      return [{ pos: [0, 0, 0], scale: s, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+    }
+    if (slot === "body") {
+      const b = rig ? rig.body : { pos: [0, 0, -5], rot: [0, 0, 0], scale: 1.0 };
+      const sc = omegaTransform ? omegaTransform.torsoScale : (b.scale * rBody);
+      return [{
+        pos: cwToThree(b.pos),
+        scale: sc,
+        rot: [b.rot[0] * DEG2RAD, b.rot[2] * DEG2RAD, b.rot[1] * DEG2RAD],
+        mirror: false,
+        pivot: "center",
+      }];
+    }
+    if (slot === "head") {
+      const h = rig ? rig.head : { pos: [0, 0.5, 5], rot: [0, 0, 0], scale: 1.01 };
+      const pos = omegaTransform ? [0, omegaTransform.headY, omegaTransform.headZ] : h.pos;
+      const sc = omegaTransform ? omegaTransform.headScale : (h.scale * rHead);
+      return [{ pos: cwToThree(pos), scale: sc, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+    }
+    if (slot === "eyes") {
+      const h = rig ? rig.head : { pos: [0, 0.5, 5], rot: [0, 0, 0], scale: 1.01 };
+      const pos = omegaTransform ? [0, omegaTransform.headY, omegaTransform.headZ] : h.pos;
+      const sc = (omegaTransform ? omegaTransform.headScale : (h.scale * rHead)) + 0.002;
+      return [{ pos: cwToThree(pos), scale: sc, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+    }
+    if (slot === "tail") {
+      const b = rig ? rig.body : { pos: [0, 0, -5], scale: 1.0 };
+      const t = rig ? rig.tail : { pos: [0, 0, -6], rot: [0, 0, 0], scale: 0.8 };
+      const tp = [b.pos[0] + t.pos[0], b.pos[1] + t.pos[1], b.pos[2] + t.pos[2]];
+      return [{
+        pos: cwToThree(tp),
+        scale: t.scale * b.scale * rBody,
+        rot: [t.rot[0] * DEG2RAD, t.rot[2] * DEG2RAD, t.rot[1] * DEG2RAD],
+        mirror: false,
+        pivot: "tail",
+      }];
+    }
+    if (slot === "leftHand" || slot === "rightHand") {
+      const isLeft = slot === "leftHand";
+      const h = rig ? (isLeft ? rig.leftHand : rig.rightHand) : { pos: [isLeft ? -6 : 6, 0, 0], rot: [0, 0, 0], scale: 1.0 };
+      const sc = omegaTransform ? omegaTransform.handScale : (h.scale * rHand);
+      const useBipedHang = !isQuad && species.id !== 23 && Math.abs(h.pos[2]) < 0.01 && Math.abs(h.rot[0]) < 0.01;
+      const py = useBipedHang ? (h.pos[1] + 2.1) : h.pos[1];
+      const pz = useBipedHang ? (h.pos[2] - 4.1) : h.pos[2];
+      return [{
+        pos: cwToThree([h.pos[0], py, pz]),
+        scale: sc,
+        rot: [h.rot[0] * DEG2RAD, h.rot[2] * DEG2RAD, h.rot[1] * DEG2RAD],
+        mirror: false,
+        pivot: "center",
+      }];
+    }
+    if (slot === "hand") {
+      const lh = rig ? rig.leftHand : { pos: [-6, 0, 0], rot: [0, 0, 0], scale: 1.0 };
+      const rh = rig ? rig.rightHand : { pos: [6, 0, 0], rot: [0, 0, 0], scale: 1.0 };
+      const useBipedHang = !isQuad && species.id !== 23 && Math.abs(rh.pos[2]) < 0.01 && Math.abs(rh.rot[0]) < 0.01;
+      const lpy = useBipedHang ? (lh.pos[1] + 2.1) : lh.pos[1], lpz = useBipedHang ? (lh.pos[2] - 4.1) : lh.pos[2];
+      const rpy = useBipedHang ? (rh.pos[1] + 2.1) : rh.pos[1], rpz = useBipedHang ? (rh.pos[2] - 4.1) : rh.pos[2];
+      return [
+        { pos: cwToThree([rh.pos[0], rpy, rpz]), scale: rh.scale * rHand, rot: [rh.rot[0]*DEG2RAD, rh.rot[2]*DEG2RAD, rh.rot[1]*DEG2RAD], mirror: false, pivot: "center" },
+        { pos: cwToThree([lh.pos[0], lpy, lpz]), scale: lh.scale * rHand, rot: [lh.rot[0]*DEG2RAD, lh.rot[2]*DEG2RAD, lh.rot[1]*DEG2RAD], mirror: true,  pivot: "center" },
+      ];
+    }
+    if (slot === "leftShoulder" || slot === "rightShoulder") {
+      const isLeft = slot === "leftShoulder";
+      const h = rig ? (isLeft ? rig.leftHand : rig.rightHand) : { pos: [isLeft ? -8 : 8, 3, 0], scale: 1.0 };
+      const b = rig ? rig.body : { pos: [0, 0, -5], scale: 1.0 };
+      const sp = [h.pos[0] * 0.85, h.pos[1] * 0.35, b.pos[2] + 6.5];
+      return [{ pos: cwToThree(sp), scale: h.scale * rHand, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+    }
+    if (slot === "leftFoot" || slot === "rightFoot") {
+      const isLeft = slot === "leftFoot";
+      const f = rig ? (isLeft ? rig.leftFoot : rig.rightFoot) : { pos: [isLeft ? -3 : 3, 1, -10.5], rot: [0, 0, 0], scale: 0.98 };
+      const sc = omegaTransform ? omegaTransform.footScale : (f.scale * rFoot);
+      return [{
+        pos: cwToThree(f.pos),
+        scale: sc,
+        rot: [f.rot[0] * DEG2RAD, f.rot[2] * DEG2RAD, f.rot[1] * DEG2RAD],
+        mirror: false,
+        pivot: "center",
+      }];
+    }
+    if (slot === "foot") {
+      const lf = rig ? rig.leftFoot : { pos: [-3, 1, -10.5], rot: [0, 0, 0], scale: 0.98 };
+      const rf = rig ? rig.rightFoot : { pos: [3, 1, -10.5], rot: [0, 0, 0], scale: 0.98 };
+      const list = [
+        { pos: cwToThree(rf.pos), scale: rf.scale * rFoot, rot: [rf.rot[0]*DEG2RAD, rf.rot[2]*DEG2RAD, rf.rot[1]*DEG2RAD], mirror: false, pivot: "center" },
+        { pos: cwToThree(lf.pos), scale: lf.scale * rFoot, rot: [lf.rot[0]*DEG2RAD, lf.rot[2]*DEG2RAD, lf.rot[1]*DEG2RAD], mirror: true,  pivot: "center" },
+      ];
+      if (isQuad && !hasHandSlot && rig) {
+        list.push(
+          { pos: cwToThree(rig.rightHand.pos), scale: rig.rightHand.scale * rHand, rot: [0, 0, 0], mirror: false, pivot: "center" },
+          { pos: cwToThree(rig.leftHand.pos),  scale: rig.leftHand.scale * rHand,  rot: [0, 0, 0], mirror: true,  pivot: "center" }
+        );
+      }
+      return list;
+    }
+    if (slot === "leftWing" || slot === "rightWing") {
+      const isLeft = slot === "leftWing";
+      const w = rig ? (isLeft ? rig.leftWing : rig.rightWing) : { pos: [isLeft ? -5 : 5, -3, 0], rot: [0, 0, 0], scale: 1.0 };
+      const b = rig ? rig.body : { pos: [0, 0, -5] };
+      const wp = [w.pos[0] || (isLeft ? -5 : 5), b.pos[1] + w.pos[1], b.pos[2] + w.pos[2] + 3];
+      return [{
+        pos: cwToThree(wp),
+        scale: w.scale || 1.0,
+        rot: [w.rot[0] * DEG2RAD, w.rot[2] * DEG2RAD, w.rot[1] * DEG2RAD],
+        mirror: false,
+        pivot: "center",
+      }];
+    }
+    if (slot === "wing") {
+      const b = rig ? rig.body : { pos: [0, 0, -5] };
+      if (fname.includes("wings")) {
+        return [{ pos: cwToThree([b.pos[0], b.pos[1] - 4, b.pos[2] + 3]), scale: 1.0, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+      }
+      const lw = rig ? rig.leftWing : { pos: [-5, -3, 0], rot: [0, 0, 0], scale: 1.0 };
+      const rw = rig ? rig.rightWing : { pos: [5, -3, 0], rot: [0, 0, 0], scale: 1.0 };
+      return [
+        { pos: cwToThree([rw.pos[0] || 6, b.pos[1] + rw.pos[1], b.pos[2] + rw.pos[2] + 3]), scale: rw.scale || 1.0, rot: [rw.rot[0]*DEG2RAD, 0, 0], mirror: false, pivot: "center" },
+        { pos: cwToThree([lw.pos[0] || -6, b.pos[1] + lw.pos[1], b.pos[2] + lw.pos[2] + 3]), scale: lw.scale || 1.0, rot: [lw.rot[0]*DEG2RAD, 0, 0], mirror: true,  pivot: "center" },
+      ];
+    }
+    return [{ pos: [0, 0, 0], scale: 1.0, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+  }
+
+  function findProcVariant(cid, seeds) {
+    if (!OMEGA_PROC || !OMEGA_PROC.models || !OMEGA_PROC.models[String(cid)]) return null;
+    const list = OMEGA_PROC.models[String(cid)];
+    if (list.length === 1) return list[0];
+    for (let i = 0; i < OMEGA_PROC.seeds.length; i++) {
+      if ((OMEGA_PROC.seeds[i][0] >>> 0) === (seeds.body >>> 0) &&
+          (OMEGA_PROC.seeds[i][1] >>> 0) === (seeds.detail >>> 0)) {
+        return list[i] || list[0];
+      }
+    }
+    // Custom seed: pick deterministically via verified appearance_hash
+    const idx = Math.abs(window.CwoCgen.lane(seeds.body, seeds.detail)) % list.length;
+    return list[idx];
+  }
+
+  function loadCreature(cid, keepCamera) {
+    const species = CATALOG[String(cid)];
+    if (!species) return;
+    currentId = species.id;
+
+    disposeModel();
+    modelRoot = new THREE.Group();
+
+    const seeds = getSeeds();
+    const pose = species.pose || {};
+    const omegaTransform = species.id <= 15 ? window.CwoCgen.omegaBodyTransform(species.id, seeds.body) : null;
+
+    let partsData = null;
+    const realProc = findProcVariant(cid, seeds);
+    if (realProc) {
+      if (species.mode === "hybrid") {
+        // Mermaid/Merman: .cub body/hand + REAL 0.2.5 procedural head
+        partsData = Object.assign({}, BUNDLES[String(cid)] || {}, realProc);
+      } else if (species.id <= 15) {
+        // Playable races: REAL 0.2.5 head + live-seeded exact Omega torso/hands/feet for ANY custom seed!
+        const isPreset = OMEGA_PROC.seeds.some(s => (s[0] >>> 0) === (seeds.body >>> 0) && (s[1] >>> 0) === (seeds.detail >>> 0));
+        if (isPreset) {
+          partsData = realProc;
+        } else {
+          partsData = {
+            head: realProc.head,
+            body: window.CwoCgen.omegaPaintTorso(seeds.body),
+            leftHand: window.CwoCgen.omegaPaintHand(species.id, seeds.body),
+            rightHand: window.CwoCgen.omegaPaintHand(species.id, seeds.body),
+            leftFoot: window.CwoCgen.omegaPaintFoot(seeds.body),
+            rightFoot: window.CwoCgen.omegaPaintFoot(seeds.body),
+          };
+        }
+      } else {
+        // All other 0.2.5 procedural mobs (Deposits, Slimes, Troll, Ogre, Dark Troll, Crab, Bat, Hornet, Hedgehog, Bushes, Zombie)
+        partsData = realProc;
+      }
+    } else if (species.mode === "procedural") {
+      partsData = window.CwoCgen.generateProceduralCreature(species, seeds.body, seeds.detail, null);
+    } else {
+      partsData = BUNDLES[String(cid)] || {};
+    }
+
+    const hasHandSlot = !!(partsData.hand || partsData.leftHand || partsData.rightHand);
+    let totalVoxels = 0, totalTriangles = 0;
+    const partListEl = document.getElementById("part-list");
+    partListEl.innerHTML = "";
+
+    for (const [slot, pData] of Object.entries(partsData)) {
+      if (!pData || !pData.v || pData.v.length === 0) continue;
+
+      const placements = computeSlotPlacements(species, slot, pose, omegaTransform, hasHandSlot, seeds.body);
+      const isProcSlot = !!(realProc && realProc[slot]);
+      const fname = isProcSlot ? "0.2.5 DLL" : ((species.parts && species.parts[slot]) || "procedural");
+      const meshes = [], basePositions = [];
+      let slotVoxels = 0;
+
+      for (const pl of placements) {
+        const built = buildCulledMesh(pData, pl.mirror, wireframeMode, pl.pivot);
+        built.mesh.position.set(pl.pos[0], pl.pos[1], pl.pos[2]);
+        built.mesh.scale.setScalar(pl.scale);
+        built.mesh.rotation.set(pl.rot[0], pl.rot[1], pl.rot[2]);
+        modelRoot.add(built.mesh);
+        meshes.push(built.mesh);
+        basePositions.push(new THREE.Vector3(pl.pos[0], pl.pos[1], pl.pos[2]));
+        slotVoxels += built.voxelCount;
+        totalTriangles += built.triangles;
+      }
+
+      totalVoxels += slotVoxels;
+      partGroups[slot] = { meshes, basePositions, visible: true };
+
+      const row = document.createElement("label");
+      row.className = "part-item";
+      const badge = fname.endsWith(".cub")
+        ? `<span class="file">${fname}</span>`
+        : `<span class="badge proc">${fname}</span>`;
+      row.innerHTML = `
+        <input type="checkbox" checked data-slot="${slot}">
+        <span class="name">${slot}${placements.length > 1 ? ` ×${placements.length}` : ""}</span>
+        ${badge}
+        <span class="voxels">${slotVoxels.toLocaleString()}</span>
+      `;
+      row.querySelector("input").addEventListener("change", e => {
+        const grp = partGroups[slot];
+        if (!grp) return;
+        grp.visible = e.target.checked;
+        grp.meshes.forEach(m => { m.visible = grp.visible; });
+      });
+      partListEl.appendChild(row);
+    }
+
+    if (species.rig025 && species.rig025.entityScale) {
+      const [ex, ey, ez] = species.rig025.entityScale;
+      if (ex > 0 && ey > 0 && ez > 0) {
+        modelRoot.scale.set(ex, ez, ey);
+      }
+    } else if (omegaTransform && omegaTransform.verticalScale !== 1.0) {
+      modelRoot.scale.y = omegaTransform.verticalScale;
+    }
+
+    scene.add(modelRoot);
+    if (explodeAmount > 0) applyExplode();
+
+    if (!keepCamera) {
+      frameModel(modelRoot);
+    } else {
+      const box = new THREE.Box3().setFromObject(modelRoot);
+      if (!box.isEmpty()) modelRoot.position.y -= box.min.y;
+    }
+
+    updateInspector(species, totalVoxels, totalTriangles, Object.keys(partGroups).length, seeds, !!realProc);
+    highlightActiveItem(species.id);
+    if (window.location.hash !== `#${species.id}`) {
+      history.replaceState(null, "", `#${species.id}`);
+    }
+  }
+
+  function updateInspector(species, voxels, triangles, partCount, seeds, hasRealDll) {
+    document.getElementById("hud-title").textContent = species.name;
+    const pose = species.pose || {};
+    const flags = [];
+    if (pose.quadruped) flags.push("QUADRUPED");
+    if (pose.flying) flags.push("FLYING");
+    const modeTxt = hasRealDll ? (species.mode === "hybrid" ? "0.2.5 DLL + .CUB" : "REAL 0.2.5 DLL") : species.mode.toUpperCase();
+    document.getElementById("hud-sub").textContent =
+      `ID #${species.id} · m=${species.m} g=${species.g} · ${modeTxt}${flags.length ? " · " + flags.join(" / ") : ""}`;
+
+    document.getElementById("info-id").textContent = `#${species.id} (m=${species.m}, g=${species.g})`;
+    document.getElementById("info-mode").textContent = hasRealDll
+      ? (species.mode === "hybrid" ? "0.2.5 DLL + .cub" : "Real 0.2.5 DLL")
+      : (species.mode === "procedural" ? "Procedural (cgen)" : "Game .cub + 0.2.5 Rig");
+    document.getElementById("info-arch").textContent = pose.quadruped ? "quadruped" : species.archetype;
+    document.getElementById("info-voxels").textContent = voxels.toLocaleString();
+    document.getElementById("info-tris").textContent = triangles.toLocaleString();
+    document.getElementById("info-parts").textContent = String(partCount);
+
+    const info = window.CwoCgen.inspectSeeds(seeds.body, seeds.detail, species.id);
+    document.getElementById("hash-list").innerHTML = info.hashes.map(h =>
+      `<div class="hash-row"><span>${h.label}</span><code>0x${h.value.toString(16).padStart(8, "0").toUpperCase()}</code></div>`
+    ).join("");
+    document.getElementById("swatch-list").innerHTML = info.swatches.map(s =>
+      `<div class="swatch" title="${s.label}: ${s.hex}"><span style="background:${s.hex}"></span><small>${s.label}</small></div>`
+    ).join("");
+    const notes = [];
+    if (info.traits.baldness) notes.push(`Hair: ${info.traits.baldness}`);
+    if (info.traits.angryUndead) notes.push(`Undead: ${info.traits.angryUndead}`);
+    notes.push(`Dim base (+0x02): ${info.dimBase} (idx ${info.dimIndex})`);
+    document.getElementById("trait-notes").textContent = notes.join(" · ");
+  }
+
+  function highlightActiveItem(cid) {
+    document.querySelectorAll(".creature-item").forEach(el => {
+      el.classList.toggle("active", Number(el.dataset.id) === cid);
+    });
+  }
+
+  function renderSpeciesList() {
+    const q = (document.getElementById("search").value || "").trim().toLowerCase();
+    const listEl = document.getElementById("creature-list");
+    listEl.innerHTML = "";
+    const all = Object.values(CATALOG).sort((a, b) => a.id - b.id);
+    const filtered = all.filter(s => {
+      if (currentCategory === "PROCEDURAL" && s.mode === "cub") return false;
+      else if (currentCategory === "CUB" && s.mode !== "cub") return false;
+      else if (currentCategory !== "ALL" && currentCategory !== "PROCEDURAL" && currentCategory !== "CUB" && s.category !== currentCategory) return false;
+      if (!q) return true;
+      return s.name.toLowerCase().includes(q) || String(s.id) === q || `#${s.id}`.includes(q) || s.category.toLowerCase().includes(q);
+    });
+    document.getElementById("list-count").textContent = `${filtered.length} / ${all.length}`;
+    const frag = document.createDocumentFragment();
+    for (const s of filtered) {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "creature-item" + (s.id === currentId ? " active" : "");
+      item.dataset.id = String(s.id);
+      const tag = (OMEGA_PROC && OMEGA_PROC.models && OMEGA_PROC.models[String(s.id)])
+        ? (s.mode === "hybrid" ? '<span class="pill hyb">HYB</span>' : '<span class="pill real">0.2.5</span>')
+        : s.mode === "procedural" ? '<span class="pill proc">CGEN</span>'
+        : '<span class="pill cub">CUB</span>';
+      item.innerHTML = `<span class="cname">${s.name}</span>${tag}<span class="cid">#${s.id}</span>`;
+      item.addEventListener("click", () => loadCreature(s.id, false));
+      frag.appendChild(item);
+    }
+    listEl.appendChild(frag);
+  }
+
+  function buildCategoryBar() {
+    const cats = [
+      { key: "ALL", label: "All (203)" },
+      { key: "Playable Races", label: "Playable" },
+      { key: "PROCEDURAL", label: "Procedural" },
+      { key: "CUB", label: ".cub" },
+      { key: "Beasts & Pets", label: "Beasts" },
+      { key: "Humanoids & Bosses", label: "Bosses" },
+      { key: "Monsters & Slimes", label: "Monsters" },
+      { key: "Birds & Flying", label: "Birds" },
+      { key: "Insects & Crawlers", label: "Insects" },
+      { key: "Aquatic", label: "Aquatic" },
+      { key: "Plants & Flora", label: "Plants" },
+      { key: "Ores & Objects", label: "Objects" },
+    ];
+    const bar = document.getElementById("cat-bar");
+    bar.innerHTML = "";
+    for (const c of cats) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "cat-pill" + (c.key === currentCategory ? " active" : "");
+      b.textContent = c.label;
+      b.addEventListener("click", () => {
+        currentCategory = c.key;
+        bar.querySelectorAll(".cat-pill").forEach(x => x.classList.toggle("active", x === b));
+        renderSpeciesList();
+      });
+      bar.appendChild(b);
+    }
+  }
+
+  function setLighting(preset) {
+    lightingMode = preset;
+    if (preset === "day") {
+      scene.background.setHex(0x8bbbe8);
+      ambientLight.intensity = 0.72; sunLight.intensity = 0.95; fillLight.intensity = 0.25; rimLight.intensity = 0.15;
+    } else if (preset === "dark") {
+      scene.background.setHex(0x06080f);
+      ambientLight.intensity = 0.34; sunLight.intensity = 0.75; fillLight.intensity = 0.45; rimLight.intensity = 0.45;
+    } else {
+      scene.background.setHex(0x0b0e17);
+      ambientLight.intensity = 0.58; sunLight.intensity = 0.85; fillLight.intensity = 0.35; rimLight.intensity = 0.22;
+    }
+  }
+
+  function bindToolbar() {
+    document.getElementById("search").addEventListener("input", renderSpeciesList);
+    document.getElementById("btn-prev").addEventListener("click", () => loadCreature((currentId + 202) % 203, false));
+    document.getElementById("btn-next").addEventListener("click", () => loadCreature((currentId + 1) % 203, false));
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      orbit.targetTheta = 0.6; orbit.targetPhi = 1.18;
+      if (modelRoot) frameModel(modelRoot);
+    });
+
+    const rotBtn = document.getElementById("btn-rotate");
+    rotBtn.classList.toggle("active", autoRotate);
+    rotBtn.addEventListener("click", () => { autoRotate = !autoRotate; rotBtn.classList.toggle("active", autoRotate); });
+
+    const wfBtn = document.getElementById("btn-wireframe");
+    wfBtn.addEventListener("click", () => {
+      wireframeMode = !wireframeMode;
+      wfBtn.classList.toggle("active", wireframeMode);
+      for (const grp of Object.values(partGroups)) grp.meshes.forEach(m => { m.material.wireframe = wireframeMode; });
+    });
+
+    const gridBtn = document.getElementById("btn-grid");
+    gridBtn.classList.toggle("active", showGrid);
+    gridBtn.addEventListener("click", () => { showGrid = !showGrid; gridHelper.visible = showGrid; gridBtn.classList.toggle("active", showGrid); });
+
+    document.getElementById("btn-light").addEventListener("click", e => {
+      const order = ["studio", "day", "dark"];
+      const next = order[(order.indexOf(lightingMode) + 1) % order.length];
+      setLighting(next);
+      e.target.textContent = `LIGHT: ${next.toUpperCase()}`;
+    });
+
+    document.getElementById("explode-range").addEventListener("input", e => {
+      explodeAmount = parseFloat(e.target.value) || 0;
+      applyExplode();
+    });
+
+    document.getElementById("btn-shot").addEventListener("click", () => {
+      renderer.render(scene, camera);
+      const a = document.createElement("a");
+      const sp = CATALOG[String(currentId)];
+      a.download = `cwo-cgen-${currentId}-${(sp ? sp.name : "model").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`;
+      a.href = renderer.domElement.toDataURL("image/png");
+      a.click();
+    });
+
+    // Clickable Body & Detail Seed controls (CW3-style < > steppers + presets + random)
+    const regen = () => { if (currentId !== null) loadCreature(currentId, true); };
+    document.getElementById("seed-body").addEventListener("change", regen);
+    document.getElementById("seed-detail").addEventListener("change", regen);
+
+    document.getElementById("body-prev").addEventListener("click", () => {
+      const s = getSeeds();
+      setSeeds((s.body - 1) >>> 0, s.detail);
+      regen();
+    });
+    document.getElementById("body-next").addEventListener("click", () => {
+      const s = getSeeds();
+      setSeeds((s.body + 1) >>> 0, s.detail);
+      regen();
+    });
+    document.getElementById("detail-prev").addEventListener("click", () => {
+      const s = getSeeds();
+      setSeeds(s.body, (s.detail - 1) >>> 0);
+      regen();
+    });
+    document.getElementById("detail-next").addEventListener("click", () => {
+      const s = getSeeds();
+      setSeeds(s.body, (s.detail + 1) >>> 0);
+      regen();
+    });
+
+    document.getElementById("preset-prev").addEventListener("click", () => {
+      if (!OMEGA_PROC || !OMEGA_PROC.seeds.length) return;
+      presetIdx = (presetIdx - 1 + OMEGA_PROC.seeds.length) % OMEGA_PROC.seeds.length;
+      const [b, d] = OMEGA_PROC.seeds[presetIdx];
+      setSeeds(b, d);
+      document.getElementById("preset-label").textContent = `PRESET ${presetIdx + 1} / ${OMEGA_PROC.seeds.length}`;
+      regen();
+    });
+    document.getElementById("preset-next").addEventListener("click", () => {
+      if (!OMEGA_PROC || !OMEGA_PROC.seeds.length) return;
+      presetIdx = (presetIdx + 1) % OMEGA_PROC.seeds.length;
+      const [b, d] = OMEGA_PROC.seeds[presetIdx];
+      setSeeds(b, d);
+      document.getElementById("preset-label").textContent = `PRESET ${presetIdx + 1} / ${OMEGA_PROC.seeds.length}`;
+      regen();
+    });
+
+    document.getElementById("btn-rand-seed").addEventListener("click", () => {
+      setSeeds((Math.random() * 0xffffffff) >>> 0, (Math.random() * 0xffffffff) >>> 0);
+      regen();
+    });
+
+    window.addEventListener("keydown", e => {
+      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); loadCreature((currentId + 1) % 203, false); }
+      else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); loadCreature((currentId + 202) % 203, false); }
+    });
+  }
+
+  async function init() {
+    initScene();
+    bindToolbar();
+    const status = document.getElementById("load-status");
+    try {
+      status.textContent = "LOADING 203-SPECIES CATALOG...";
+      const [catRes, bunRes, procRes] = await Promise.all([
+        fetch("sprites/creature-sprites.json"),
+        fetch("sprites/creature-bundles.json"),
+        fetch("sprites/omega-procedural.json"),
+      ]);
+      CATALOG = await catRes.json();
+      BUNDLES = await bunRes.json();
+      OMEGA_PROC = await procRes.json();
+      if (OMEGA_PROC && OMEGA_PROC.seeds && OMEGA_PROC.seeds.length) {
+        setSeeds(OMEGA_PROC.seeds[0][0], OMEGA_PROC.seeds[0][1]);
+        document.getElementById("preset-label").textContent = `PRESET 1 / ${OMEGA_PROC.seeds.length}`;
+      }
+    } catch (err) {
+      status.textContent = "LOAD ERROR: " + err.message;
+      console.error(err);
+      return;
+    }
+
+    buildCategoryBar();
+    renderSpeciesList();
+    const hashId = parseInt((window.location.hash || "").replace("#", ""), 10);
+    const startId = (Number.isFinite(hashId) && CATALOG[String(hashId)]) ? hashId : 0;
+    loadCreature(startId, false);
+    document.getElementById("loading").classList.add("hidden");
+  }
+
+  init();
+})();

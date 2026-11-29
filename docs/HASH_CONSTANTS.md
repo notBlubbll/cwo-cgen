@@ -145,16 +145,16 @@ base_sat     = hash_salted(seed, 0x18014);
 brightness   = hash_salted(seed, 0x82806);
 ```
 
-## Test Vectors
+## Test Vectors (Verified)
 
 ```cpp
-appearance_hash(0)          = 0x34D1B9C9
-appearance_hash(1)          = 0x9F2E38A7
-appearance_hash(0x12345678) = 0x2D87E3A1
+appearance_hash(0)          = 0xC0A9496A
+appearance_hash(1)          = 0x27922C9D
+appearance_hash(0x12345678) = 0x45ADCDD4
 appearance_hash(0x3D)       = 0x00000000  // XOR constant → 0 input!
 
 position_hash(0, 0)   = 0x00000000
-position_hash(64, 64) = 0x8E5257C0
+position_hash(64, 64) = 0xA9F28F7A
 ```
 
 ## Lambda Call Sites Summary

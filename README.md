@@ -1,8 +1,10 @@
 # CWO-CGEN: Cube World Creature Generation System
 
-**Reverse-engineered procedural creature generation from Cube World**
+**Reverse-engineered procedural creature generation from Cube World Omega (0.2.5)**
 
-This repository contains a 1:1 C++ replication of Cube World's creature generation system, reverse-engineered from `cubeworld-avx2.dll` (SHA256: `c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2`).
+> **Live 3D Creature Viewer (203 / 203 models):** **[https://notblubbll.github.io/cwo-cgen/](https://notblubbll.github.io/cwo-cgen/)** (direct: [web/](https://notblubbll.github.io/cwo-cgen/web/))
+
+This repository contains a 1:1 C++ replication of Cube World's creature generation system, reverse-engineered from `cubeworld-avx2.dll` (SHA256: `c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2`), complete subsystem documentation, and an interactive WebGL 3D viewer covering all 203 creature models.
 
 ## 🎮 What This Is
 
@@ -16,22 +18,37 @@ Cube World generates all creatures procedurally at runtime using seeds. This lib
 ## 📁 Repository Structure
 
 ```
-creaturegen/
-├── prng.h / prng.cpp           # MurmurHash3-style finalizer (0x27d4eb2d)
-├── species_dispatch.h / .cpp   # 197 species → 175 unique handlers
-├── paint_params.h / .cpp       # 256-byte color structure, 200+ presets
-├── generator.h / .cpp          # Main 17KB generator (7 body slots)
-├── creature_models.json        # 203 models extracted from DLL
-└── painters/
-    ├── body_base.h / .cpp      # Base torso/shoulders (~2838 lines)
-    ├── head.h / .cpp           # 6 painters (head, face, eyes, ears, hair, snout)
-    ├── limbs.h / .cpp          # 8 painters (arm, leg, hand, foot, tail...)
-    └── accessories.h / .cpp    # 11 painters (wings, spikes, patterns...)
-docs/
-├── WOLLAY_VERIFICATION.md      # Verified against Wollay's blog code snippets
-├── HASH_CONSTANTS.md           # All discovered hash constants
-├── SPECIES_TABLE.md            # Complete species enumeration
-└── findings/                   # Original reverse engineering reports
+cwo-cgen/
+├── index.html                  # Redirects GitHub Pages root → web/
+├── web/                        # Authoritative 3D Creature Viewer (203/203 models)
+│   ├── index.html
+│   ├── css/style.css           # Cube World pixel-frame GUI + bundled CW fonts
+│   ├── fonts/                  # cwo-cube10.woff2, cwo-small8.woff2
+│   ├── js/
+│   │   ├── app.js              # Three.js face-culled viewer + 0.2.5 rig assembly
+│   │   └── cgen.js             # Verified PRNG + exact Omega playable painters
+│   └── sprites/
+│       ├── creature-sprites.json   # 203 species metadata + 0.2.5 63-float rigs
+│       ├── creature-bundles.json   # Compact palette-indexed static .cub models
+│       └── omega-procedural.json   # Real 0.2.5 DLL outputs (39 species × 6 seeds)
+├── creaturegen/                # C++ replication of plasma::creaturegen
+│   ├── prng.h / .cpp           # MurmurHash3-style finalizer (0x27d4eb2d)
+│   ├── species_dispatch.h/.cpp # Species dispatch + handlers
+│   ├── paint_params.h / .cpp   # 256-byte color/param structure
+│   ├── generator.h / .cpp      # Main 7-slot generator
+│   ├── creature_models.json    # 203 models extracted from 0.2.5 DLL
+│   └── painters/               # body_base, head, limbs, accessories
+├── tools/
+│   ├── build_web_assets.py     # Pack static .cub sprites into compact bundles
+│   ├── extract_release_poses.py# Extract quadruped/flying rig flags
+│   └── extract_omega025_all.py # Invoke 0.2.5 DLL (0x140E60 + 0x145690)
+└── docs/
+    ├── OMEGA_025_GENERATORS.md # 0.2.5 DLL RVAs, 63-float rigs, 74 closures
+    ├── WOLLAY_VERIFICATION.md  # Verified against Wollay's blog code snippets
+    ├── HASH_CONSTANTS.md       # All hash constants + verified test vectors
+    ├── SPECIES_TABLE.md        # Complete 203-species table & coverage split
+    ├── parts/                  # 8 subsystem decompilation docs
+    └── findings/               # Original reverse engineering reports
 ```
 
 ## 🔑 Core Algorithm: The Hash
@@ -208,24 +225,33 @@ Binary region analyzed: `0x13A5A0..0x144D93` (creaturegen core)
 
 ## 📚 Documentation
 
-### Core Documentation
-- [WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md) - Verification against official code
-- [HASH_CONSTANTS.md](docs/HASH_CONSTANTS.md) - All hash constants and their uses
-- [SPECIES_TABLE.md](docs/SPECIES_TABLE.md) - Complete species enumeration
+### Core Reference
+- [OMEGA_025_GENERATORS.md](docs/OMEGA_025_GENERATORS.md) — Verified 0.2.5 DLL entry points (`0x140E60`, `0x145690`), 63-float rig layout, and all 74 procedural closures
+- [WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md) — Verification against Wollay's official blog code snippets
+- [HASH_CONSTANTS.md](docs/HASH_CONSTANTS.md) — All hash constants, formulas, and verified test vectors
+- [SPECIES_TABLE.md](docs/SPECIES_TABLE.md) — Complete 203-species enumeration (`#0..#202`) and coverage breakdown
 
-### Reverse Engineering Findings
-- [**Seed/Name/Appearance System**](docs/findings/seed-name-appearance-system.md) - Complete name & appearance generation docs
-  - 201 race name templates with per-race syllable banks
-  - 20 land/location cultural naming templates
-  - Full seed → appearance pipeline documentation
-- [**Additional Creature Features**](docs/findings/creature-additional-features.md) - Size, expressions, animation, equipment
-- [Race Families Data](docs/data/race-families.txt) - All 193 race families (201 IDs)
+### Subsystem Decompilation Docs (`docs/parts/`)
+- [PRNG_SYSTEM.md](docs/parts/PRNG_SYSTEM.md) — MurmurHash3 finalizer, lane salts, and coordinate hashes
+- [SPECIES_HANDLERS.md](docs/parts/SPECIES_HANDLERS.md) — Jump table dispatch (`0x4ECB14`) and all 175 unique species handlers
+- [GENERATOR_CORE.md](docs/parts/GENERATOR_CORE.md) — 7-slot orchestration (`0x130` bytes/slot) and output pipeline
+- [BODY_PAINTERS.md](docs/parts/BODY_PAINTERS.md) — Torso, shoulders, and base body geometry painters
+- [HEAD_PAINTERS.md](docs/parts/HEAD_PAINTERS.md) — Head, face, eyes, ears, hair (10%/50% baldness), and snout painters
+- [LIMB_PAINTERS.md](docs/parts/LIMB_PAINTERS.md) — Arms, legs, hands, feet, and tail painters
+- [ACCESSORY_PAINTERS.md](docs/parts/ACCESSORY_PAINTERS.md) — Wings, spikes, horns, and pattern/marking painters
+- [VOXEL_PRIMITIVES.md](docs/parts/VOXEL_PRIMITIVES.md) — Low-level voxel grid and shape drawing primitives
 
-### Interactive Tools
-- [**Seed/PRNG Demo**](viewer/character-preview.html) - Demonstrates the hash function behavior
-  - ⚠️ **NOT actual voxel generation** - simplified visualization only
-  - Shows verified PRNG (MurmurHash3 finalizer) in action
-  - Real voxel generation requires the 33+ painter functions (~400KB code)
+### Reverse Engineering Findings (`docs/findings/`)
+- [**Seed/Name/Appearance System**](docs/findings/seed-name-appearance-system.md) — Complete name & appearance generation docs (201 race name templates, 20 cultural naming templates, seed → appearance pipeline)
+- [**Additional Creature Features**](docs/findings/creature-additional-features.md) — Size, expressions, animation, equipment
+- [Race Families Data](docs/data/race-families.txt) — All 193 race families (201 IDs)
+
+### Live Interactive Viewer (GitHub Pages)
+- [**CWO-CGEN 3D Creature Viewer**](https://notblubbll.github.io/cwo-cgen/) (`web/`) — Full **203 / 203** model coverage extracted directly from `cubeworld-avx2.dll` (0.2.5):
+  - **37 pure procedural + 2 hybrid** models generated directly by the real 0.2.5 DLL dispatcher (`RVA 0x145690`) across 6 clickable Body/Detail seed presets (`web/sprites/omega-procedural.json`), covering all 16 playable races, Zombie, 4 Slimes, Hedgehog, Hornet, Crab, Bat, Troll, Ogre, Dark Troll, Bushes, all 7 Ore/Gem Deposits, and Mermaid/Merman heads
+  - **161 static `.cub`** models assembled with the exact 63-float 0.2.5 rig (`RVA 0x140E60`) + 2019 `Animation.cpp` part placement (`web/sprites/creature-bundles.json`)
+  - Cube World pixel-frame GUI (`CW Cube` / `CW Medium` fonts), CW3-style clickable `<` `>` Body & Detail seed steppers, live hash/color swatch inspector, exploded view, lighting presets, and PNG screenshot export
+  - Asset rebuild pipeline: `tools/build_web_assets.py` → `tools/extract_release_poses.py` → `tools/extract_omega025_all.py`
 
 ## 🙏 Credits
 
@@ -239,4 +265,4 @@ This is a clean-room reverse engineering effort for educational and interoperabi
 
 ---
 
-*Last updated: 2026-11-28*
+*Last updated: 2026-11-29*

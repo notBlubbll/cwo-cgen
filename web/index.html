@@ -1,467 +1,114 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cube World Omega — Creature Viewer</title>
-<style>
-/* CWO GUI Style */
-@font-face {
-  font-family: "CW Cube";
-  src: url("https://vimmy-art.you-evain.workers.dev/order-of-the-light/fonts/CW Cube 10x12.ttf") format("truetype");
-  font-display: swap;
-}
-@font-face {
-  font-family: "CW Medium";
-  src: url("https://vimmy-art.you-evain.workers.dev/order-of-the-light/fonts/CW Medium 8x12.ttf") format("truetype");
-  font-display: swap;
-}
-
-:root {
-  --bg-dark: #0b0d14;
-  --card: #121520;
-  --card-line: #1f2433;
-  --text-light: #e3e6ee;
-  --muted-light: #8e94a6;
-  --gold: #ffe08a;
-  --green: #4fae66;
-  --blue: #47d4ff;
-  --purple: #a98bff;
-  --px: 4px;
-  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' shape-rendering='crispEdges'%3E%3Cpath fill='%2305060a' d='M3 0h7v1H3zM2 1h2v1H2zM9 1h2v1H9zM1 2h2v1H1zM4 2h5v1H4zM10 2h2v1h-2zM0 3h2v1H0zM3 3h1v1H3zM9 3h1v1H9zM11 3h2v1h-2zM0 4h1v1H0zM2 4h1v1H2zM10 4h1v1h-1zM12 4h1v1h-1zM0 5h1v1H0zM2 5h1v1H2zM10 5h1v1h-1zM12 5h1v1h-1zM0 6h1v1H0zM2 6h1v1H2zM10 6h1v1h-1zM12 6h1v1h-1zM0 7h1v1H0zM2 7h1v1H2zM10 7h1v1h-1zM12 7h1v1h-1zM0 8h1v1H0zM2 8h1v1H2zM10 8h1v1h-1zM12 8h1v1h-1zM0 9h2v1H0zM3 9h1v1H3zM9 9h1v1H9zM11 9h2v1h-2zM1 10h2v1H1zM4 10h5v1H4zM10 10h2v1h-2zM2 11h2v1H2zM9 11h2v1H9zM3 12h7v1H3z'/%3E%3Cpath fill='%23e4e5e8' d='M4 1h5v1H4zM3 2h1v1H3zM9 2h1v1H9zM2 3h1v1H2zM10 3h1v1h-1zM1 4h1v1H1zM11 4h1v1h-1zM1 5h1v1H1zM11 5h1v1h-1zM1 6h1v1H1zM11 6h1v1h-1zM1 7h1v1H1zM11 7h1v1h-1zM1 8h1v1H1zM11 8h1v1h-1zM2 9h1v1H2zM10 9h1v1h-1zM3 10h1v1H3zM9 10h1v1H9zM4 11h5v1H4z'/%3E%3Cpath fill='%231b1c22' d='M4 3h5v1H4zM3 4h7v1H3zM3 5h7v1H3zM3 6h7v1H3zM3 7h7v1H3zM3 8h7v1H3zM4 9h5v1H4z'/%3E%3C/svg%3E");
-}
-
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-  background: linear-gradient(180deg, #1a0b10 0%, #12070a 35%, #0b0406 70%, #070203 100%);
-  min-height: 100vh;
-  color: var(--text-light);
-  font-family: "Segoe UI", system-ui, sans-serif;
-}
-
-.px { font-family: "CW Cube", monospace; --o: .0834em;
-  text-shadow: var(--o) 0 #05060a, calc(-1*var(--o)) 0 #05060a, 0 var(--o) #05060a, 0 calc(-1*var(--o)) #05060a, 0 calc(2*var(--o)) #05060a; }
-.px-s { font-family: "CW Medium", monospace; font-size: 24px; --o: .0834em;
-  text-shadow: var(--o) 0 #05060a, calc(-1*var(--o)) 0 #05060a, 0 var(--o) #05060a, 0 calc(-1*var(--o)) #05060a, 0 calc(2*var(--o)) #05060a; }
-
-.frame {
-  border-style: solid; border-width: calc(6*var(--px));
-  border-image: var(--frame) 6 fill / calc(6*var(--px)) stretch;
-  image-rendering: pixelated;
-  filter: drop-shadow(var(--px) var(--px) 0 rgba(0,0,0,.55));
-}
-
-.app {
-  display: grid;
-  grid-template-columns: 260px 1fr 300px;
-  gap: 12px;
-  padding: 12px;
-  min-height: 100vh;
-}
-
-header {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: 8px;
-}
-header h1 { font-size: 42px; color: #fff; }
-header p { color: var(--muted-light); }
-
-.sidebar { overflow: hidden; display: flex; flex-direction: column; }
-.sidebar-inner { padding: 10px; flex: 1; display: flex; flex-direction: column; }
-.panel-title { font-size: 20px; color: var(--gold); text-transform: uppercase; margin-bottom: 8px; }
-
-.search-box {
-  width: 100%; padding: 8px 10px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid var(--card-line);
-  color: #fff; font-size: 14px; margin-bottom: 8px;
-}
-.search-box:focus { outline: none; border-color: var(--gold); }
-
-.creature-list { flex: 1; overflow-y: auto; }
-.creature-item {
-  display: flex; align-items: center; gap: 8px;
-  padding: 6px 8px; margin-bottom: 2px;
-  cursor: pointer; background: rgba(255,255,255,0.02);
-  font-size: 13px; transition: all 0.1s;
-}
-.creature-item:hover { background: rgba(255,255,255,0.06); }
-.creature-item.active { background: rgba(255,255,255,0.1); border-left: 2px solid var(--gold); }
-.creature-item .id { color: var(--muted-light); font-size: 11px; margin-left: auto; }
-
-.viewer { position: relative; }
-#viewer-canvas { width: 100%; height: 100%; display: block; min-height: 450px; }
-
-.controls { display: flex; justify-content: center; gap: 8px; padding: 8px; }
-.btn {
-  padding: 6px 14px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid var(--card-line);
-  color: #fff; cursor: pointer; font-size: 12px; text-transform: uppercase;
-}
-.btn:hover { background: rgba(255,255,255,0.1); border-color: var(--gold); color: var(--gold); }
-
-.info-panel { overflow: hidden; }
-.info-inner { padding: 10px; }
-.info-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12px; }
-.info-label { color: var(--muted-light); }
-.info-value { color: #fff; }
-.info-value.blue { color: var(--blue); }
-.info-value.purple { color: var(--purple); }
-.info-value.green { color: var(--green); }
-
-.part-list { margin-top: 8px; }
-.part-item {
-  display: flex; align-items: center; gap: 6px;
-  padding: 5px 6px; margin-bottom: 2px;
-  background: rgba(255,255,255,0.02); font-size: 11px;
-}
-.part-item input { accent-color: var(--gold); }
-.part-item .name { flex: 1; text-transform: capitalize; }
-.part-item .file { color: var(--blue); font-size: 10px; }
-.part-item .voxels { color: var(--purple); }
-
-#loading {
-  position: fixed; inset: 0;
-  background: rgba(11,13,20,0.95);
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center; z-index: 1000;
-}
-.spinner { width: 40px; height: 40px; border: 3px solid var(--card-line); border-top-color: var(--gold); border-radius: 50%; animation: spin 1s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-#load-status { margin-top: 12px; color: var(--muted-light); font-size: 13px; }
-
-::-webkit-scrollbar { width: 5px; }
-::-webkit-scrollbar-track { background: var(--bg-dark); }
-::-webkit-scrollbar-thumb { background: var(--card-line); border-radius: 2px; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CWO-CGEN — Cube World Omega Creature Viewer (203/203)</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<div id="loading">
-  <div class="spinner"></div>
-  <p id="load-status" class="px-s">Loading creature data...</p>
-</div>
+  <div id="loading">
+    <div class="spinner"></div>
+    <p id="load-status" class="px-s">LOADING CREATURE DATA...</p>
+  </div>
 
-<div class="app">
-  <header>
-    <h1 class="px">OMEGA CREATURES</h1>
-    <p class="px-s">Real .cub sprites with game-accurate assembly</p>
-  </header>
-  
-  <aside class="sidebar frame">
-    <div class="sidebar-inner">
-      <div class="panel-title px-s">Creatures (97)</div>
-      <input type="text" class="search-box" id="search" placeholder="Search...">
+  <div class="app">
+    <header class="topbar cw-panel">
+      <div class="brand">
+        <h1 class="px">OMEGA CREATURES</h1>
+        <span class="sub px-s">203 / 203 MODELS · 2019 POSES + OMEGA PAINTER</span>
+      </div>
+      <nav class="top-links">
+        <a class="cw-btn" href="https://github.com/notBlubbll/cwo-cgen" target="_blank" rel="noopener">GITHUB</a>
+        <a class="cw-btn" href="https://github.com/notBlubbll/cwo-cgen/blob/main/docs/SPECIES_TABLE.md" target="_blank" rel="noopener">SPECIES</a>
+        <a class="cw-btn" href="https://github.com/notBlubbll/cwo-cgen/blob/main/docs/HASH_CONSTANTS.md" target="_blank" rel="noopener">PRNG</a>
+      </nav>
+    </header>
+
+    <aside class="sidebar cw-panel">
+      <div class="sidebar-head">
+        <div class="sidebar-title px-s">
+          <span>CREATURES</span>
+          <span id="list-count">203 / 203</span>
+        </div>
+        <input type="text" id="search" class="search-box" placeholder="Search name, ID (#0..#202), category...">
+        <div class="cat-bar" id="cat-bar"></div>
+      </div>
       <div class="creature-list" id="creature-list"></div>
-    </div>
-  </aside>
-  
-  <main class="viewer frame">
-    <canvas id="viewer-canvas"></canvas>
-    <div class="controls">
-      <button class="btn" onclick="resetView()">Reset</button>
-      <button class="btn" onclick="toggleWireframe()">Wireframe</button>
-      <button class="btn" onclick="toggleRotate()">Rotate</button>
-    </div>
-  </main>
-  
-  <aside class="info-panel frame">
-    <div class="info-inner">
-      <div class="panel-title px-s">Model Info</div>
-      <div class="info-row"><span class="info-label">ID</span><span class="info-value" id="info-id">-</span></div>
-      <div class="info-row"><span class="info-label">Total Voxels</span><span class="info-value purple" id="info-voxels">-</span></div>
-      <div class="info-row"><span class="info-label">Parts</span><span class="info-value blue" id="info-parts">-</span></div>
-      
-      <div class="panel-title px-s" style="margin-top: 12px;">Body Parts</div>
-      <div class="part-list" id="part-list"></div>
-    </div>
-  </aside>
-</div>
+    </aside>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script>
-// Game's part positions (from Creature.h:285-304)
-const PART_OFFSETS = {
-  head:  [0, 5, 0.5],
-  hand:  [6, 0, 0],
-  body:  [0, 0, 0],
-  foot:  [3, -10.5, 1],
-  tail:  [0, -6, 0],
-  wing:  [8, 2, 0],
-  eyes:  [0, 6, 1],
-};
+    <main class="viewport-wrap cw-panel">
+      <div id="viewport">
+        <canvas id="viewer-canvas"></canvas>
+        <div class="hud-overlay cw-panel">
+          <h2 id="hud-title" class="px">ELF</h2>
+          <p id="hud-sub" class="px-s">ID #0 · OMEGA PAINTER</p>
+        </div>
+        <button type="button" class="cw-btn nav-arrow nav-prev" id="btn-prev" title="Previous (←)">&lt;</button>
+        <button type="button" class="cw-btn nav-arrow nav-next" id="btn-next" title="Next (→)">&gt;</button>
+        <div class="hud-hint">DRAG: ORBIT · RIGHT-DRAG: PAN · SCROLL: ZOOM · ←/→: PREV/NEXT</div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="cw-btn" id="btn-reset">RESET</button>
+        <button type="button" class="cw-btn" id="btn-rotate">ROTATE</button>
+        <button type="button" class="cw-btn" id="btn-wireframe">WIRE</button>
+        <button type="button" class="cw-btn" id="btn-grid">GRID</button>
+        <button type="button" class="cw-btn" id="btn-light">LIGHT: STUDIO</button>
+        <button type="button" class="cw-btn" id="btn-shot">SHOT</button>
+        <label class="explode-ctrl">
+          EXPLODE
+          <input type="range" id="explode-range" min="0" max="1" step="0.02" value="0">
+        </label>
+      </div>
+    </main>
 
-// Creature type adjustments
-const CREATURE_ADJUSTMENTS = {
-  // Quadrupeds - head forward
-  'wolf': { head: [0, 2, 8], foot: [4, -4, 0], tail: [0, 2, -10] },
-  'cat': { head: [0, 2, 7], foot: [3, -3, 0], tail: [0, 2, -8] },
-  'panther': { head: [0, 2, 8], foot: [4, -4, 0], tail: [0, 2, -10] },
-  'dog': { head: [0, 2, 6], foot: [3, -4, 0], tail: [0, 2, -8] },
-  'collie': { head: [0, 2, 6], foot: [3, -4, 0], tail: [0, 2, -8] },
-  'shepherd-dog': { head: [0, 2, 6], foot: [3, -4, 0], tail: [0, 2, -8] },
-  'scottish-terrier': { head: [0, 1, 5], foot: [2, -3, 0], tail: [0, 1, -6] },
-  'alpaca': { head: [0, 8, 4], foot: [3, -6, 0] },
-  'pig': { head: [0, 1, 5], foot: [2, -4, 0] },
-  'sheep': { head: [0, 1, 5], foot: [2, -4, 0] },
-  'cow': { head: [0, 2, 7], foot: [3, -5, 0] },
-  'turtle': { head: [0, 0, 6], foot: [3, -3, 0] },
-  
-  // Large creatures
-  'mammoth': { head: [0, 6, 14], foot: [6, -8, 0] },
-  'elephant': { head: [0, 4, 12], foot: [5, -7, 0] },
-  'cyclops': { head: [0, 0, 12], hand: [10, 2, 0], foot: [5, -10, 0] },
-  'golem': { head: [0, 0, 12], hand: [10, 2, 0], foot: [4, -10, 0] },
-  
-  // Humanoids
-  'werewolf': { head: [0, 0, 10], hand: [8, 0, 0], foot: [4, -8, 0] },
-  'gnoll': { head: [0, 0, 8], hand: [6, 0, 0], foot: [3, -8, 0] },
-  'skeleton': { head: [0, 0, 8], hand: [5, 0, 0], foot: [2, -8, 0] },
-  
-  // Flying
-  'bat': { head: [0, 0, 4], wing: [10, 2, 0], foot: [2, -4, 0] },
-  'crow': { head: [0, 2, 5], wing: [6, 1, 0], foot: [1, -4, 0] },
-  'chicken': { head: [0, 3, 4], wing: [4, 0, 0], foot: [1, -5, 0] },
-  'seagull': { head: [0, 2, 5], wing: [6, 1, 0], foot: [1, -4, 0] },
-  'parrot': { head: [0, 2, 4], wing: [5, 0, 0], foot: [1, -4, 0] },
-};
+    <aside class="inspector cw-panel">
+      <section class="section">
+        <h3 class="px-s">MODEL INFO</h3>
+        <div class="info-row"><span class="info-label">ID</span><span class="info-val" id="info-id">-</span></div>
+        <div class="info-row"><span class="info-label">SOURCE</span><span class="info-val green" id="info-mode">-</span></div>
+        <div class="info-row"><span class="info-label">RIG</span><span class="info-val" id="info-arch">-</span></div>
+        <div class="info-row"><span class="info-label">VOXELS</span><span class="info-val purple" id="info-voxels">-</span></div>
+        <div class="info-row"><span class="info-label">TRIANGLES</span><span class="info-val blue" id="info-tris">-</span></div>
+        <div class="info-row"><span class="info-label">PARTS</span><span class="info-val" id="info-parts">-</span></div>
+      </section>
 
-let scene, camera, renderer;
-let currentModel = null;
-let partMeshes = {};
-let wireframeMode = false;
-let autoRotate = false;
-let CREATURE_BUNDLES = {};
-let CREATURE_MAPPING = {};
+      <section class="section">
+        <h3 class="px-s">
+          <span>SEEDS (CW3)</span>
+          <button type="button" class="cw-btn" id="btn-rand-seed" style="font-size:14px;padding:0 6px">RAND</button>
+        </h3>
+        <div class="preset-row">
+          <button type="button" class="cw-btn step-btn" id="preset-prev" style="width:32px">&lt;</button>
+          <span class="preset-label" id="preset-label">PRESET 1 / 8</span>
+          <button type="button" class="cw-btn step-btn" id="preset-next" style="width:32px">&gt;</button>
+        </div>
+        <div class="seed-row">
+          <label for="seed-body">BODY</label>
+          <button type="button" class="cw-btn step-btn" id="body-prev">&lt;</button>
+          <input type="text" id="seed-body" value="0x62B3F1E4">
+          <button type="button" class="cw-btn step-btn" id="body-next">&gt;</button>
+        </div>
+        <div class="seed-row">
+          <label for="seed-detail">DETAIL</label>
+          <button type="button" class="cw-btn step-btn" id="detail-prev">&lt;</button>
+          <input type="text" id="seed-detail" value="0x111C2121">
+          <button type="button" class="cw-btn step-btn" id="detail-next">&gt;</button>
+        </div>
+        <div class="swatch-list" id="swatch-list"></div>
+        <div class="hash-list" id="hash-list"></div>
+        <div class="trait-notes" id="trait-notes"></div>
+      </section>
 
-function initScene() {
-  const container = document.querySelector('.viewer');
-  const canvas = document.getElementById('viewer-canvas');
-  
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b0d14);
-  
-  camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-  camera.position.set(35, 25, 35);
-  camera.lookAt(0, 0, 0);
-  
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setSize(container.clientWidth, container.clientHeight);
-  renderer.setPixelRatio(window.devicePixelRatio);
-  
-  scene.add(new THREE.AmbientLight(0x404040, 0.5));
-  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
-  sun.position.set(50, 80, 50);
-  scene.add(sun);
-  scene.add(new THREE.DirectionalLight(0x4488ff, 0.3).position.set(-40, 40, -40));
-  scene.add(new THREE.GridHelper(50, 25, 0x2a2a3a, 0x1a1a2a));
-  
-  let isDragging = false, prevMouse = { x: 0, y: 0 };
-  canvas.addEventListener('mousedown', e => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
-  canvas.addEventListener('mouseup', () => isDragging = false);
-  canvas.addEventListener('mouseleave', () => isDragging = false);
-  canvas.addEventListener('mousemove', e => {
-    if (isDragging && currentModel) {
-      currentModel.rotation.y += (e.clientX - prevMouse.x) * 0.01;
-      currentModel.rotation.x += (e.clientY - prevMouse.y) * 0.01;
-    }
-    prevMouse = { x: e.clientX, y: e.clientY };
-  });
-  canvas.addEventListener('wheel', e => camera.position.multiplyScalar(e.deltaY > 0 ? 1.1 : 0.9));
-  
-  function animate() {
-    requestAnimationFrame(animate);
-    if (autoRotate && currentModel) currentModel.rotation.y += 0.008;
-    renderer.render(scene, camera);
-  }
-  animate();
-  
-  window.addEventListener('resize', () => {
-    camera.aspect = container.clientWidth / container.clientHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(container.clientWidth, container.clientHeight);
-  });
-}
+      <section class="section">
+        <h3 class="px-s">BODY PARTS</h3>
+        <div class="part-list" id="part-list"></div>
+      </section>
+    </aside>
+  </div>
 
-function createVoxelMesh(voxels, dims, scale = 0.5) {
-  const geometry = new THREE.BufferGeometry();
-  const positions = [], colors = [];
-  const size = 0.5 * scale;
-  
-  voxels.forEach(v => {
-    const x = (v.x - dims[0]/2) * scale;
-    const y = (v.y - dims[1]/2) * scale;
-    const z = (v.z - dims[2]/2) * scale;
-    const r = ((v.c >> 16) & 0xFF) / 255;
-    const g = ((v.c >> 8) & 0xFF) / 255;
-    const b = (v.c & 0xFF) / 255;
-    
-    const verts = [
-      [x-size,y-size,z+size],[x+size,y-size,z+size],[x+size,y+size,z+size],
-      [x-size,y-size,z+size],[x+size,y+size,z+size],[x-size,y+size,z+size],
-      [x+size,y-size,z-size],[x-size,y-size,z-size],[x-size,y+size,z-size],
-      [x+size,y-size,z-size],[x-size,y+size,z-size],[x+size,y+size,z-size],
-      [x-size,y+size,z+size],[x+size,y+size,z+size],[x+size,y+size,z-size],
-      [x-size,y+size,z+size],[x+size,y+size,z-size],[x-size,y+size,z-size],
-      [x-size,y-size,z-size],[x+size,y-size,z-size],[x+size,y-size,z+size],
-      [x-size,y-size,z-size],[x+size,y-size,z+size],[x-size,y-size,z+size],
-      [x+size,y-size,z+size],[x+size,y-size,z-size],[x+size,y+size,z-size],
-      [x+size,y-size,z+size],[x+size,y+size,z-size],[x+size,y+size,z+size],
-      [x-size,y-size,z-size],[x-size,y-size,z+size],[x-size,y+size,z+size],
-      [x-size,y-size,z-size],[x-size,y+size,z+size],[x-size,y+size,z-size],
-    ];
-    verts.forEach(v => { positions.push(...v); colors.push(r,g,b); });
-  });
-  
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
-  
-  return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, wireframe: wireframeMode }));
-}
-
-function getPartOffset(creatureId, partName) {
-  // Get sprite name to determine creature type
-  const mapping = CREATURE_MAPPING[creatureId];
-  if (!mapping) return PART_OFFSETS[partName] || [0,0,0];
-  
-  // Find creature prefix from first sprite
-  const firstSprite = Object.values(mapping)[0] || '';
-  const prefix = firstSprite.replace(/-(?:head|body|hand|foot|tail|wing|eyes)\.cub$/, '');
-  
-  // Check for adjustments
-  const adj = CREATURE_ADJUSTMENTS[prefix];
-  if (adj && adj[partName]) return adj[partName];
-  
-  return PART_OFFSETS[partName] || [0,0,0];
-}
-
-function loadCreature(creatureId) {
-  if (currentModel) scene.remove(currentModel);
-  partMeshes = {};
-  
-  const bundle = CREATURE_BUNDLES[creatureId];
-  if (!bundle || Object.keys(bundle).length === 0) {
-    console.error('No sprite data for creature', creatureId);
-    return;
-  }
-  
-  currentModel = new THREE.Group();
-  let totalVoxels = 0;
-  const partListEl = document.getElementById('part-list');
-  partListEl.innerHTML = '';
-  
-  for (const [partName, partData] of Object.entries(bundle)) {
-    if (!partData || !partData.voxels) continue;
-    
-    const offset = getPartOffset(creatureId, partName);
-    const voxels = partData.voxels;
-    totalVoxels += voxels.length;
-    
-    const mesh = createVoxelMesh(voxels, partData.dims);
-    const scale = 0.5;
-    mesh.position.set(offset[0] * scale, offset[1] * scale, offset[2] * scale);
-    
-    partMeshes[partName] = mesh;
-    currentModel.add(mesh);
-    
-    const spriteFile = CREATURE_MAPPING[creatureId]?.[partName] || '-';
-    const item = document.createElement('div');
-    item.className = 'part-item';
-    item.innerHTML = `
-      <input type="checkbox" checked onchange="togglePart('${partName}', this.checked)">
-      <span class="name">${partName}</span>
-      <span class="voxels">${voxels.length}</span>
-    `;
-    partListEl.appendChild(item);
-  }
-  
-  scene.add(currentModel);
-  
-  document.getElementById('info-id').textContent = creatureId;
-  document.getElementById('info-voxels').textContent = totalVoxels.toLocaleString();
-  document.getElementById('info-parts').textContent = Object.keys(bundle).length;
-  
-  document.querySelectorAll('.creature-item').forEach(el => {
-    el.classList.toggle('active', el.dataset.id === creatureId);
-  });
-}
-
-function buildCreatureList() {
-  const list = document.getElementById('creature-list');
-  list.innerHTML = '';
-  
-  const creatures = Object.keys(CREATURE_BUNDLES).sort((a,b) => parseInt(a) - parseInt(b));
-  
-  creatures.forEach(cid => {
-    const bundle = CREATURE_BUNDLES[cid];
-    const partCount = Object.keys(bundle).length;
-    if (partCount === 0) return;
-    
-    // Get name from first sprite
-    const mapping = CREATURE_MAPPING[cid];
-    const firstSprite = mapping ? Object.values(mapping)[0] : '';
-    const name = firstSprite.replace(/-(?:head|body|hand|foot|tail|wing|eyes)\.cub$/, '').replace(/-/g, ' ');
-    
-    const item = document.createElement('div');
-    item.className = 'creature-item';
-    item.dataset.id = cid;
-    item.innerHTML = `<span>${name || 'Creature ' + cid}</span><span class="id">#${cid} (${partCount})</span>`;
-    item.onclick = () => loadCreature(cid);
-    list.appendChild(item);
-  });
-}
-
-function resetView() {
-  camera.position.set(35, 25, 35);
-  camera.lookAt(0, 0, 0);
-  if (currentModel) currentModel.rotation.set(0, 0, 0);
-}
-function toggleWireframe() {
-  wireframeMode = !wireframeMode;
-  Object.values(partMeshes).forEach(m => m.material.wireframe = wireframeMode);
-}
-function toggleRotate() { autoRotate = !autoRotate; }
-function togglePart(name, visible) { if (partMeshes[name]) partMeshes[name].visible = visible; }
-
-document.getElementById('search').addEventListener('input', e => {
-  const q = e.target.value.toLowerCase();
-  document.querySelectorAll('.creature-item').forEach(el => {
-    el.style.display = el.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
-  });
-});
-
-async function init() {
-  initScene();
-  
-  try {
-    document.getElementById('load-status').textContent = 'Loading creature mapping...';
-    const mapRes = await fetch('sprites/creature-sprites.json');
-    CREATURE_MAPPING = await mapRes.json();
-    
-    document.getElementById('load-status').textContent = 'Loading sprite bundles (11 MB)...';
-    const bundleRes = await fetch('sprites/creature-bundles.json');
-    CREATURE_BUNDLES = await bundleRes.json();
-    
-    console.log('Loaded', Object.keys(CREATURE_BUNDLES).length, 'creatures');
-  } catch (e) {
-    console.error('Failed to load:', e);
-    document.getElementById('load-status').textContent = 'Error: ' + e.message;
-    return;
-  }
-  
-  buildCreatureList();
-  
-  // Load first creature with multiple parts
-  const firstGood = Object.entries(CREATURE_BUNDLES).find(([id, b]) => Object.keys(b).length >= 3);
-  if (firstGood) loadCreature(firstGood[0]);
-  
-  document.getElementById('loading').style.display = 'none';
-}
-
-init();
-</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="js/cgen.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

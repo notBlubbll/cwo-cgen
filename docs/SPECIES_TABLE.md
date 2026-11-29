@@ -363,7 +363,21 @@ ja default           ; out of range
 
 IDs 0-3 (Elf/Human male/female) are handled separately as player characters.
 
+## 0.2.5 Binary Ground Truth: Procedural vs `.cub` Split (203 / 203)
+
+Verified directly by invoking `cubeworld-avx2.dll` (SHA256 `c5c08b24...`) at:
+- **Procedural closure dispatcher:** `RVA 0x145690` (`make_closure(closure, params)`)
+- **Per-species rig/transform table:** `RVA 0x140E60` (`get_transform(form, out63f)`) — returns 63 floats (`leftHand`, `rightHand`, `leftFoot`, `rightFoot`, `leftWing`, `rightWing`, `tail`, `body`, `head`, `entityScale`)
+
+| Source in 0.2.5 DLL | Count | Species IDs |
+|---------------------|------:|-------------|
+| **Pure Procedural (`0x145690`)** | 37 | `#0..15` Playable races (M/F), `#16` Zombie, `#17..20` Slimes, `#21` Hedgehog, `#22` Hornet, `#23` Crab, `#24` Bat, `#25` Troll (with shoulders), `#26` Ogre, `#27..28` Bush/Snow Bush, `#29..35` Iron/Silver/Gold/Emerald/Sapphire/Ruby/Diamond Deposits, `#202` Dark Troll (with glowing eyes + shoulders) |
+| **Hybrid (`0x145690` head + `.cub` body)** | 2 | `#130` Mermaid, `#131` Merman |
+| **Static `.cub` + `0x140E60` Rig** | 161 | All remaining beasts, bosses, birds, insects, aquatic mobs, plants, and objects |
+| **Special/Effect** | 3 | `#36` Water Bubble, `#114` Snow Berry Bush, `#201` Demonic Idol |
+| **Total** | **203** | **100% coverage (`#0..#202`) in [live 3D viewer](https://notblubbll.github.io/cwo-cgen/web/)** |
+
 ---
 
 *Verified from cubeworld-avx2.dll and CreatureModels025.json embedded resource*
-*Last updated: 2026-11-28*
+*Last updated: 2026-11-29*
