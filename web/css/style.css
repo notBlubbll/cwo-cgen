@@ -234,11 +234,13 @@ html, body {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
+  z-index: 5;
   width: 44px;
   height: 54px;
   font-size: 28px;
   padding: 0;
 }
+.nav-arrow:active { transform: translateY(calc(-50% + 1px)); }
 .nav-prev { left: 10px; }
 .nav-next { right: 10px; }
 

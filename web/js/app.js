@@ -95,6 +95,31 @@
     return [v[0] * VOXEL_SCALE, v[2] * VOXEL_SCALE, v[1] * VOXEL_SCALE];
   }
 
+  // Exact CW right-handed ZYX rotation [rx, ry, rz] (degrees) -> Three.js Quaternion.
+  // Swapping Y<->Z (det = -1) negates every angle and swaps Y<->Z: Rz*Ry*Rx -> Ry_t(-rz)*Rz_t(-ry)*Rx_t(-rx).
+  function cwEulerToQuat(rxDeg, ryDeg, rzDeg) {
+    return new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(-rxDeg * DEG2RAD, -rzDeg * DEG2RAD, -ryDeg * DEG2RAD, "YZX")
+    );
+  }
+
+  // Exact Animation.cpp:4317-4335 wing orientation: Rx(wingsRot) * Ry(beat) * Rz(-90) * Rx(90)
+  function cwWingQuat(wingsRotDeg, isLeft) {
+    const q = new THREE.Quaternion();
+    q.multiply(cwEulerToQuat(wingsRotDeg, 0, 0));
+    q.multiply(cwEulerToQuat(0, isLeft ? -45 : 45, 0));
+    q.multiply(cwEulerToQuat(0, 0, -90));
+    q.multiply(cwEulerToQuat(90, 0, 0));
+    return q;
+  }
+
+  // Rotate a CW vector around CW X axis by deg (for parts inside m_bodyMatrix: chest, head, tail)
+  function cwRotX(v, deg) {
+    if (!deg) return v;
+    const r = deg * DEG2RAD, c = Math.cos(r), s = Math.sin(r);
+    return [v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c];
+  }
+
   // ── App State ─────────────────────────────────────────────────────────────
   let scene, camera, renderer, gridHelper, ambientLight, sunLight, fillLight, rimLight;
   let modelRoot = null;
@@ -362,48 +387,62 @@
   // Exact 0.2.5 DLL rig025 (RVA 0x140e60) + Animation.cpp placement for every slot
   function computeSlotPlacements(species, slot, pose, omegaTransform, hasHandSlot, bodySeed) {
     const rig = species.rig025;
-    const fname = (species.parts && species.parts[slot]) || "";
     const isQuad = !!(pose && pose.quadruped);
     const rHand = scaleRatio(bodySeed, 0x1656a09);
     const rFoot = scaleRatio(bodySeed, 0xc3ae);
     const rBody = scaleRatio(bodySeed, 0x3a0d2);
     const rHead = scaleRatio(bodySeed, 0x2655);
+    const b = rig ? rig.body : { pos: [0, 0, -5], rot: [0, 0, 0], scale: 1.0 };
+    const bodyRotX = b.rot ? b.rot[0] : 0;
 
     if (slot === "main") {
-      const s = (rig ? rig.body.scale : 1.0) * rBody;
-      return [{ pos: [0, 0, 0], scale: s, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+      const s = b.scale * rBody;
+      return [{ pos: [0, 0, 0], scale: s, quat: cwEulerToQuat(b.rot[0], b.rot[1], b.rot[2]), mirror: false, pivot: "center" }];
     }
     if (slot === "body") {
-      const b = rig ? rig.body : { pos: [0, 0, -5], rot: [0, 0, 0], scale: 1.0 };
       const sc = omegaTransform ? omegaTransform.torsoScale : (b.scale * rBody);
+      // Animation.cpp:3479,3660: m_bodyMatrix rotates by chestRotation before translating chestPosition
       return [{
-        pos: cwToThree(b.pos),
+        pos: cwToThree(cwRotX(b.pos, bodyRotX)),
         scale: sc,
-        rot: [b.rot[0] * DEG2RAD, b.rot[2] * DEG2RAD, b.rot[1] * DEG2RAD],
+        quat: cwEulerToQuat(b.rot[0], b.rot[1], b.rot[2]),
         mirror: false,
         pivot: "center",
       }];
     }
     if (slot === "head") {
       const h = rig ? rig.head : { pos: [0, 0.5, 5], rot: [0, 0, 0], scale: 1.01 };
-      const pos = omegaTransform ? [0, omegaTransform.headY, omegaTransform.headZ] : h.pos;
+      const rawPos = omegaTransform ? [0, omegaTransform.headY, omegaTransform.headZ] : h.pos;
       const sc = omegaTransform ? omegaTransform.headScale : (h.scale * rHead);
-      return [{ pos: cwToThree(pos), scale: sc, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+      // Animation.cpp:3729-3738: head position is inside m_bodyMatrix (rotated by chestRotation), orientation undoes it
+      return [{
+        pos: cwToThree(cwRotX(rawPos, bodyRotX)),
+        scale: sc,
+        quat: cwEulerToQuat(h.rot[0], h.rot[1], h.rot[2]),
+        mirror: false,
+        pivot: "center",
+      }];
     }
     if (slot === "eyes") {
       const h = rig ? rig.head : { pos: [0, 0.5, 5], rot: [0, 0, 0], scale: 1.01 };
-      const pos = omegaTransform ? [0, omegaTransform.headY, omegaTransform.headZ] : h.pos;
+      const rawPos = omegaTransform ? [0, omegaTransform.headY, omegaTransform.headZ] : h.pos;
       const sc = (omegaTransform ? omegaTransform.headScale : (h.scale * rHead)) + 0.002;
-      return [{ pos: cwToThree(pos), scale: sc, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+      return [{
+        pos: cwToThree(cwRotX(rawPos, bodyRotX)),
+        scale: sc,
+        quat: cwEulerToQuat(h.rot[0], h.rot[1], h.rot[2]),
+        mirror: false,
+        pivot: "center",
+      }];
     }
     if (slot === "tail") {
-      const b = rig ? rig.body : { pos: [0, 0, -5], scale: 1.0 };
       const t = rig ? rig.tail : { pos: [0, 0, -6], rot: [0, 0, 0], scale: 0.8 };
-      const tp = [b.pos[0] + t.pos[0], b.pos[1] + t.pos[1], b.pos[2] + t.pos[2]];
+      // Animation.cpp:3707-3718: tail is inside m_bodyMatrix, translated by chestPos + tailPos, rotated by tailRotation
+      const tp = cwRotX([b.pos[0] + t.pos[0], b.pos[1] + t.pos[1], b.pos[2] + t.pos[2]], bodyRotX);
       return [{
         pos: cwToThree(tp),
         scale: t.scale * b.scale * rBody,
-        rot: [t.rot[0] * DEG2RAD, t.rot[2] * DEG2RAD, t.rot[1] * DEG2RAD],
+        quat: cwEulerToQuat(bodyRotX + t.rot[0], t.rot[1], t.rot[2]),
         mirror: false,
         pivot: "tail",
       }];
@@ -418,7 +457,7 @@
       return [{
         pos: cwToThree([h.pos[0], py, pz]),
         scale: sc,
-        rot: [h.rot[0] * DEG2RAD, h.rot[2] * DEG2RAD, h.rot[1] * DEG2RAD],
+        quat: cwEulerToQuat(h.rot[0], h.rot[1], h.rot[2]),
         mirror: false,
         pivot: "center",
       }];
@@ -429,17 +468,24 @@
       const useBipedHang = !isQuad && species.id !== 23 && Math.abs(rh.pos[2]) < 0.01 && Math.abs(rh.rot[0]) < 0.01;
       const lpy = useBipedHang ? (lh.pos[1] + 2.1) : lh.pos[1], lpz = useBipedHang ? (lh.pos[2] - 4.1) : lh.pos[2];
       const rpy = useBipedHang ? (rh.pos[1] + 2.1) : rh.pos[1], rpz = useBipedHang ? (rh.pos[2] - 4.1) : rh.pos[2];
+      // Animation.cpp:4265,4305: left hand is unmirrored, right hand is mirrored
       return [
-        { pos: cwToThree([rh.pos[0], rpy, rpz]), scale: rh.scale * rHand, rot: [rh.rot[0]*DEG2RAD, rh.rot[2]*DEG2RAD, rh.rot[1]*DEG2RAD], mirror: false, pivot: "center" },
-        { pos: cwToThree([lh.pos[0], lpy, lpz]), scale: lh.scale * rHand, rot: [lh.rot[0]*DEG2RAD, lh.rot[2]*DEG2RAD, lh.rot[1]*DEG2RAD], mirror: true,  pivot: "center" },
+        { pos: cwToThree([lh.pos[0], lpy, lpz]), scale: lh.scale * rHand, quat: cwEulerToQuat(lh.rot[0], lh.rot[1], lh.rot[2]), mirror: false, pivot: "center" },
+        { pos: cwToThree([rh.pos[0], rpy, rpz]), scale: rh.scale * rHand, quat: cwEulerToQuat(rh.rot[0], rh.rot[1], rh.rot[2]), mirror: true,  pivot: "center" },
       ];
     }
     if (slot === "leftShoulder" || slot === "rightShoulder") {
       const isLeft = slot === "leftShoulder";
       const h = rig ? (isLeft ? rig.leftHand : rig.rightHand) : { pos: [isLeft ? -8 : 8, 3, 0], scale: 1.0 };
-      const b = rig ? rig.body : { pos: [0, 0, -5], scale: 1.0 };
-      const sp = [h.pos[0] * 0.85, h.pos[1] * 0.35, b.pos[2] + 6.5];
-      return [{ pos: cwToThree(sp), scale: h.scale * rHand, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+      const rhx = Math.abs(rig ? rig.rightHand.pos[0] : 8);
+      const useBipedHang = !isQuad && Math.abs(h.pos[2]) < 0.01;
+      const hy = useBipedHang ? (h.pos[1] + 2.1) : h.pos[1];
+      const hz = useBipedHang ? (h.pos[2] - 4.1) : h.pos[2];
+      // Animation.cpp:373-380: exact shoulder midpoint between hand and neck
+      const sp = isLeft
+        ? [(rhx * -0.3 + h.pos[0]) * 0.5, (hy - 8.0) * 0.25, (hz + h.pos[2] + 12.0) * 0.5]
+        : [(h.pos[0] + rhx * 0.3) * 0.5, (hy - 8.0) * 0.25, (hz + h.pos[2] + 12.0) * 0.5];
+      return [{ pos: cwToThree(sp), scale: h.scale * rHand, quat: new THREE.Quaternion(), mirror: false, pivot: "center" }];
     }
     if (slot === "leftFoot" || slot === "rightFoot") {
       const isLeft = slot === "leftFoot";
@@ -448,7 +494,7 @@
       return [{
         pos: cwToThree(f.pos),
         scale: sc,
-        rot: [f.rot[0] * DEG2RAD, f.rot[2] * DEG2RAD, f.rot[1] * DEG2RAD],
+        quat: cwEulerToQuat(f.rot[0], f.rot[1], f.rot[2]),
         mirror: false,
         pivot: "center",
       }];
@@ -456,44 +502,42 @@
     if (slot === "foot") {
       const lf = rig ? rig.leftFoot : { pos: [-3, 1, -10.5], rot: [0, 0, 0], scale: 0.98 };
       const rf = rig ? rig.rightFoot : { pos: [3, 1, -10.5], rot: [0, 0, 0], scale: 0.98 };
+      // Animation.cpp:4365,4382: left foot unmirrored, right foot mirrored
       const list = [
-        { pos: cwToThree(rf.pos), scale: rf.scale * rFoot, rot: [rf.rot[0]*DEG2RAD, rf.rot[2]*DEG2RAD, rf.rot[1]*DEG2RAD], mirror: false, pivot: "center" },
-        { pos: cwToThree(lf.pos), scale: lf.scale * rFoot, rot: [lf.rot[0]*DEG2RAD, lf.rot[2]*DEG2RAD, lf.rot[1]*DEG2RAD], mirror: true,  pivot: "center" },
+        { pos: cwToThree(lf.pos), scale: lf.scale * rFoot, quat: cwEulerToQuat(lf.rot[0], lf.rot[1], lf.rot[2]), mirror: false, pivot: "center" },
+        { pos: cwToThree(rf.pos), scale: rf.scale * rFoot, quat: cwEulerToQuat(rf.rot[0], rf.rot[1], rf.rot[2]), mirror: true,  pivot: "center" },
       ];
       if (isQuad && !hasHandSlot && rig) {
+        const lh = rig.leftHand, rh = rig.rightHand;
         list.push(
-          { pos: cwToThree(rig.rightHand.pos), scale: rig.rightHand.scale * rHand, rot: [0, 0, 0], mirror: false, pivot: "center" },
-          { pos: cwToThree(rig.leftHand.pos),  scale: rig.leftHand.scale * rHand,  rot: [0, 0, 0], mirror: true,  pivot: "center" }
+          { pos: cwToThree(lh.pos), scale: lh.scale * rHand, quat: cwEulerToQuat(lh.rot[0], lh.rot[1], lh.rot[2]), mirror: false, pivot: "center" },
+          { pos: cwToThree(rh.pos), scale: rh.scale * rHand, quat: cwEulerToQuat(rh.rot[0], rh.rot[1], rh.rot[2]), mirror: true,  pivot: "center" }
         );
       }
       return list;
     }
     if (slot === "leftWing" || slot === "rightWing") {
       const isLeft = slot === "leftWing";
-      const w = rig ? (isLeft ? rig.leftWing : rig.rightWing) : { pos: [isLeft ? -5 : 5, -3, 0], rot: [0, 0, 0], scale: 1.0 };
-      const b = rig ? rig.body : { pos: [0, 0, -5] };
-      const wp = [w.pos[0] || (isLeft ? -5 : 5), b.pos[1] + w.pos[1], b.pos[2] + w.pos[2] + 3];
+      const w = rig ? (isLeft ? rig.leftWing : rig.rightWing) : { pos: [isLeft ? -3 : 3, -5, 0], rot: [45, 0, 0], scale: 1.0 };
+      // Animation.cpp:4313-4340: wings attach in handsMatrix frame (origin), hinged at root edge (y=0)
       return [{
-        pos: cwToThree(wp),
+        pos: cwToThree(w.pos),
         scale: w.scale || 1.0,
-        rot: [w.rot[0] * DEG2RAD, w.rot[2] * DEG2RAD, w.rot[1] * DEG2RAD],
+        quat: cwWingQuat(w.rot ? w.rot[0] : 45, isLeft),
         mirror: false,
-        pivot: "center",
+        pivot: "wing",
       }];
     }
     if (slot === "wing") {
-      const b = rig ? rig.body : { pos: [0, 0, -5] };
-      if (fname.includes("wings")) {
-        return [{ pos: cwToThree([b.pos[0], b.pos[1] - 4, b.pos[2] + 3]), scale: 1.0, rot: [0, 0, 0], mirror: false, pivot: "center" }];
-      }
-      const lw = rig ? rig.leftWing : { pos: [-5, -3, 0], rot: [0, 0, 0], scale: 1.0 };
-      const rw = rig ? rig.rightWing : { pos: [5, -3, 0], rot: [0, 0, 0], scale: 1.0 };
+      const lw = rig ? rig.leftWing : { pos: [-3, -5, 0], rot: [45, 0, 0], scale: 1.0 };
+      const rw = rig ? rig.rightWing : { pos: [3, -5, 0], rot: [45, 0, 0], scale: 1.0 };
+      // Animation.cpp:4313-4340: both wings use the same single-wing sprite rotated +-45 deg around Y
       return [
-        { pos: cwToThree([rw.pos[0] || 6, b.pos[1] + rw.pos[1], b.pos[2] + rw.pos[2] + 3]), scale: rw.scale || 1.0, rot: [rw.rot[0]*DEG2RAD, 0, 0], mirror: false, pivot: "center" },
-        { pos: cwToThree([lw.pos[0] || -6, b.pos[1] + lw.pos[1], b.pos[2] + lw.pos[2] + 3]), scale: lw.scale || 1.0, rot: [lw.rot[0]*DEG2RAD, 0, 0], mirror: true,  pivot: "center" },
+        { pos: cwToThree(lw.pos), scale: lw.scale || 1.0, quat: cwWingQuat(lw.rot ? lw.rot[0] : 45, true),  mirror: false, pivot: "wing" },
+        { pos: cwToThree(rw.pos), scale: rw.scale || 1.0, quat: cwWingQuat(rw.rot ? rw.rot[0] : 45, false), mirror: false, pivot: "wing" },
       ];
     }
-    return [{ pos: [0, 0, 0], scale: 1.0, rot: [0, 0, 0], mirror: false, pivot: "center" }];
+    return [{ pos: [0, 0, 0], scale: 1.0, quat: new THREE.Quaternion(), mirror: false, pivot: "center" }];
   }
 
   function recolorSkinPart(part, oldSkin, newSkin) {
@@ -594,7 +638,7 @@
         const built = buildCulledMesh(pData, pl.mirror, wireframeMode, pl.pivot);
         built.mesh.position.set(pl.pos[0], pl.pos[1], pl.pos[2]);
         built.mesh.scale.setScalar(pl.scale);
-        built.mesh.rotation.set(pl.rot[0], pl.rot[1], pl.rot[2]);
+        if (pl.quat) built.mesh.quaternion.copy(pl.quat);
         modelRoot.add(built.mesh);
         meshes.push(built.mesh);
         basePositions.push(new THREE.Vector3(pl.pos[0], pl.pos[1], pl.pos[2]));
@@ -918,7 +962,12 @@
     });
 
     window.addEventListener("keydown", e => {
-      if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+      const t = e.target;
+      const isTextEdit = t && (
+        t.tagName === "TEXTAREA" ||
+        (t.tagName === "INPUT" && !t.readOnly && !["checkbox", "radio", "range", "button", "submit"].includes(t.type))
+      );
+      if (isTextEdit) return;
       if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); loadCreature((currentId + 1) % 203, false); }
       else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); loadCreature((currentId + 202) % 203, false); }
     });
