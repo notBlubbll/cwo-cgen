@@ -102,6 +102,7 @@
   let CATALOG = {};
   let BUNDLES = {};
   let OMEGA_PROC = null;
+  let OMEGA_WASM = null;
   let currentId = null;
   let currentCategory = "ALL";
   let wireframeMode = false;
@@ -111,6 +112,41 @@
   let lightingMode = "studio";
   let presetIdx = 0;
   let sizeFlags = 0;
+  let headVariant = 0;
+
+  const EXPR_NAMES = ["0: NEUTRAL", "1: HAPPY", "2: ANGRY", "3: SAD", "4: SURPRISED", "5: BLINK", "6: SPECIAL"];
+
+  function paintHeadWasm(race, bodySeed, detailSeed, variant) {
+    if (!OMEGA_WASM) return null;
+    const { paint_head, get_header_ptr, get_rgb_ptr, memory } = OMEGA_WASM;
+    const rc = paint_head(race >>> 0, bodySeed >>> 0, detailSeed >>> 0, variant >>> 0);
+    if (rc !== 0) return null;
+    const hdr = new Uint32Array(memory.buffer, get_header_ptr(), 4);
+    const w = hdr[0], d = hdr[1], h = hdr[2], byteLen = hdr[3];
+    const raw = new Uint8Array(memory.buffer, get_rgb_ptr(), byteLen);
+    const palette = [];
+    const palMap = new Map();
+    const v = [];
+    let off = 0;
+    for (let z = 0; z < h; z++) {
+      for (let y = 0; y < d; y++) {
+        for (let x = 0; x < w; x++) {
+          const r = raw[off], g = raw[off + 1], b = raw[off + 2];
+          off += 3;
+          if (r || g || b) {
+            const rr = r >= 128 ? 255 : r * 2;
+            const gg = g >= 128 ? 255 : g * 2;
+            const bb = b >= 128 ? 255 : b * 2;
+            const rgb = (rr << 16) | (gg << 8) | bb;
+            let idx = palMap.get(rgb);
+            if (idx === undefined) { idx = palette.length; palMap.set(rgb, idx); palette.push(rgb); }
+            v.push(x, z, y, idx);
+          }
+        }
+      }
+    }
+    return { d: [w, h, d], p: palette, v };
+  }
 
   const orbit = {
     theta: 0.6,
@@ -502,35 +538,40 @@
     let partsData = null;
     const realProcInfo = findProcVariant(cid, seeds);
     const realProc = realProcInfo ? realProcInfo.parts : null;
-    if (realProc) {
+    let usedWasm = false;
+
+    if (species.id <= 15 && OMEGA_WASM) {
+      // 100% REAL Omega head painter running live in WebAssembly for ANY seed + ANY expression!
+      const wasmHead = paintHeadWasm(species.id, seeds.body, seeds.detail, headVariant);
+      if (wasmHead) {
+        usedWasm = true;
+        partsData = {
+          head: wasmHead,
+          body: window.CwoCgen.omegaPaintTorso(seeds.body),
+          leftHand: window.CwoCgen.omegaPaintHand(species.id, seeds.body),
+          rightHand: window.CwoCgen.omegaPaintHand(species.id, seeds.body),
+          leftFoot: window.CwoCgen.omegaPaintFoot(seeds.body),
+          rightFoot: window.CwoCgen.omegaPaintFoot(seeds.body),
+        };
+      }
+    } else if ((species.id === 130 || species.id === 131) && OMEGA_WASM) {
+      // Mermaid (130) uses Human Female (3) head, Merman (131) uses Human Male (2) head
+      const wasmHead = paintHeadWasm(species.id === 130 ? 3 : 2, seeds.body, seeds.detail, headVariant);
+      if (wasmHead) {
+        usedWasm = true;
+        partsData = Object.assign({}, BUNDLES[String(cid)] || {}, { head: wasmHead });
+      }
+    }
+
+    if (!partsData && realProc) {
       if (species.mode === "hybrid") {
-        // Mermaid/Merman: .cub body/hand + REAL 0.2.5 procedural head
         partsData = Object.assign({}, BUNDLES[String(cid)] || {}, realProc);
-      } else if (species.id <= 15) {
-        if (realProcInfo.exact) {
-          partsData = realProc;
-        } else {
-          // Recolor the pre-baked head's skin to match the live BODY seed's exact omegaSkinColour
-          // so face and hands ALWAYS match, while DETAIL selects the hairstyle/face!
-          const presetBody = OMEGA_PROC.seeds[realProcInfo.presetIdx][0];
-          const oldSkin = window.CwoCgen.omegaSkinColour(species.id, presetBody);
-          const newSkin = window.CwoCgen.omegaSkinColour(species.id, seeds.body);
-          partsData = {
-            head: recolorSkinPart(realProc.head, oldSkin, newSkin),
-            body: window.CwoCgen.omegaPaintTorso(seeds.body),
-            leftHand: window.CwoCgen.omegaPaintHand(species.id, seeds.body),
-            rightHand: window.CwoCgen.omegaPaintHand(species.id, seeds.body),
-            leftFoot: window.CwoCgen.omegaPaintFoot(seeds.body),
-            rightFoot: window.CwoCgen.omegaPaintFoot(seeds.body),
-          };
-        }
       } else {
-        // All other 0.2.5 procedural mobs
         partsData = realProc;
       }
-    } else if (species.mode === "procedural") {
+    } else if (!partsData && species.mode === "procedural") {
       partsData = window.CwoCgen.generateProceduralCreature(species, seeds.body, seeds.detail, null);
-    } else {
+    } else if (!partsData) {
       partsData = BUNDLES[String(cid)] || {};
     }
 
@@ -543,8 +584,8 @@
       if (!pData || !pData.v || pData.v.length === 0) continue;
 
       const placements = computeSlotPlacements(species, slot, pose, omegaTransform, hasHandSlot, seeds.body);
-      const isProcSlot = !!(realProc && realProc[slot]);
-      const fname = isProcSlot ? "0.2.5 DLL" : ((species.parts && species.parts[slot]) || "procedural");
+      const isProcSlot = usedWasm ? (slot === "head" || species.id <= 15) : !!(realProc && realProc[slot]);
+      const fname = isProcSlot ? (usedWasm && slot === "head" ? "LIVE WASM" : "0.2.5 DLL") : ((species.parts && species.parts[slot]) || "procedural");
       const meshes = [], basePositions = [];
       let slotVoxels = 0;
 
@@ -826,6 +867,14 @@
       regen();
     });
 
+    const syncExpr = () => {
+      const maxV = (currentId === 10 || currentId === 11) ? 7 : 6;
+      headVariant = ((headVariant % maxV) + maxV) % maxV;
+      document.getElementById("expr-val").value = EXPR_NAMES[headVariant] || String(headVariant);
+    };
+    document.getElementById("expr-prev").addEventListener("click", () => { headVariant--; syncExpr(); regen(); });
+    document.getElementById("expr-next").addEventListener("click", () => { headVariant++; syncExpr(); regen(); });
+
     document.getElementById("preset-prev").addEventListener("click", () => {
       if (!OMEGA_PROC || !OMEGA_PROC.seeds.length) return;
       presetIdx = (presetIdx - 1 + OMEGA_PROC.seeds.length) % OMEGA_PROC.seeds.length;
@@ -860,15 +909,21 @@
     bindToolbar();
     const status = document.getElementById("load-status");
     try {
-      status.textContent = "LOADING 203-SPECIES CATALOG...";
-      const [catRes, bunRes, procRes] = await Promise.all([
+      status.textContent = "LOADING 203-SPECIES CATALOG + LIVE WASM PAINTER...";
+      const [catRes, bunRes, procRes, wasmRes] = await Promise.all([
         fetch("sprites/creature-sprites.json"),
         fetch("sprites/creature-bundles.json"),
         fetch("sprites/omega-procedural.json"),
+        fetch("wasm/omega-head.wasm"),
       ]);
       CATALOG = await catRes.json();
       BUNDLES = await bunRes.json();
       OMEGA_PROC = await procRes.json();
+      if (wasmRes.ok) {
+        const wasmBytes = await wasmRes.arrayBuffer();
+        const { instance } = await WebAssembly.instantiate(wasmBytes);
+        OMEGA_WASM = instance.exports;
+      }
       if (OMEGA_PROC && OMEGA_PROC.seeds && OMEGA_PROC.seeds.length) {
         setSeeds(OMEGA_PROC.seeds[0][0], OMEGA_PROC.seeds[0][1]);
         document.getElementById("preset-label").textContent = `PRESET 1 / ${OMEGA_PROC.seeds.length}`;
