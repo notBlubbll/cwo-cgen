@@ -84,7 +84,22 @@ All other species (`163` `.cub`-backed + `#36` Water Bubble) return `nullptr` fr
 | `130..131` | Mermaid / Merman (hybrid) | `head` (procedural) + `.cub` body/hand | `0x146780` |
 | `202` | Dark Troll | `head`, `eyes`, `L/R hand`, `L/R shoulder`, `body`, `L/R foot` | `0x1496E0`, `0x149640`, `0x149770`, `0x149800`, `0x1499B0`, `0x149890`, `0x149920` |
 
-## 4. Reproducible Extraction Pipeline
+## 4. Real 0.2.5 Actor Size Rules (`creaturegen/creature_size.h`)
+
+Verified 16,240/16,240 zero-diff against both stock 0.2.5 AVX2 (`0x140EF7..0x1454D1`, table `0x506C10`) and baseline (`0x4D4640`) backends:
+
+- **Base dimensions:** 203-entry `FIXED_WIDTH` and `FIXED_SIZE_Z` tables.
+- **4 seed-dependent species** (using `v = (appearance_hash(body_seed + 0x12DAF) % 1000) / 999.0f`):
+  - `#127` Blue Fish, `#128` Yellow Fish: `width = height = (1.2 + 0.5 * v) * 0.8`
+  - `#140` Elephant: `width = 6.0 + v`, `height = width * 1.12`
+  - `#142` Rhino: `width = 4.0 + 0.5 * v`, `height = width * 1.12`
+- **Native form scale flags** (applied in order, capping `width <= 8.0` after **each** stage while preserving aspect ratio):
+  - `FLAG_ENHANCED` (`0x04000000`) → `×1.5` (default for `#26` Ogre, `#88` Minotaur, `#168` Pirate Captain, `#197` Monstrosity)
+  - `FLAG_ELITE` (`0x40100000`) → `×1.25` (applied once if either bit is set)
+  - `FLAG_LARGE` (`0x08000000`) → `×7.0` (default for `#25` Troll, `#106..112` Hell Demon/Golems/Yeti/Cyclops/Mammoth, `#202` Dark Troll)
+- **Floor center offset:** `centerAboveFloor = height * 0.5 + 0x028F5C28 / 2^32`.
+
+## 5. Reproducible Extraction Pipeline
 
 ```bash
 python tools/build_web_assets.py       # Pack clean static .cub models

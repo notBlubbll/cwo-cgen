@@ -110,6 +110,7 @@
   let explodeAmount = 0;
   let lightingMode = "studio";
   let presetIdx = 0;
+  let sizeFlags = 0;
 
   const orbit = {
     theta: 0.6,
@@ -450,10 +451,20 @@
     return list[idx];
   }
 
-  function loadCreature(cid, keepCamera) {
+  function syncSizeFlagButtons() {
+    document.getElementById("flag-enhanced").classList.toggle("active", !!(sizeFlags & window.CwoCgen.FLAG_ENHANCED));
+    document.getElementById("flag-elite").classList.toggle("active", !!(sizeFlags & window.CwoCgen.FLAG_ELITE));
+    document.getElementById("flag-large").classList.toggle("active", !!(sizeFlags & window.CwoCgen.FLAG_LARGE));
+  }
+
+  function loadCreature(cid, keepCamera, keepFlags) {
     const species = CATALOG[String(cid)];
     if (!species) return;
     currentId = species.id;
+    if (!keepFlags) {
+      sizeFlags = window.CwoCgen.speciesDefaultFlags(species.id);
+      syncSizeFlagButtons();
+    }
 
     disposeModel();
     modelRoot = new THREE.Group();
@@ -542,13 +553,19 @@
       partListEl.appendChild(row);
     }
 
+    const actorSize = window.CwoCgen.creatureSize025(species.id, seeds.body, sizeFlags);
+    const neutralSize = window.CwoCgen.creatureSize025(species.id, seeds.body, 0);
+    const sizeMult = neutralSize.height > 0 ? (actorSize.height / neutralSize.height) : 1.0;
+
     if (species.rig025 && species.rig025.entityScale) {
       const [ex, ey, ez] = species.rig025.entityScale;
       if (ex > 0 && ey > 0 && ez > 0) {
-        modelRoot.scale.set(ex, ez, ey);
+        modelRoot.scale.set(ex * sizeMult, ez * sizeMult, ey * sizeMult);
       }
     } else if (omegaTransform && omegaTransform.verticalScale !== 1.0) {
-      modelRoot.scale.y = omegaTransform.verticalScale;
+      modelRoot.scale.set(sizeMult, omegaTransform.verticalScale * sizeMult, sizeMult);
+    } else if (sizeMult !== 1.0) {
+      modelRoot.scale.setScalar(sizeMult);
     }
 
     scene.add(modelRoot);
@@ -583,6 +600,8 @@
       ? (species.mode === "hybrid" ? "0.2.5 DLL + .cub" : "Real 0.2.5 DLL")
       : (species.mode === "procedural" ? "Procedural (cgen)" : "Game .cub + 0.2.5 Rig");
     document.getElementById("info-arch").textContent = pose.quadruped ? "quadruped" : species.archetype;
+    const sz = window.CwoCgen.creatureSize025(species.id, seeds.body, sizeFlags);
+    document.getElementById("info-size").textContent = `${sz.width.toFixed(2)} × ${sz.height.toFixed(2)}v${sz.seedDependent ? " (seed)" : ""}`;
     document.getElementById("info-voxels").textContent = voxels.toLocaleString();
     document.getElementById("info-tris").textContent = triangles.toLocaleString();
     document.getElementById("info-parts").textContent = String(partCount);
@@ -728,7 +747,16 @@
     });
 
     // Clickable Body & Detail Seed controls (CW3-style < > steppers + presets + random)
-    const regen = () => { if (currentId !== null) loadCreature(currentId, true); };
+    const regen = () => { if (currentId !== null) loadCreature(currentId, true, true); };
+
+    const toggleFlag = (bit) => {
+      sizeFlags = (sizeFlags & bit) ? (sizeFlags & ~bit) : (sizeFlags | bit);
+      syncSizeFlagButtons();
+      if (currentId !== null) loadCreature(currentId, false, true);
+    };
+    document.getElementById("flag-enhanced").addEventListener("click", () => toggleFlag(window.CwoCgen.FLAG_ENHANCED));
+    document.getElementById("flag-elite").addEventListener("click", () => toggleFlag(window.CwoCgen.FLAG_ELITE));
+    document.getElementById("flag-large").addEventListener("click", () => toggleFlag(window.CwoCgen.FLAG_LARGE));
     document.getElementById("seed-body").addEventListener("change", regen);
     document.getElementById("seed-detail").addEventListener("change", regen);
 
