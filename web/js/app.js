@@ -116,33 +116,41 @@ function loadCreature(id) {
     
     if (isQuad) {
       // Quadruped: head front, body center, legs at corners
-      if (partKey === 'head') { pos = { x: 0, y: 2, z: 12 }; activeParts.head = true; }
+      if (partKey === 'head') { pos = { x: 0, y: 5, z: 15 }; activeParts.head = true; }
       else if (partKey === 'body') { pos = { x: 0, y: 0, z: 0 }; activeParts.body = true; }
-      else if (partKey === 'hand') { pos = { x: 3, y: -6, z: 6 }; activeParts.lhand = activeParts.rhand = true; }
-      else if (partKey === 'foot') { pos = { x: 3, y: -6, z: -6 }; activeParts.lfoot = activeParts.rfoot = true; }
-      else if (partKey === 'tail') { pos = { x: 0, y: 0, z: -10 }; activeParts.tail = true; }
+      else if (partKey === 'hand') { pos = { x: 4, y: -8, z: 8 }; activeParts.lhand = activeParts.rhand = true; }
+      else if (partKey === 'foot') { pos = { x: 4, y: -8, z: -8 }; activeParts.lfoot = activeParts.rfoot = true; }
+      else if (partKey === 'tail') { pos = { x: 0, y: 2, z: -12 }; activeParts.tail = true; }
     } else if (isFlying) {
       // Flying: compact body, wings spread
-      if (partKey === 'head') { pos = { x: 0, y: 1, z: 4 }; activeParts.head = true; }
+      if (partKey === 'head') { pos = { x: 0, y: 2, z: 6 }; activeParts.head = true; }
       else if (partKey === 'body') { pos = { x: 0, y: 0, z: 0 }; activeParts.body = true; }
-      else if (partKey === 'wing') { pos = { x: 6, y: 1, z: -2 }; activeParts.wings = true; }
-      else if (partKey === 'foot') { pos = { x: 2, y: -4, z: -2 }; activeParts.lfoot = activeParts.rfoot = true; }
-      else if (partKey === 'tail') { pos = { x: 0, y: -1, z: -6 }; activeParts.tail = true; }
+      else if (partKey === 'wing') { pos = { x: 8, y: 2, z: -3 }; activeParts.wings = true; }
+      else if (partKey === 'foot') { pos = { x: 3, y: -6, z: -3 }; activeParts.lfoot = activeParts.rfoot = true; }
+      else if (partKey === 'tail') { pos = { x: 0, y: 0, z: -8 }; activeParts.tail = true; }
     } else {
       // Humanoid: head on top, arms to sides, legs below
-      if (partKey === 'head') { pos = { x: 0, y: 8, z: 0 }; activeParts.head = true; }
+      if (partKey === 'head') { pos = { x: 0, y: 12, z: 0 }; activeParts.head = true; }
       else if (partKey === 'body') { pos = { x: 0, y: 0, z: 0 }; activeParts.body = true; }
-      else if (partKey === 'hand') { pos = { x: 6, y: 2, z: 0 }; activeParts.lhand = activeParts.rhand = true; }
-      else if (partKey === 'foot') { pos = { x: 2, y: -10, z: 0 }; activeParts.lfoot = activeParts.rfoot = true; }
-      else if (partKey === 'wing') { pos = { x: 5, y: 3, z: -2 }; activeParts.wings = true; }
-      else if (partKey === 'tail') { pos = { x: 0, y: -4, z: -4 }; activeParts.tail = true; }
+      else if (partKey === 'hand') { pos = { x: 8, y: 4, z: 0 }; activeParts.lhand = activeParts.rhand = true; }
+      else if (partKey === 'foot') { pos = { x: 3, y: -14, z: 0 }; activeParts.lfoot = activeParts.rfoot = true; }
+      else if (partKey === 'wing') { pos = { x: 6, y: 6, z: -3 }; activeParts.wings = true; }
+      else if (partKey === 'tail') { pos = { x: 0, y: -6, z: -5 }; activeParts.tail = true; }
     }
     
     if (['hand', 'foot', 'wing'].includes(partKey)) {
-      const left = mesh.clone(); left.position.set(-pos.x, pos.y, pos.z); model.add(left);
-      const right = mesh.clone(); right.position.set(pos.x, pos.y, pos.z); model.add(right);
+      // Left side
+      const left = mesh.clone();
+      left.position.set(-pos.x, pos.y, pos.z);
+      left.scale.x = -1; // Mirror geometry
+      model.add(left);
+      // Right side
+      const right = mesh.clone();
+      right.position.set(pos.x, pos.y, pos.z);
+      model.add(right);
     } else {
-      mesh.position.set(pos.x, pos.y, pos.z); model.add(mesh);
+      mesh.position.set(pos.x, pos.y, pos.z);
+      model.add(mesh);
     }
   }
   
@@ -155,14 +163,15 @@ function loadCreature(id) {
 
 function createVoxelMesh(voxels, dims) {
   if (!voxels || !dims || !Array.isArray(voxels)) return null;
-  const [sizeX, sizeZ, sizeY] = dims;
+  const [sizeX, sizeY, sizeZ] = dims;
   const positions = [], colors = [];
   
   for (const v of voxels) {
     if (!v || typeof v !== 'object') continue;
+    // CW coords: x=right, y=up, z=forward
     const x = (v.x || 0) - sizeX / 2;
-    const z = (v.z || 0) - sizeZ / 2;
     const y = (v.y || 0) - sizeY / 2;
+    const z = (v.z || 0) - sizeZ / 2;
     const c = v.c || 0;
     // Convert 24-bit RGB color to 0-1 range
     const r = ((c >> 16) & 0xFF) / 255;
