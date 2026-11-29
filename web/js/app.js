@@ -180,20 +180,9 @@ function loadCreature(id) {
     else if (partType === 'wing') activeParts.wings = true;
     else if (partType === 'tail') activeParts.tail = true;
     
-    if (['hand', 'foot', 'wing'].includes(partType)) {
-      // Left side
-      const left = mesh.clone();
-      left.position.set(-pos.x, pos.y, pos.z);
-      left.scale.x = -1; // Mirror geometry
-      model.add(left);
-      // Right side
-      const right = mesh.clone();
-      right.position.set(pos.x, pos.y, pos.z);
-      model.add(right);
-    } else {
-      mesh.position.set(pos.x, pos.y, pos.z);
-      model.add(mesh);
-    }
+    // Place part at offset (no mirroring - game handles that differently)
+    mesh.position.set(pos.x, pos.y, pos.z);
+    model.add(mesh);
   }
   
   // Place model on grid (feet touching Y=0)
@@ -206,20 +195,20 @@ function loadCreature(id) {
 function createVoxelMesh(voxels, dims) {
   if (!voxels || !dims || !Array.isArray(voxels)) return null;
   const [sizeX, sizeY, sizeZ] = dims;
+  const scale = 0.5;
   const positions = [], colors = [];
   
   for (const v of voxels) {
     if (!v || typeof v !== 'object') continue;
-    // CW coords: x=right, y=up, z=forward
-    const x = (v.x || 0) - sizeX / 2;
-    const y = (v.y || 0) - sizeY / 2;
-    const z = (v.z || 0) - sizeZ / 2;
+    // CW coords scaled by 0.5
+    const x = ((v.x || 0) - sizeX / 2) * scale;
+    const y = ((v.y || 0) - sizeY / 2) * scale;
+    const z = ((v.z || 0) - sizeZ / 2) * scale;
     const c = v.c || 0;
-    // Convert 24-bit RGB color to 0-1 range
     const r = ((c >> 16) & 0xFF) / 255;
     const g = ((c >> 8) & 0xFF) / 255;
     const b = (c & 0xFF) / 255;
-    addCube(positions, colors, x, y, z, r, g, b);
+    addCube(positions, colors, x, y, z, r, g, b, scale);
   }
   
   if (positions.length === 0) return null;
@@ -230,8 +219,8 @@ function createVoxelMesh(voxels, dims) {
   return new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, wireframe }));
 }
 
-function addCube(pos, col, x, y, z, r, g, b) {
-  const s = 0.5;
+function addCube(pos, col, x, y, z, r, g, b, scale = 0.5) {
+  const s = 0.5 * scale;
   const faces = [[[-s,-s,s],[s,-s,s],[s,s,s],[-s,s,s]], [[s,-s,-s],[-s,-s,-s],[-s,s,-s],[s,s,-s]], [[-s,s,-s],[-s,s,s],[s,s,s],[s,s,-s]], [[-s,-s,-s],[s,-s,-s],[s,-s,s],[-s,-s,s]], [[s,-s,-s],[s,s,-s],[s,s,s],[s,-s,s]], [[-s,-s,s],[-s,s,s],[-s,s,-s],[-s,-s,-s]]];
   for (const f of faces) for (const v of [f[0], f[1], f[2], f[0], f[2], f[3]]) { pos.push(x + v[0], y + v[1], z + v[2]); col.push(r, g, b); }
 }
