@@ -31,6 +31,7 @@ DEFAULTS = {
     "handsRot": [0.0, 0.0, 0.0],
     "quadruped": False,
     "flying": False,
+    "spiritForm": False,
 }
 
 # Normalize race enum name -> comparable key
@@ -170,6 +171,8 @@ def extract_races():
                 pose["quadruped"] = True
             if "AppearanceFlagFlying" in line:
                 pose["flying"] = True
+            if "AppearanceFlagSpiritForm" in line:
+                pose["spiritForm"] = True
 
         for pn in pending_names:
             races[norm(pn)] = pose

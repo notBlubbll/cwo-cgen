@@ -53,7 +53,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -242,7 +243,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -431,7 +433,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -620,7 +623,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -809,7 +813,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -998,7 +1003,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -1187,7 +1193,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -1376,7 +1383,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -1565,7 +1573,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -1754,7 +1763,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -1943,7 +1953,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -2132,7 +2143,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -2321,7 +2333,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -2510,7 +2523,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -2699,7 +2713,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -2888,7 +2903,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -3079,7 +3095,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -3268,7 +3285,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -3452,7 +3470,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -3636,7 +3655,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -3820,7 +3840,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -4004,7 +4025,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -4192,7 +4214,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -4381,7 +4404,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -4575,7 +4599,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -4764,7 +4789,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -4955,7 +4981,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -5146,7 +5173,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -5330,7 +5358,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -5516,7 +5545,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -5700,7 +5730,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -5884,7 +5915,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -6068,7 +6100,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -6252,7 +6285,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -6436,7 +6470,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -6620,7 +6655,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -6804,7 +6840,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -6990,7 +7027,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -7177,7 +7215,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -7363,7 +7402,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -7550,7 +7590,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -7737,7 +7778,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -7924,7 +7966,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -8110,7 +8153,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -8296,7 +8340,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -8479,7 +8524,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -8664,7 +8710,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -8851,7 +8898,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -9038,7 +9086,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -9225,7 +9274,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -9411,7 +9461,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -9598,7 +9649,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -9785,7 +9837,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -9972,7 +10025,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -10157,7 +10211,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -10342,7 +10397,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -10526,7 +10582,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -10710,7 +10767,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -10894,7 +10952,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -11078,7 +11137,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -11264,7 +11324,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -11449,7 +11510,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -11635,7 +11697,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -11821,7 +11884,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -12007,7 +12071,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -12193,7 +12258,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -12379,7 +12445,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -12566,7 +12633,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -12752,7 +12820,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -12938,7 +13007,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -13124,7 +13194,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -13310,7 +13381,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -13496,7 +13568,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -13682,7 +13755,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -13868,7 +13942,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -14052,7 +14127,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -14236,7 +14312,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -14420,7 +14497,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -14604,7 +14682,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -14789,7 +14868,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -14975,7 +15055,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -15161,7 +15242,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -15346,7 +15428,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -15532,7 +15615,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -15718,7 +15802,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -15904,7 +15989,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -16090,7 +16176,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -16276,7 +16363,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -16462,7 +16550,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -16649,7 +16738,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -16833,7 +16923,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -17019,7 +17110,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -17205,7 +17297,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -17391,7 +17484,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -17577,7 +17671,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -17762,7 +17857,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -17948,7 +18044,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -18134,7 +18231,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -18322,7 +18420,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -18508,7 +18607,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -18693,7 +18793,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -18878,7 +18979,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -19062,7 +19164,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -19246,7 +19349,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -19430,7 +19534,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -19614,7 +19719,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -19800,7 +19906,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -19986,7 +20093,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -20172,7 +20280,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -20358,7 +20467,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -20544,7 +20654,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -20730,7 +20841,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -20915,7 +21027,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -21100,7 +21213,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -21236,7 +21350,7 @@
     "archetype": "plant",
     "mode": "cub",
     "parts": {
-      "main": "snow-berry.cub"
+      "main": "berry-bush.cub"
     },
     "pose": {
       "chestPos": [
@@ -21283,7 +21397,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -21466,7 +21581,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -21649,7 +21765,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -21832,7 +21949,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -22015,7 +22133,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -22198,7 +22317,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -22381,7 +22501,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -22564,7 +22685,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -22747,7 +22869,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -22930,7 +23053,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -23113,7 +23237,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -23296,7 +23421,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -23479,7 +23605,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -23662,7 +23789,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -23845,7 +23973,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -24028,7 +24157,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -24213,7 +24343,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -24401,7 +24532,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -24587,7 +24719,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -24771,7 +24904,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -24954,7 +25088,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -25137,7 +25272,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -25320,7 +25456,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -25506,7 +25643,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -25691,7 +25829,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -25877,7 +26016,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -26062,7 +26202,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -26248,7 +26389,8 @@
         -45.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -26433,7 +26575,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -26618,7 +26761,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -26804,7 +26948,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -26990,7 +27135,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -27177,7 +27323,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -27364,7 +27511,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -27550,7 +27698,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -27737,7 +27886,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -27922,7 +28072,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -28107,7 +28258,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -28292,7 +28444,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -28478,7 +28631,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -28664,7 +28818,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -28849,7 +29004,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -29035,7 +29191,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -29221,7 +29378,8 @@
         -45.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -29406,7 +29564,8 @@
         -45.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -29591,7 +29750,8 @@
         -45.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -29776,7 +29936,8 @@
         -45.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -29960,7 +30121,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -30144,7 +30306,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -30331,7 +30494,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -30516,7 +30680,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -30701,7 +30866,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -30837,6 +31003,8 @@
     "archetype": "humanoid",
     "mode": "cub",
     "parts": {
+      "head": "pirate-head1.cub",
+      "body": "pirate-body1.cub",
       "hand": "pirate-hand.cub",
       "foot": "pirate-foot.cub"
     },
@@ -30885,7 +31053,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -31071,7 +31240,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -31257,7 +31427,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -31442,7 +31613,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -31627,7 +31799,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -31813,7 +31986,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -31998,7 +32172,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -32184,7 +32359,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -32371,7 +32547,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -32557,7 +32734,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -32743,7 +32921,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -32930,7 +33109,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -33117,7 +33297,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -33301,7 +33482,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -33487,7 +33669,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -33623,8 +33806,9 @@
     "archetype": "humanoid",
     "mode": "cub",
     "parts": {
-      "hand": "dark-cultist-hand.cub",
+      "head": "dark-cultist-head1.cub",
       "body": "dark-cultist-body.cub",
+      "hand": "dark-cultist-hand.cub",
       "foot": "dark-cultist-foot.cub"
     },
     "pose": {
@@ -33672,7 +33856,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -33858,7 +34043,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -34043,7 +34229,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -34229,7 +34416,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -34414,7 +34602,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -34598,7 +34787,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": true
+      "flying": true,
+      "spiritForm": true
     },
     "rig025": {
       "leftHand": {
@@ -34784,7 +34974,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -34968,7 +35159,8 @@
         -45.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -35152,7 +35344,8 @@
         -45.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -35336,7 +35529,8 @@
         -45.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -35519,7 +35713,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -35702,7 +35897,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -35885,7 +36081,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -36069,7 +36266,8 @@
         0.0
       ],
       "quadruped": true,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -36255,7 +36453,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -36439,7 +36638,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -36626,7 +36826,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -36809,7 +37010,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -36994,7 +37196,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": true
+      "flying": true,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -37179,7 +37382,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -37362,7 +37566,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {
@@ -37543,7 +37748,8 @@
         0.0
       ],
       "quadruped": false,
-      "flying": false
+      "flying": false,
+      "spiritForm": false
     },
     "rig025": {
       "leftHand": {

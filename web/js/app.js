@@ -22,7 +22,7 @@
   ];
 
   // pivotMode: "center" | "tail" (hangs from front edge Z=sz) | "wing" (pivot at Z=0)
-  function buildCulledMesh(part, mirrorX, wireframe, pivotMode) {
+  function buildCulledMesh(part, mirrorX, wireframe, pivotMode, opacity) {
     const [sx, sy, sz] = part.d;
     const palette = part.p;
     const voxels = part.v;
@@ -85,7 +85,16 @@
     geom.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geom.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
     geom.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    const mat = new THREE.MeshLambertMaterial({ vertexColors: true, wireframe: !!wireframe });
+    const op = (typeof opacity === "number") ? opacity : 1.0;
+    // Renderer.cpp:1671-1673 — AppearanceFlagSpiritForm (Wraith) halves alpha and renders translucent + double-sided
+    const mat = new THREE.MeshLambertMaterial({
+      vertexColors: true,
+      wireframe: !!wireframe,
+      transparent: op < 1.0,
+      opacity: op,
+      depthWrite: op >= 1.0,
+      side: op < 1.0 ? THREE.DoubleSide : THREE.FrontSide,
+    });
     const mesh = new THREE.Mesh(geom, mat);
     return { mesh, triangles: positions.length / 9, voxelCount: voxels.length / 4 };
   }
@@ -633,9 +642,10 @@
       const fname = isProcSlot ? "LIVE 0.2.5" : ((species.parts && species.parts[slot]) || "procedural");
       const meshes = [], basePositions = [];
       let slotVoxels = 0;
+      const partOpacity = pose.spiritForm ? 0.5 : 1.0;
 
       for (const pl of placements) {
-        const built = buildCulledMesh(pData, pl.mirror, wireframeMode, pl.pivot);
+        const built = buildCulledMesh(pData, pl.mirror, wireframeMode, pl.pivot, partOpacity);
         built.mesh.position.set(pl.pos[0], pl.pos[1], pl.pos[2]);
         built.mesh.scale.setScalar(pl.scale);
         if (pl.quat) built.mesh.quaternion.copy(pl.quat);
