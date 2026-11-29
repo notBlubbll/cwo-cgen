@@ -146,6 +146,8 @@ class Painter025 {
     }
     U8* writeAt(U64 addr, unsigned size) {
         if (size <= SCRATCH_SZ && addr <= SCRATCH_SZ - size) return g_scratch + addr;
+        if (addr >= 0x59b000 && size <= CONST_SZ && (addr - CONST_BASE) <= CONST_SZ - size)
+            return g_constants + (addr - CONST_BASE);
         if (addr >= BSS_BASE && size <= BSS_SZ && (addr - BSS_BASE) <= BSS_SZ - size)
             return g_bss + (addr - BSS_BASE);
         fault = 11;
@@ -521,7 +523,7 @@ class Painter025 {
             return;
         }
         case Op::initFooter:
-            store_val(writeAt(reg[1], 4), 1u);
+            store_val(writeAt(reg[1], 4), 0x80000000u);
             return;
         case Op::finishMeshReturn:
             pc = (unsigned)pop();
@@ -558,6 +560,10 @@ public:
             g_const_init = true;
         }
         memset(g_scratch, 0, SCRATCH_SZ);
+        // Minimal Win64 TLS stub: gs:[0x58] -> 0x80 -> TLS[0] = 0x90 -> _Init_thread_epoch at +0x3c = INT_MIN
+        store_val(g_scratch + 0x58, U64(0x80));
+        store_val(g_scratch + 0x80, U64(0x90));
+        store_val(g_scratch + 0xcc, U32(0x80000000u));
         memset(reg, 0, sizeof(reg));
         memset(vectorReg, 0, sizeof(vectorReg));
         flags = Arithmetic{};
@@ -567,7 +573,7 @@ public:
         reg[1] = 0x100;       // rcx = closure*
         reg[2] = SPRITE_OFF;  // rdx = sprite*
         reg[4] = 0x7e010;     // rsp = stack top
-        memcpy(g_scratch + 0x108, entry->tmpl, 32);
+        memcpy(g_scratch + 0x108, entry->tmpl, 36);
         if (entry->bOff >= 0) store_val(g_scratch + 0x108 + entry->bOff, body);
         if (entry->dOff >= 0) store_val(g_scratch + 0x108 + entry->dOff, detail);
         if (entry->vOff >= 0) g_scratch[0x108 + entry->vOff] = variant;
@@ -583,7 +589,7 @@ public:
             float tr = (float)(130u + (h(body) % 40u))     * (dark ? 0.36000001430511475f : 1.0f);
             float tg = (float)(100u + (h(body + 1u) % 40u)) * (dark ? 0.41999998688697815f : 1.0f);
             float tb = (float)(h(body + 2u) % 50u)          * (dark ? 0.5400000214576721f  : 1.0f);
-            unsigned off = (part == 0 || part == 6) ? 0x1c : 0x08;
+            unsigned off = (part == 0 || part == 6 || part == 8 || part == 9) ? 0x1c : 0x08;
             store_val(g_scratch + 0x100 + off + 0, tr);
             store_val(g_scratch + 0x100 + off + 4, tg);
             store_val(g_scratch + 0x100 + off + 8, tb);

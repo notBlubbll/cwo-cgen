@@ -82,7 +82,7 @@ def main():
                 continue
             vt = ct.c_void_p.from_address(ptr).value
             inv = ct.c_void_p.from_address(vt + 16).value - base
-            tmpl = ct.string_at(ptr + 8, 32)
+            tmpl = ct.string_at(ptr + 8, 36)
             b_off = tmpl.find(MAGIC_B)
             d_off = tmpl.find(MAGIC_D)
             # Check variant byte offset by re-running with variant=0x55
@@ -90,8 +90,8 @@ def main():
             cl2 = ct.create_string_buffer(64)
             make_closure(cl2, params2)
             ptr2 = ct.c_void_p.from_buffer(cl2, 56).value
-            tmpl2 = ct.string_at(ptr2 + 8, 32)
-            v_off = next((idx for idx in range(32) if tmpl[idx] != tmpl2[idx]), -1)
+            tmpl2 = ct.string_at(ptr2 + 8, 36)
+            v_off = next((idx for idx in range(36) if tmpl[idx] != tmpl2[idx]), -1)
             dispatch_map.append((race, part, inv, tmpl, b_off, d_off, v_off))
             roots.add(inv)
 
@@ -227,6 +227,10 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "Omega025Program.inc"
 
+    # Capture .rdata Simplex noise tables copied via memcpy (0x52e6c8..0x52ec00)
+    for addr in range(0x52e6c8, 0x52ec00):
+        constants[addr] = pe.get_data(addr, 1)[0]
+
     # Compress constants into contiguous ranges or raw pairs
     const_items = sorted(constants.items())
     parts = [
@@ -241,7 +245,7 @@ def main():
         "static constexpr uint16_t program[] = {",
         lines(list(map(str, program)), 24),
         "};",
-        "struct DispatchEntry { uint16_t race; uint8_t part; int8_t bOff, dOff, vOff; uint32_t pc; uint8_t tmpl[32]; };",
+        "struct DispatchEntry { uint16_t race; uint8_t part; int8_t bOff, dOff, vOff; uint32_t pc; uint8_t tmpl[36]; };",
         "static constexpr DispatchEntry dispatchTable[] = {",
         "\n".join(
             f"    {{{r},{p},{bo},{do},{vo},{pc[rva]},{{{','.join(str(b) for b in tmpl)}}}}},"
