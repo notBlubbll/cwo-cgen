@@ -643,6 +643,8 @@
     if (explodeAmount > 0) applyExplode();
 
     if (!keepCamera) {
+      orbit.theta = orbit.targetTheta = 0.6;
+      orbit.phi = orbit.targetPhi = 1.18;
       frameModel(modelRoot);
     } else {
       const box = new THREE.Box3().setFromObject(modelRoot);
@@ -792,8 +794,30 @@
     document.getElementById("btn-prev").addEventListener("click", () => loadCreature((currentId + 202) % 203, false));
     document.getElementById("btn-next").addEventListener("click", () => loadCreature((currentId + 1) % 203, false));
     document.getElementById("btn-reset").addEventListener("click", () => {
-      orbit.targetTheta = 0.6; orbit.targetPhi = 1.18;
-      if (modelRoot) frameModel(modelRoot);
+      // Full reset to viewer defaults
+      orbit.theta = orbit.targetTheta = 0.6;
+      orbit.phi = orbit.targetPhi = 1.18;
+      explodeAmount = 0;
+      document.getElementById("explode-range").value = "0";
+      wireframeMode = false;
+      document.getElementById("btn-wireframe").classList.remove("active");
+      showGrid = true;
+      gridHelper.visible = true;
+      document.getElementById("btn-grid").classList.add("active");
+      autoRotate = true;
+      document.getElementById("btn-rotate").classList.add("active");
+      setLighting("studio");
+      document.getElementById("btn-light").textContent = "LIGHT: STUDIO";
+      headVariant = 0;
+      document.getElementById("expr-val").value = EXPR_NAMES[0];
+      presetIdx = 0;
+      if (OMEGA_PROC && OMEGA_PROC.seeds && OMEGA_PROC.seeds.length) {
+        setSeeds(OMEGA_PROC.seeds[0][0], OMEGA_PROC.seeds[0][1]);
+        document.getElementById("preset-label").textContent = `PRESET 1 / ${OMEGA_PROC.seeds.length}`;
+      } else {
+        setSeeds(0x62B3F1E4, 0x111C2121);
+      }
+      if (currentId !== null) loadCreature(currentId, false, false);
     });
 
     const rotBtn = document.getElementById("btn-rotate");
