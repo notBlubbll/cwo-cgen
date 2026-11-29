@@ -156,9 +156,10 @@ function loadCreature(id) {
     if (!mesh) continue;
     totalVoxels += partData.voxels.length;
     
-    // Get position from creature-specific or default offsets
+    // Get position from creature-specific or default offsets (scaled to match voxel size)
     const offset = getOffset(name, partKey, type);
-    const pos = { x: offset[0], y: offset[1], z: offset[2] };
+    const scale = 0.5;
+    const pos = { x: offset[0] * scale, y: offset[1] * scale, z: offset[2] * scale };
     
     // Track active parts
     if (partKey === 'head') activeParts.head = true;
