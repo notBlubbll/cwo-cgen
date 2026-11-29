@@ -130,6 +130,20 @@ function randomSeed(type) {
   document.getElementById('seed-' + type).value = '0x' + Math.floor(Math.random() * 0xFFFFFFFF).toString(16).toUpperCase().padStart(8, '0');
 }
 
+// Get the actual part type from the sprite filename
+function getPartType(id, partKey) {
+  const mapping = MAP[id];
+  if (!mapping || !mapping[partKey]) return partKey;
+  const filename = mapping[partKey];
+  if (filename.includes('-head')) return 'head';
+  if (filename.includes('-body')) return 'body';
+  if (filename.includes('-hand')) return 'hand';
+  if (filename.includes('-foot')) return 'foot';
+  if (filename.includes('-wing')) return 'wing';
+  if (filename.includes('-tail')) return 'tail';
+  return partKey;
+}
+
 function loadCreature(id) {
   currentSpecies = id;
   const bundle = BUNDLES[id];
@@ -142,34 +156,31 @@ function loadCreature(id) {
   let totalVoxels = 0;
   const activeParts = { head: false, body: false, lhand: false, rhand: false, lfoot: false, rfoot: false, wings: false, tail: false };
   
-  // Position presets by creature type
-  const isQuad = type === 'Quadruped';
-  const isFlying = type === 'Flying';
-  
-  // Only use standard parts, ignore variant parts (partXX)
-  const validParts = ['head', 'body', 'hand', 'foot', 'wing', 'tail'];
+  const validTypes = ['head', 'body', 'hand', 'foot', 'wing', 'tail'];
   
   for (const [partKey, partData] of Object.entries(bundle)) {
-    if (!validParts.includes(partKey)) continue;
+    // Map partXX keys to actual part types using filename
+    const partType = getPartType(id, partKey);
+    if (!validTypes.includes(partType)) continue;
     if (!partData.voxels || !partData.dims) continue;
     const mesh = createVoxelMesh(partData.voxels, partData.dims);
     if (!mesh) continue;
     totalVoxels += partData.voxels.length;
     
     // Get position from creature-specific or default offsets (scaled to match voxel size)
-    const offset = getOffset(name, partKey, type);
+    const offset = getOffset(name, partType, type);
     const scale = 0.5;
     const pos = { x: offset[0] * scale, y: offset[1] * scale, z: offset[2] * scale };
     
     // Track active parts
-    if (partKey === 'head') activeParts.head = true;
-    else if (partKey === 'body') activeParts.body = true;
-    else if (partKey === 'hand') { activeParts.lhand = true; activeParts.rhand = true; }
-    else if (partKey === 'foot') { activeParts.lfoot = true; activeParts.rfoot = true; }
-    else if (partKey === 'wing') activeParts.wings = true;
-    else if (partKey === 'tail') activeParts.tail = true;
+    if (partType === 'head') activeParts.head = true;
+    else if (partType === 'body') activeParts.body = true;
+    else if (partType === 'hand') { activeParts.lhand = true; activeParts.rhand = true; }
+    else if (partType === 'foot') { activeParts.lfoot = true; activeParts.rfoot = true; }
+    else if (partType === 'wing') activeParts.wings = true;
+    else if (partType === 'tail') activeParts.tail = true;
     
-    if (['hand', 'foot', 'wing'].includes(partKey)) {
+    if (['hand', 'foot', 'wing'].includes(partType)) {
       // Left side
       const left = mesh.clone();
       left.position.set(-pos.x, pos.y, pos.z);
