@@ -25,6 +25,50 @@ function getType(name) {
   return 'Quadruped';
 }
 
+// Creature-specific position adjustments (from game data)
+const CREATURE_OFFSETS = {
+  // Quadrupeds
+  'wolf': { head: [0, 2, 8], foot: [4, -4, 0], tail: [0, 2, -10] },
+  'cat': { head: [0, 2, 7], foot: [3, -3, 0], tail: [0, 2, -8] },
+  'dog': { head: [0, 2, 6], foot: [3, -4, 0], tail: [0, 2, -8] },
+  'collie': { head: [0, 2, 6], foot: [3, -4, 0], tail: [0, 2, -8] },
+  'alpaca': { head: [0, 8, 4], foot: [3, -6, 0] },
+  'sheep': { head: [0, 1, 5], foot: [2, -4, 0] },
+  'cow': { head: [0, 2, 7], foot: [3, -5, 0] },
+  'pig': { head: [0, 1, 5], foot: [2, -4, 0] },
+  'lion': { head: [0, 2, 8], foot: [4, -4, 0], tail: [0, 2, -10] },
+  'mammoth': { head: [0, 6, 14], foot: [6, -8, 0] },
+  'elephant': { head: [0, 4, 12], foot: [5, -7, 0] },
+  'turtle': { head: [0, 0, 6], foot: [3, -3, 0] },
+  'squirrel': { head: [0, 2, 5], foot: [2, -3, 0], tail: [0, 3, -6] },
+  // Humanoids
+  'skeleton': { head: [0, 8, 0], hand: [5, 0, 0], foot: [2, -8, 0] },
+  'gnoll': { head: [0, 8, 0], hand: [6, 0, 0], foot: [3, -8, 0] },
+  'werewolf': { head: [0, 10, 0], hand: [8, 0, 0], foot: [4, -8, 0] },
+  'cyclops': { head: [0, 12, 0], hand: [10, 2, 0], foot: [5, -10, 0] },
+  'golem': { head: [0, 12, 0], hand: [10, 2, 0], foot: [4, -10, 0] },
+  // Flying
+  'bat': { head: [0, 0, 4], wing: [10, 2, 0], foot: [2, -4, 0] },
+  'crow': { head: [0, 2, 5], wing: [6, 1, 0], foot: [1, -4, 0] },
+  'chicken': { head: [0, 3, 4], wing: [4, 0, 0], foot: [1, -5, 0] },
+  'seagull': { head: [0, 2, 5], wing: [6, 1, 0], foot: [1, -4, 0] },
+  'parrot': { head: [0, 2, 4], wing: [5, 0, 0], foot: [1, -4, 0] },
+};
+
+// Default offsets by type
+const DEFAULT_OFFSETS = {
+  Humanoid: { head: [0, 8, 0], body: [0, 0, 0], hand: [6, 0, 0], foot: [3, -10, 0], wing: [5, 3, -2], tail: [0, -4, -4] },
+  Quadruped: { head: [0, 2, 8], body: [0, 0, 0], hand: [3, -5, 4], foot: [3, -5, -4], wing: [0, 0, 0], tail: [0, 2, -8] },
+  Flying: { head: [0, 2, 5], body: [0, 0, 0], hand: [0, 0, 0], foot: [1, -4, 0], wing: [6, 1, 0], tail: [0, 0, -6] },
+};
+
+function getOffset(creatureName, partName, type) {
+  const name = (creatureName || '').toLowerCase().replace(/\s+/g, '-');
+  const specific = CREATURE_OFFSETS[name];
+  if (specific && specific[partName]) return specific[partName];
+  return DEFAULT_OFFSETS[type]?.[partName] || [0, 0, 0];
+}
+
 function initViewer() {
   const canvas = document.getElementById('viewer-canvas');
   scene = new THREE.Scene();
@@ -112,31 +156,17 @@ function loadCreature(id) {
     if (!mesh) continue;
     totalVoxels += partData.voxels.length;
     
-    let pos = { x: 0, y: 0, z: 0 };
+    // Get position from creature-specific or default offsets
+    const offset = getOffset(name, partKey, type);
+    const pos = { x: offset[0], y: offset[1], z: offset[2] };
     
-    if (isQuad) {
-      // Quadruped: head front, body center, legs at corners
-      if (partKey === 'head') { pos = { x: 0, y: 5, z: 15 }; activeParts.head = true; }
-      else if (partKey === 'body') { pos = { x: 0, y: 0, z: 0 }; activeParts.body = true; }
-      else if (partKey === 'hand') { pos = { x: 4, y: -8, z: 8 }; activeParts.lhand = activeParts.rhand = true; }
-      else if (partKey === 'foot') { pos = { x: 4, y: -8, z: -8 }; activeParts.lfoot = activeParts.rfoot = true; }
-      else if (partKey === 'tail') { pos = { x: 0, y: 2, z: -12 }; activeParts.tail = true; }
-    } else if (isFlying) {
-      // Flying: compact body, wings spread
-      if (partKey === 'head') { pos = { x: 0, y: 2, z: 6 }; activeParts.head = true; }
-      else if (partKey === 'body') { pos = { x: 0, y: 0, z: 0 }; activeParts.body = true; }
-      else if (partKey === 'wing') { pos = { x: 8, y: 2, z: -3 }; activeParts.wings = true; }
-      else if (partKey === 'foot') { pos = { x: 3, y: -6, z: -3 }; activeParts.lfoot = activeParts.rfoot = true; }
-      else if (partKey === 'tail') { pos = { x: 0, y: 0, z: -8 }; activeParts.tail = true; }
-    } else {
-      // Humanoid: head on top, arms to sides, legs below
-      if (partKey === 'head') { pos = { x: 0, y: 12, z: 0 }; activeParts.head = true; }
-      else if (partKey === 'body') { pos = { x: 0, y: 0, z: 0 }; activeParts.body = true; }
-      else if (partKey === 'hand') { pos = { x: 8, y: 4, z: 0 }; activeParts.lhand = activeParts.rhand = true; }
-      else if (partKey === 'foot') { pos = { x: 3, y: -14, z: 0 }; activeParts.lfoot = activeParts.rfoot = true; }
-      else if (partKey === 'wing') { pos = { x: 6, y: 6, z: -3 }; activeParts.wings = true; }
-      else if (partKey === 'tail') { pos = { x: 0, y: -6, z: -5 }; activeParts.tail = true; }
-    }
+    // Track active parts
+    if (partKey === 'head') activeParts.head = true;
+    else if (partKey === 'body') activeParts.body = true;
+    else if (partKey === 'hand') { activeParts.lhand = true; activeParts.rhand = true; }
+    else if (partKey === 'foot') { activeParts.lfoot = true; activeParts.rfoot = true; }
+    else if (partKey === 'wing') activeParts.wings = true;
+    else if (partKey === 'tail') activeParts.tail = true;
     
     if (['hand', 'foot', 'wing'].includes(partKey)) {
       // Left side
