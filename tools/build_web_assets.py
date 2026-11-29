@@ -22,11 +22,29 @@ SPRITES_DIR = Path(
 
 # Explicit verified .cub overrides (replaces any broken/bleed-through entries)
 OVERRIDE_CUB_MAP = {
+    38:  {"head": "skeleton-head.cub", "eyes": "skeleton-eyes.cub", "body": "skeleton-body.cub", "hand": "skeleton-hand.cub", "foot": "skeleton-foot.cub"},
     60:  {"head": "wizard-head.cub", "body": "wizard-body.cub", "hand": "hand2.cub", "foot": "foot.cub"},
-    98:  {"head": "vampire-head.cub", "eyes": "vampire-eyes.cub", "body": "body2.cub", "hand": "vampire-hand.cub", "foot": "foot.cub"},
+    89:  {"head": "imp-head.cub", "eyes": "imp-eyes.cub", "body": "imp-body.cub", "hand": "imp-hand.cub", "foot": "imp-foot.cub"},
+    95:  {"head": "owl-head.cub", "wing": "owl-hand.cub", "foot": "owl-foot.cub"},
+    98:  {"head": "vampire-head.cub", "eyes": "vampire-eyes.cub", "body": "body2.cub", "hand": "vampire-hand.cub", "foot": "foot.cub", "wing": "bat-hand.cub"},
+    133: {"head": "lantern-fish.cub", "eyes": "lantern-fish-eyes.cub"},
+    145: {"head": "lion-head-female.cub", "body": "lion-body.cub", "foot": "lion-foot.cub", "tail": "lion-tail.cub"},
+    146: {"head": "skeleton-knight-head1.cub", "eyes": "skeleton-eyes.cub", "body": "skeleton-knight-body.cub", "hand": "skeleton-hand.cub", "foot": "skeleton-foot.cub"},
+    147: {"head": "skull-horse-head.cub", "eyes": "skull-horse-eyes.cub", "body": "skull-horse-body.cub", "foot": "skull-horse-foot.cub", "tail": "skull-horse-tail.cub"},
+    158: {"body": "radish-creature-head.cub", "hand": "radish-creature-hand.cub", "foot": "radish-creature-foot.cub"},
+    159: {"body": "radish-creature-sprout-head.cub", "hand": "radish-creature-sprout-hand.cub", "foot": "radish-creature-sprout-foot.cub"},
+    160: {"body": "plant-creature-sprout-head.cub", "hand": "plant-creature-sprout-hand.cub", "foot": "plant-creature-sprout-foot.cub"},
+    161: {"body": "onionling-head.cub", "foot": "onionling-foot.cub"},
+    163: {"head": "seeker-head.cub", "eyes": "seeker-eyes.cub", "body": "seeker-body.cub", "hand": "seeker-hand.cub", "foot": "seeker-foot.cub"},
     168: {"head": "pirate-boss-head.cub", "body": "pirate-boss-body.cub", "hand": "pirate-boss-hand.cub", "foot": "pirate-boss-foot.cub"},
+    176: {"head": "snow-lion-head-female.cub", "body": "snow-lion-body.cub", "foot": "snow-lion-foot.cub", "tail": "snow-lion-tail.cub"},
+    179: {"body": "flying-eye-head.cub", "wing": "flying-eye-hand.cub"},
     182: {"head": "dark-cultist-female-head1.cub", "body": "dark-cultist-body.cub", "hand": "dark-cultist-hand.cub", "foot": "dark-cultist-foot.cub"},
-    197: {"head": "monstrosity-head.cub", "body": "monstrosity-body.cub", "hand": "monstrosity-hand.cub", "foot": "monstrosity-foot.cub"},
+    188: {"body": "chiling-head.cub", "hand": "chiling-hand.cub"},
+    190: {"body": "habanero-head.cub", "hand": "habanero-hand.cub"},
+    191: {"body": "bloomling-head.cub"},
+    194: {"body": "snail-head.cub", "eyes": "snail-house.cub"},
+    197: {"head": "monstrosity-head.cub", "eyes": "monstrosity-head-feature.cub", "body": "monstrosity-body.cub", "hand": "monstrosity-hand.cub", "foot": "monstrosity-foot.cub"},
 }
 
 # Explicit verified .cub mappings for models missing from the original 97-entry dump

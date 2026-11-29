@@ -7127,8 +7127,9 @@
     "mode": "cub",
     "parts": {
       "head": "skeleton-head.cub",
-      "hand": "skeleton-hand.cub",
+      "eyes": "skeleton-eyes.cub",
       "body": "skeleton-body.cub",
+      "hand": "skeleton-hand.cub",
       "foot": "skeleton-foot.cub"
     },
     "pose": {
@@ -16598,8 +16599,9 @@
     "mode": "cub",
     "parts": {
       "head": "imp-head.cub",
-      "hand": "imp-hand.cub",
+      "eyes": "imp-eyes.cub",
       "body": "imp-body.cub",
+      "hand": "imp-hand.cub",
       "foot": "imp-foot.cub"
     },
     "pose": {
@@ -17712,7 +17714,7 @@
     "mode": "cub",
     "parts": {
       "head": "owl-head.cub",
-      "hand": "owl-hand.cub",
+      "wing": "owl-hand.cub",
       "foot": "owl-foot.cub"
     },
     "pose": {
@@ -18272,7 +18274,8 @@
       "eyes": "vampire-eyes.cub",
       "body": "body2.cub",
       "hand": "vampire-hand.cub",
-      "foot": "foot.cub"
+      "foot": "foot.cub",
+      "wing": "bat-hand.cub"
     },
     "pose": {
       "chestPos": [
@@ -24720,7 +24723,7 @@
     "archetype": "aquatic",
     "mode": "cub",
     "parts": {
-      "body": "lantern-fish.cub",
+      "head": "lantern-fish.cub",
       "eyes": "lantern-fish-eyes.cub"
     },
     "pose": {
@@ -26937,7 +26940,10 @@
     "archetype": "quadruped",
     "mode": "cub",
     "parts": {
-      "head": "lion-head-female.cub"
+      "head": "lion-head-female.cub",
+      "body": "lion-body.cub",
+      "foot": "lion-foot.cub",
+      "tail": "lion-tail.cub"
     },
     "pose": {
       "chestPos": [
@@ -27120,8 +27126,10 @@
     "archetype": "humanoid",
     "mode": "cub",
     "parts": {
-      "hand": "skeleton-knight-hand.cub",
+      "head": "skeleton-knight-head1.cub",
+      "eyes": "skeleton-eyes.cub",
       "body": "skeleton-knight-body.cub",
+      "hand": "skeleton-hand.cub",
       "foot": "skeleton-foot.cub"
     },
     "pose": {
@@ -27306,8 +27314,9 @@
     "mode": "cub",
     "parts": {
       "head": "skull-horse-head.cub",
-      "foot": "skull-horse-foot.cub",
+      "eyes": "skull-horse-eyes.cub",
       "body": "skull-horse-body.cub",
+      "foot": "skull-horse-foot.cub",
       "tail": "skull-horse-tail.cub"
     },
     "pose": {
@@ -29348,7 +29357,7 @@
     "archetype": "humanoid",
     "mode": "cub",
     "parts": {
-      "head": "radish-creature-head.cub",
+      "body": "radish-creature-head.cub",
       "hand": "radish-creature-hand.cub",
       "foot": "radish-creature-foot.cub"
     },
@@ -29533,7 +29542,7 @@
     "archetype": "humanoid",
     "mode": "cub",
     "parts": {
-      "head": "radish-creature-sprout-head.cub",
+      "body": "radish-creature-sprout-head.cub",
       "hand": "radish-creature-sprout-hand.cub",
       "foot": "radish-creature-sprout-foot.cub"
     },
@@ -29718,7 +29727,7 @@
     "archetype": "humanoid",
     "mode": "cub",
     "parts": {
-      "head": "plant-creature-sprout-head.cub",
+      "body": "plant-creature-sprout-head.cub",
       "hand": "plant-creature-sprout-hand.cub",
       "foot": "plant-creature-sprout-foot.cub"
     },
@@ -29903,7 +29912,7 @@
     "archetype": "humanoid",
     "mode": "cub",
     "parts": {
-      "head": "onionling-head.cub",
+      "body": "onionling-head.cub",
       "foot": "onionling-foot.cub"
     },
     "pose": {
@@ -30272,8 +30281,9 @@
     "mode": "cub",
     "parts": {
       "head": "seeker-head.cub",
-      "hand": "seeker-hand.cub",
+      "eyes": "seeker-eyes.cub",
       "body": "seeker-body.cub",
+      "hand": "seeker-hand.cub",
       "foot": "seeker-foot.cub"
     },
     "pose": {
@@ -32683,7 +32693,10 @@
     "archetype": "quadruped",
     "mode": "cub",
     "parts": {
-      "head": "snow-lion-head-female.cub"
+      "head": "snow-lion-head-female.cub",
+      "body": "snow-lion-body.cub",
+      "foot": "snow-lion-foot.cub",
+      "tail": "snow-lion-tail.cub"
     },
     "pose": {
       "chestPos": [
@@ -33240,8 +33253,8 @@
     "archetype": "flying",
     "mode": "cub",
     "parts": {
-      "head": "flying-eye-head.cub",
-      "hand": "flying-eye-hand.cub"
+      "body": "flying-eye-head.cub",
+      "wing": "flying-eye-hand.cub"
     },
     "pose": {
       "chestPos": [
@@ -34907,7 +34920,7 @@
     "archetype": "humanoid",
     "mode": "cub",
     "parts": {
-      "head": "chiling-head.cub",
+      "body": "chiling-head.cub",
       "hand": "chiling-hand.cub"
     },
     "pose": {
@@ -35275,7 +35288,7 @@
     "archetype": "humanoid",
     "mode": "cub",
     "parts": {
-      "head": "habanero-head.cub",
+      "body": "habanero-head.cub",
       "hand": "habanero-hand.cub"
     },
     "pose": {
@@ -35459,7 +35472,7 @@
     "archetype": "humanoid",
     "mode": "cub",
     "parts": {
-      "head": "bloomling-head.cub"
+      "body": "bloomling-head.cub"
     },
     "pose": {
       "chestPos": [
@@ -36008,8 +36021,8 @@
     "archetype": "insect",
     "mode": "cub",
     "parts": {
-      "head": "snail-head.cub",
-      "body": "snail-house.cub"
+      "body": "snail-head.cub",
+      "eyes": "snail-house.cub"
     },
     "pose": {
       "chestPos": [
@@ -36563,6 +36576,7 @@
     "mode": "cub",
     "parts": {
       "head": "monstrosity-head.cub",
+      "eyes": "monstrosity-head-feature.cub",
       "body": "monstrosity-body.cub",
       "hand": "monstrosity-hand.cub",
       "foot": "monstrosity-foot.cub"
