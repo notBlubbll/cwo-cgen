@@ -144,7 +144,8 @@ def parse_cub_compact(filepath: Path):
                 g = data[off + 1]
                 b = data[off + 2]
                 off += 3
-                if r or g or b:
+                # Sprite.cpp:95-97: with showMarkers=false, pure R/G/B (255,0,0), (0,255,0), (0,0,255) are invisible markers
+                if (r or g or b) and (r, g, b) not in ((255, 0, 0), (0, 255, 0), (0, 0, 255)):
                     rgb = (r << 16) | (g << 8) | b
                     idx = pal_map.get(rgb)
                     if idx is None:

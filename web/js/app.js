@@ -131,7 +131,7 @@
   let currentId = null;
   let currentCategory = "ALL";
   let wireframeMode = false;
-  let autoRotate = true;
+  let autoRotate = false;
   let showGrid = true;
   let explodeAmount = 0;
   let lightingMode = "studio";
@@ -850,8 +850,8 @@
       showGrid = true;
       gridHelper.visible = true;
       document.getElementById("btn-grid").classList.add("active");
-      autoRotate = true;
-      document.getElementById("btn-rotate").classList.add("active");
+      autoRotate = false;
+      document.getElementById("btn-rotate").classList.remove("active");
       setLighting("studio");
       document.getElementById("btn-light").textContent = "LIGHT: STUDIO";
       headVariant = 0;
