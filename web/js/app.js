@@ -98,19 +98,45 @@ function loadCreature(id) {
   let totalVoxels = 0;
   const activeParts = { head: false, body: false, lhand: false, rhand: false, lfoot: false, rfoot: false, wings: false, tail: false };
   
+  // Position presets by creature type
+  const isQuad = type === 'Quadruped';
+  const isFlying = type === 'Flying';
+  
+  // Only use standard parts, ignore variant parts (partXX)
+  const validParts = ['head', 'body', 'hand', 'foot', 'wing', 'tail'];
+  
   for (const [partKey, partData] of Object.entries(bundle)) {
+    if (!validParts.includes(partKey)) continue;
     if (!partData.voxels || !partData.dims) continue;
     const mesh = createVoxelMesh(partData.voxels, partData.dims);
     if (!mesh) continue;
     totalVoxels += partData.voxels.length;
     
     let pos = { x: 0, y: 0, z: 0 };
-    if (partKey === 'head') { pos = { x: 0, y: 5, z: 0.5 }; activeParts.head = true; }
-    else if (partKey === 'body') { pos = { x: 0, y: -2, z: 0 }; activeParts.body = true; }
-    else if (partKey === 'hand') { pos = { x: 5, y: 0, z: 0 }; activeParts.lhand = activeParts.rhand = true; }
-    else if (partKey === 'foot') { pos = { x: 2.5, y: -8, z: 0 }; activeParts.lfoot = activeParts.rfoot = true; }
-    else if (partKey === 'wing') { pos = { x: 4, y: 0, z: -2 }; activeParts.wings = true; }
-    else if (partKey === 'tail') { pos = { x: 0, y: -4, z: -5 }; activeParts.tail = true; }
+    
+    if (isQuad) {
+      // Quadruped: head front, body center, legs at corners
+      if (partKey === 'head') { pos = { x: 0, y: 2, z: 12 }; activeParts.head = true; }
+      else if (partKey === 'body') { pos = { x: 0, y: 0, z: 0 }; activeParts.body = true; }
+      else if (partKey === 'hand') { pos = { x: 3, y: -6, z: 6 }; activeParts.lhand = activeParts.rhand = true; }
+      else if (partKey === 'foot') { pos = { x: 3, y: -6, z: -6 }; activeParts.lfoot = activeParts.rfoot = true; }
+      else if (partKey === 'tail') { pos = { x: 0, y: 0, z: -10 }; activeParts.tail = true; }
+    } else if (isFlying) {
+      // Flying: compact body, wings spread
+      if (partKey === 'head') { pos = { x: 0, y: 1, z: 4 }; activeParts.head = true; }
+      else if (partKey === 'body') { pos = { x: 0, y: 0, z: 0 }; activeParts.body = true; }
+      else if (partKey === 'wing') { pos = { x: 6, y: 1, z: -2 }; activeParts.wings = true; }
+      else if (partKey === 'foot') { pos = { x: 2, y: -4, z: -2 }; activeParts.lfoot = activeParts.rfoot = true; }
+      else if (partKey === 'tail') { pos = { x: 0, y: -1, z: -6 }; activeParts.tail = true; }
+    } else {
+      // Humanoid: head on top, arms to sides, legs below
+      if (partKey === 'head') { pos = { x: 0, y: 8, z: 0 }; activeParts.head = true; }
+      else if (partKey === 'body') { pos = { x: 0, y: 0, z: 0 }; activeParts.body = true; }
+      else if (partKey === 'hand') { pos = { x: 6, y: 2, z: 0 }; activeParts.lhand = activeParts.rhand = true; }
+      else if (partKey === 'foot') { pos = { x: 2, y: -10, z: 0 }; activeParts.lfoot = activeParts.rfoot = true; }
+      else if (partKey === 'wing') { pos = { x: 5, y: 3, z: -2 }; activeParts.wings = true; }
+      else if (partKey === 'tail') { pos = { x: 0, y: -4, z: -4 }; activeParts.tail = true; }
+    }
     
     if (['hand', 'foot', 'wing'].includes(partKey)) {
       const left = mesh.clone(); left.position.set(-pos.x, pos.y, pos.z); model.add(left);
@@ -119,6 +145,10 @@ function loadCreature(id) {
       mesh.position.set(pos.x, pos.y, pos.z); model.add(mesh);
     }
   }
+  
+  // Place model on grid (feet touching Y=0)
+  const box = new THREE.Box3().setFromObject(model);
+  model.position.y = -box.min.y;
   
   updateInfo(name, type, totalVoxels, activeParts);
 }
