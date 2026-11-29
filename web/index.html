@@ -1,89 +1,467 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Omega Creature Viewer</title>
-  <style>
-    :root { --bg: #0a0a0f; --bg-panel: #12121a; --bg-input: #1a1a24; --border: #2a2a3a; --text: #e0e0e0; --text-muted: #888; --accent: #4a9eff; --gold: #ffd700; --green: #4ade80; --purple: #a78bfa; }
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; height: 100dvh; overflow: hidden; }
-    .app { display: flex; flex-direction: column; height: 100%; }
-    .nav { display: flex; align-items: center; background: var(--bg-panel); border-bottom: 1px solid var(--border); padding: 0 12px; height: 44px; flex-shrink: 0; }
-    .nav-brand { font-weight: 700; font-size: 16px; color: var(--gold); margin-right: 20px; }
-    .nav-tabs { display: flex; gap: 4px; }
-    .nav-tab { padding: 10px 16px; color: var(--text-muted); text-decoration: none; border-bottom: 2px solid transparent; font-size: 14px; }
-    .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
-    .page { display: none; flex: 1; flex-direction: column; overflow: hidden; }
-    .page.active { display: flex; }
-    .viewer { flex: 1; min-height: 200px; position: relative; background: radial-gradient(ellipse at center, #1a1a2e 0%, #0a0a0f 100%); }
-    #viewer-canvas { width: 100%; height: 100%; display: block; touch-action: none; }
-    .viewer-controls { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
-    .viewer-btn { padding: 8px 14px; background: rgba(0,0,0,0.7); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 13px; cursor: pointer; }
-    .viewer-btn.active { border-color: var(--accent); color: var(--accent); }
-    .controls-panel { background: var(--bg-panel); border-top: 1px solid var(--border); flex-shrink: 0; max-height: 50vh; overflow: hidden; display: flex; flex-direction: column; }
-    .controls-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; }
-    .controls-header h3 { font-size: 14px; font-weight: 600; color: var(--gold); }
-    .controls-toggle { background: none; border: none; color: var(--text-muted); font-size: 16px; cursor: pointer; }
-    .controls-body { padding: 16px; overflow-y: auto; }
-    .controls-body.collapsed { display: none; }
-    .field { margin-bottom: 14px; }
-    .field-label { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; }
-    .field-select, .field-input { width: 100%; padding: 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 15px; outline: none; }
-    .seed-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .seed-row { display: flex; gap: 8px; }
-    .seed-row .field-input { flex: 1; font-family: monospace; font-size: 13px; }
-    .seed-btn { width: 44px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 18px; cursor: pointer; }
-    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
-    .info-value { font-size: 14px; font-weight: 600; }
-    .info-value.green { color: var(--green); }
-    .info-value.purple { color: var(--purple); }
-    .stats-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: var(--bg); border-top: 1px solid var(--border); font-size: 12px; }
-    .stat-label { color: var(--text-muted); }
-    .stat-value { font-weight: 600; color: var(--gold); }
-    .part-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
-    .part-badge { padding: 3px 8px; background: var(--bg-input); border-radius: 4px; font-size: 11px; color: var(--text-muted); }
-    .part-badge.active { background: var(--accent); color: white; }
-    .docs-content { flex: 1; padding: 20px; overflow-y: auto; }
-    .docs-content h1 { color: var(--gold); font-size: 22px; margin-bottom: 12px; }
-    .docs-content h2 { color: var(--accent); margin: 20px 0 10px; font-size: 16px; }
-    .docs-content p { color: var(--text-muted); line-height: 1.5; font-size: 14px; }
-    .docs-content pre { background: var(--bg-input); padding: 12px; border-radius: 8px; font-size: 12px; margin: 10px 0; }
-    .loading { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1000; }
-    .loading.hidden { display: none; }
-    .spinner { width: 36px; height: 36px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .loading-text { margin-top: 12px; color: var(--text-muted); }
-    @media (min-width: 700px) {
-      .page#page-viewer { flex-direction: row; }
-      .controls-panel { width: 320px; max-height: none; border-top: none; border-right: 1px solid var(--border); order: -1; }
-      .controls-toggle { display: none; }
-      .controls-body.collapsed { display: block; }
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cube World Omega — Creature Viewer</title>
+<style>
+/* CWO GUI Style */
+@font-face {
+  font-family: "CW Cube";
+  src: url("https://vimmy-art.you-evain.workers.dev/order-of-the-light/fonts/CW Cube 10x12.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "CW Medium";
+  src: url("https://vimmy-art.you-evain.workers.dev/order-of-the-light/fonts/CW Medium 8x12.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root {
+  --bg-dark: #0b0d14;
+  --card: #121520;
+  --card-line: #1f2433;
+  --text-light: #e3e6ee;
+  --muted-light: #8e94a6;
+  --gold: #ffe08a;
+  --green: #4fae66;
+  --blue: #47d4ff;
+  --purple: #a98bff;
+  --px: 4px;
+  --frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='13' shape-rendering='crispEdges'%3E%3Cpath fill='%2305060a' d='M3 0h7v1H3zM2 1h2v1H2zM9 1h2v1H9zM1 2h2v1H1zM4 2h5v1H4zM10 2h2v1h-2zM0 3h2v1H0zM3 3h1v1H3zM9 3h1v1H9zM11 3h2v1h-2zM0 4h1v1H0zM2 4h1v1H2zM10 4h1v1h-1zM12 4h1v1h-1zM0 5h1v1H0zM2 5h1v1H2zM10 5h1v1h-1zM12 5h1v1h-1zM0 6h1v1H0zM2 6h1v1H2zM10 6h1v1h-1zM12 6h1v1h-1zM0 7h1v1H0zM2 7h1v1H2zM10 7h1v1h-1zM12 7h1v1h-1zM0 8h1v1H0zM2 8h1v1H2zM10 8h1v1h-1zM12 8h1v1h-1zM0 9h2v1H0zM3 9h1v1H3zM9 9h1v1H9zM11 9h2v1h-2zM1 10h2v1H1zM4 10h5v1H4zM10 10h2v1h-2zM2 11h2v1H2zM9 11h2v1H9zM3 12h7v1H3z'/%3E%3Cpath fill='%23e4e5e8' d='M4 1h5v1H4zM3 2h1v1H3zM9 2h1v1H9zM2 3h1v1H2zM10 3h1v1h-1zM1 4h1v1H1zM11 4h1v1h-1zM1 5h1v1H1zM11 5h1v1h-1zM1 6h1v1H1zM11 6h1v1h-1zM1 7h1v1H1zM11 7h1v1h-1zM1 8h1v1H1zM11 8h1v1h-1zM2 9h1v1H2zM10 9h1v1h-1zM3 10h1v1H3zM9 10h1v1H9zM4 11h5v1H4z'/%3E%3Cpath fill='%231b1c22' d='M4 3h5v1H4zM3 4h7v1H3zM3 5h7v1H3zM3 6h7v1H3zM3 7h7v1H3zM3 8h7v1H3zM4 9h5v1H4z'/%3E%3C/svg%3E");
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: linear-gradient(180deg, #1a0b10 0%, #12070a 35%, #0b0406 70%, #070203 100%);
+  min-height: 100vh;
+  color: var(--text-light);
+  font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+.px { font-family: "CW Cube", monospace; --o: .0834em;
+  text-shadow: var(--o) 0 #05060a, calc(-1*var(--o)) 0 #05060a, 0 var(--o) #05060a, 0 calc(-1*var(--o)) #05060a, 0 calc(2*var(--o)) #05060a; }
+.px-s { font-family: "CW Medium", monospace; font-size: 24px; --o: .0834em;
+  text-shadow: var(--o) 0 #05060a, calc(-1*var(--o)) 0 #05060a, 0 var(--o) #05060a, 0 calc(-1*var(--o)) #05060a, 0 calc(2*var(--o)) #05060a; }
+
+.frame {
+  border-style: solid; border-width: calc(6*var(--px));
+  border-image: var(--frame) 6 fill / calc(6*var(--px)) stretch;
+  image-rendering: pixelated;
+  filter: drop-shadow(var(--px) var(--px) 0 rgba(0,0,0,.55));
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 260px 1fr 300px;
+  gap: 12px;
+  padding: 12px;
+  min-height: 100vh;
+}
+
+header {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 8px;
+}
+header h1 { font-size: 42px; color: #fff; }
+header p { color: var(--muted-light); }
+
+.sidebar { overflow: hidden; display: flex; flex-direction: column; }
+.sidebar-inner { padding: 10px; flex: 1; display: flex; flex-direction: column; }
+.panel-title { font-size: 20px; color: var(--gold); text-transform: uppercase; margin-bottom: 8px; }
+
+.search-box {
+  width: 100%; padding: 8px 10px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--card-line);
+  color: #fff; font-size: 14px; margin-bottom: 8px;
+}
+.search-box:focus { outline: none; border-color: var(--gold); }
+
+.creature-list { flex: 1; overflow-y: auto; }
+.creature-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 8px; margin-bottom: 2px;
+  cursor: pointer; background: rgba(255,255,255,0.02);
+  font-size: 13px; transition: all 0.1s;
+}
+.creature-item:hover { background: rgba(255,255,255,0.06); }
+.creature-item.active { background: rgba(255,255,255,0.1); border-left: 2px solid var(--gold); }
+.creature-item .id { color: var(--muted-light); font-size: 11px; margin-left: auto; }
+
+.viewer { position: relative; }
+#viewer-canvas { width: 100%; height: 100%; display: block; min-height: 450px; }
+
+.controls { display: flex; justify-content: center; gap: 8px; padding: 8px; }
+.btn {
+  padding: 6px 14px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--card-line);
+  color: #fff; cursor: pointer; font-size: 12px; text-transform: uppercase;
+}
+.btn:hover { background: rgba(255,255,255,0.1); border-color: var(--gold); color: var(--gold); }
+
+.info-panel { overflow: hidden; }
+.info-inner { padding: 10px; }
+.info-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12px; }
+.info-label { color: var(--muted-light); }
+.info-value { color: #fff; }
+.info-value.blue { color: var(--blue); }
+.info-value.purple { color: var(--purple); }
+.info-value.green { color: var(--green); }
+
+.part-list { margin-top: 8px; }
+.part-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 6px; margin-bottom: 2px;
+  background: rgba(255,255,255,0.02); font-size: 11px;
+}
+.part-item input { accent-color: var(--gold); }
+.part-item .name { flex: 1; text-transform: capitalize; }
+.part-item .file { color: var(--blue); font-size: 10px; }
+.part-item .voxels { color: var(--purple); }
+
+#loading {
+  position: fixed; inset: 0;
+  background: rgba(11,13,20,0.95);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center; z-index: 1000;
+}
+.spinner { width: 40px; height: 40px; border: 3px solid var(--card-line); border-top-color: var(--gold); border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+#load-status { margin-top: 12px; color: var(--muted-light); font-size: 13px; }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: var(--bg-dark); }
+::-webkit-scrollbar-thumb { background: var(--card-line); border-radius: 2px; }
+</style>
 </head>
 <body>
-  <div class="loading" id="loading"><div class="spinner"></div><div class="loading-text" id="loading-text">Loading...</div></div>
-  <div class="app">
-    <nav class="nav"><div class="nav-brand">OMEGA</div><div class="nav-tabs"><a href="#" class="nav-tab active" data-page="viewer">Viewer</a><a href="#" class="nav-tab" data-page="docs">Docs</a></div></nav>
-    <div class="page active" id="page-viewer">
-      <div class="viewer"><canvas id="viewer-canvas"></canvas><div class="viewer-controls"><button class="viewer-btn" onclick="resetView()">Reset</button><button class="viewer-btn" onclick="toggleWireframe()">Wire</button><button class="viewer-btn active" id="btn-rotate" onclick="toggleRotate()">Spin</button></div></div>
-      <div class="controls-panel">
-        <div class="controls-header" onclick="togglePanel()"><h3>Controls</h3><button class="controls-toggle" id="panel-toggle">▲</button></div>
-        <div class="controls-body" id="controls-body">
-          <div class="field"><label class="field-label">Species</label><select class="field-select" id="creature-select"></select></div>
-          <div class="seed-grid">
-            <div class="field"><label class="field-label" style="color:var(--accent)">Body Seed</label><div class="seed-row"><input type="text" class="field-input" id="seed-body" value="0x07B63E6A"><button class="seed-btn" onclick="randomSeed('body')">🎲</button></div></div>
-            <div class="field"><label class="field-label" style="color:var(--purple)">Detail Seed</label><div class="seed-row"><input type="text" class="field-input" id="seed-detail" value="0x135A5934"><button class="seed-btn" onclick="randomSeed('detail')">🎲</button></div></div>
-          </div>
-          <div class="info-grid"><div><label class="field-label">Type</label><div class="info-value green" id="info-type">-</div></div><div><label class="field-label">Voxels</label><div class="info-value purple" id="info-voxels">-</div></div></div>
-        </div>
-        <div class="stats-bar"><span class="stat-label">Species:</span><span class="stat-value" id="stat-species">-</span><div class="part-badges" id="part-badges"></div></div>
-      </div>
+<div id="loading">
+  <div class="spinner"></div>
+  <p id="load-status" class="px-s">Loading creature data...</p>
+</div>
+
+<div class="app">
+  <header>
+    <h1 class="px">OMEGA CREATURES</h1>
+    <p class="px-s">Real .cub sprites with game-accurate assembly</p>
+  </header>
+  
+  <aside class="sidebar frame">
+    <div class="sidebar-inner">
+      <div class="panel-title px-s">Creatures (97)</div>
+      <input type="text" class="search-box" id="search" placeholder="Search...">
+      <div class="creature-list" id="creature-list"></div>
     </div>
-    <div class="page" id="page-docs"><div class="docs-content"><h1>Creature Generation</h1><p>Cube World procedural creature system.</p><h2>Parts</h2><pre>0=Head 2=L.Hand 3=R.Hand 6=Body 8=L.Foot 9=R.Foot 10/11=Wings 12=Tail</pre></div></div>
-  </div>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="js/app.js?v=20261129014902"></script>
+  </aside>
+  
+  <main class="viewer frame">
+    <canvas id="viewer-canvas"></canvas>
+    <div class="controls">
+      <button class="btn" onclick="resetView()">Reset</button>
+      <button class="btn" onclick="toggleWireframe()">Wireframe</button>
+      <button class="btn" onclick="toggleRotate()">Rotate</button>
+    </div>
+  </main>
+  
+  <aside class="info-panel frame">
+    <div class="info-inner">
+      <div class="panel-title px-s">Model Info</div>
+      <div class="info-row"><span class="info-label">ID</span><span class="info-value" id="info-id">-</span></div>
+      <div class="info-row"><span class="info-label">Total Voxels</span><span class="info-value purple" id="info-voxels">-</span></div>
+      <div class="info-row"><span class="info-label">Parts</span><span class="info-value blue" id="info-parts">-</span></div>
+      
+      <div class="panel-title px-s" style="margin-top: 12px;">Body Parts</div>
+      <div class="part-list" id="part-list"></div>
+    </div>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Game's part positions (from Creature.h:285-304)
+const PART_OFFSETS = {
+  head:  [0, 5, 0.5],
+  hand:  [6, 0, 0],
+  body:  [0, 0, 0],
+  foot:  [3, -10.5, 1],
+  tail:  [0, -6, 0],
+  wing:  [8, 2, 0],
+  eyes:  [0, 6, 1],
+};
+
+// Creature type adjustments
+const CREATURE_ADJUSTMENTS = {
+  // Quadrupeds - head forward
+  'wolf': { head: [0, 2, 8], foot: [4, -4, 0], tail: [0, 2, -10] },
+  'cat': { head: [0, 2, 7], foot: [3, -3, 0], tail: [0, 2, -8] },
+  'panther': { head: [0, 2, 8], foot: [4, -4, 0], tail: [0, 2, -10] },
+  'dog': { head: [0, 2, 6], foot: [3, -4, 0], tail: [0, 2, -8] },
+  'collie': { head: [0, 2, 6], foot: [3, -4, 0], tail: [0, 2, -8] },
+  'shepherd-dog': { head: [0, 2, 6], foot: [3, -4, 0], tail: [0, 2, -8] },
+  'scottish-terrier': { head: [0, 1, 5], foot: [2, -3, 0], tail: [0, 1, -6] },
+  'alpaca': { head: [0, 8, 4], foot: [3, -6, 0] },
+  'pig': { head: [0, 1, 5], foot: [2, -4, 0] },
+  'sheep': { head: [0, 1, 5], foot: [2, -4, 0] },
+  'cow': { head: [0, 2, 7], foot: [3, -5, 0] },
+  'turtle': { head: [0, 0, 6], foot: [3, -3, 0] },
+  
+  // Large creatures
+  'mammoth': { head: [0, 6, 14], foot: [6, -8, 0] },
+  'elephant': { head: [0, 4, 12], foot: [5, -7, 0] },
+  'cyclops': { head: [0, 0, 12], hand: [10, 2, 0], foot: [5, -10, 0] },
+  'golem': { head: [0, 0, 12], hand: [10, 2, 0], foot: [4, -10, 0] },
+  
+  // Humanoids
+  'werewolf': { head: [0, 0, 10], hand: [8, 0, 0], foot: [4, -8, 0] },
+  'gnoll': { head: [0, 0, 8], hand: [6, 0, 0], foot: [3, -8, 0] },
+  'skeleton': { head: [0, 0, 8], hand: [5, 0, 0], foot: [2, -8, 0] },
+  
+  // Flying
+  'bat': { head: [0, 0, 4], wing: [10, 2, 0], foot: [2, -4, 0] },
+  'crow': { head: [0, 2, 5], wing: [6, 1, 0], foot: [1, -4, 0] },
+  'chicken': { head: [0, 3, 4], wing: [4, 0, 0], foot: [1, -5, 0] },
+  'seagull': { head: [0, 2, 5], wing: [6, 1, 0], foot: [1, -4, 0] },
+  'parrot': { head: [0, 2, 4], wing: [5, 0, 0], foot: [1, -4, 0] },
+};
+
+let scene, camera, renderer;
+let currentModel = null;
+let partMeshes = {};
+let wireframeMode = false;
+let autoRotate = false;
+let CREATURE_BUNDLES = {};
+let CREATURE_MAPPING = {};
+
+function initScene() {
+  const container = document.querySelector('.viewer');
+  const canvas = document.getElementById('viewer-canvas');
+  
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b0d14);
+  
+  camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+  camera.position.set(35, 25, 35);
+  camera.lookAt(0, 0, 0);
+  
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(window.devicePixelRatio);
+  
+  scene.add(new THREE.AmbientLight(0x404040, 0.5));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  sun.position.set(50, 80, 50);
+  scene.add(sun);
+  scene.add(new THREE.DirectionalLight(0x4488ff, 0.3).position.set(-40, 40, -40));
+  scene.add(new THREE.GridHelper(50, 25, 0x2a2a3a, 0x1a1a2a));
+  
+  let isDragging = false, prevMouse = { x: 0, y: 0 };
+  canvas.addEventListener('mousedown', e => { isDragging = true; prevMouse = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener('mouseup', () => isDragging = false);
+  canvas.addEventListener('mouseleave', () => isDragging = false);
+  canvas.addEventListener('mousemove', e => {
+    if (isDragging && currentModel) {
+      currentModel.rotation.y += (e.clientX - prevMouse.x) * 0.01;
+      currentModel.rotation.x += (e.clientY - prevMouse.y) * 0.01;
+    }
+    prevMouse = { x: e.clientX, y: e.clientY };
+  });
+  canvas.addEventListener('wheel', e => camera.position.multiplyScalar(e.deltaY > 0 ? 1.1 : 0.9));
+  
+  function animate() {
+    requestAnimationFrame(animate);
+    if (autoRotate && currentModel) currentModel.rotation.y += 0.008;
+    renderer.render(scene, camera);
+  }
+  animate();
+  
+  window.addEventListener('resize', () => {
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  });
+}
+
+function createVoxelMesh(voxels, dims, scale = 0.5) {
+  const geometry = new THREE.BufferGeometry();
+  const positions = [], colors = [];
+  const size = 0.5 * scale;
+  
+  voxels.forEach(v => {
+    const x = (v.x - dims[0]/2) * scale;
+    const y = (v.y - dims[1]/2) * scale;
+    const z = (v.z - dims[2]/2) * scale;
+    const r = ((v.c >> 16) & 0xFF) / 255;
+    const g = ((v.c >> 8) & 0xFF) / 255;
+    const b = (v.c & 0xFF) / 255;
+    
+    const verts = [
+      [x-size,y-size,z+size],[x+size,y-size,z+size],[x+size,y+size,z+size],
+      [x-size,y-size,z+size],[x+size,y+size,z+size],[x-size,y+size,z+size],
+      [x+size,y-size,z-size],[x-size,y-size,z-size],[x-size,y+size,z-size],
+      [x+size,y-size,z-size],[x-size,y+size,z-size],[x+size,y+size,z-size],
+      [x-size,y+size,z+size],[x+size,y+size,z+size],[x+size,y+size,z-size],
+      [x-size,y+size,z+size],[x+size,y+size,z-size],[x-size,y+size,z-size],
+      [x-size,y-size,z-size],[x+size,y-size,z-size],[x+size,y-size,z+size],
+      [x-size,y-size,z-size],[x+size,y-size,z+size],[x-size,y-size,z+size],
+      [x+size,y-size,z+size],[x+size,y-size,z-size],[x+size,y+size,z-size],
+      [x+size,y-size,z+size],[x+size,y+size,z-size],[x+size,y+size,z+size],
+      [x-size,y-size,z-size],[x-size,y-size,z+size],[x-size,y+size,z+size],
+      [x-size,y-size,z-size],[x-size,y+size,z+size],[x-size,y+size,z-size],
+    ];
+    verts.forEach(v => { positions.push(...v); colors.push(r,g,b); });
+  });
+  
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.computeVertexNormals();
+  
+  return new THREE.Mesh(geometry, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, wireframe: wireframeMode }));
+}
+
+function getPartOffset(creatureId, partName) {
+  // Get sprite name to determine creature type
+  const mapping = CREATURE_MAPPING[creatureId];
+  if (!mapping) return PART_OFFSETS[partName] || [0,0,0];
+  
+  // Find creature prefix from first sprite
+  const firstSprite = Object.values(mapping)[0] || '';
+  const prefix = firstSprite.replace(/-(?:head|body|hand|foot|tail|wing|eyes)\.cub$/, '');
+  
+  // Check for adjustments
+  const adj = CREATURE_ADJUSTMENTS[prefix];
+  if (adj && adj[partName]) return adj[partName];
+  
+  return PART_OFFSETS[partName] || [0,0,0];
+}
+
+function loadCreature(creatureId) {
+  if (currentModel) scene.remove(currentModel);
+  partMeshes = {};
+  
+  const bundle = CREATURE_BUNDLES[creatureId];
+  if (!bundle || Object.keys(bundle).length === 0) {
+    console.error('No sprite data for creature', creatureId);
+    return;
+  }
+  
+  currentModel = new THREE.Group();
+  let totalVoxels = 0;
+  const partListEl = document.getElementById('part-list');
+  partListEl.innerHTML = '';
+  
+  for (const [partName, partData] of Object.entries(bundle)) {
+    if (!partData || !partData.voxels) continue;
+    
+    const offset = getPartOffset(creatureId, partName);
+    const voxels = partData.voxels;
+    totalVoxels += voxels.length;
+    
+    const mesh = createVoxelMesh(voxels, partData.dims);
+    const scale = 0.5;
+    mesh.position.set(offset[0] * scale, offset[1] * scale, offset[2] * scale);
+    
+    partMeshes[partName] = mesh;
+    currentModel.add(mesh);
+    
+    const spriteFile = CREATURE_MAPPING[creatureId]?.[partName] || '-';
+    const item = document.createElement('div');
+    item.className = 'part-item';
+    item.innerHTML = `
+      <input type="checkbox" checked onchange="togglePart('${partName}', this.checked)">
+      <span class="name">${partName}</span>
+      <span class="voxels">${voxels.length}</span>
+    `;
+    partListEl.appendChild(item);
+  }
+  
+  scene.add(currentModel);
+  
+  document.getElementById('info-id').textContent = creatureId;
+  document.getElementById('info-voxels').textContent = totalVoxels.toLocaleString();
+  document.getElementById('info-parts').textContent = Object.keys(bundle).length;
+  
+  document.querySelectorAll('.creature-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.id === creatureId);
+  });
+}
+
+function buildCreatureList() {
+  const list = document.getElementById('creature-list');
+  list.innerHTML = '';
+  
+  const creatures = Object.keys(CREATURE_BUNDLES).sort((a,b) => parseInt(a) - parseInt(b));
+  
+  creatures.forEach(cid => {
+    const bundle = CREATURE_BUNDLES[cid];
+    const partCount = Object.keys(bundle).length;
+    if (partCount === 0) return;
+    
+    // Get name from first sprite
+    const mapping = CREATURE_MAPPING[cid];
+    const firstSprite = mapping ? Object.values(mapping)[0] : '';
+    const name = firstSprite.replace(/-(?:head|body|hand|foot|tail|wing|eyes)\.cub$/, '').replace(/-/g, ' ');
+    
+    const item = document.createElement('div');
+    item.className = 'creature-item';
+    item.dataset.id = cid;
+    item.innerHTML = `<span>${name || 'Creature ' + cid}</span><span class="id">#${cid} (${partCount})</span>`;
+    item.onclick = () => loadCreature(cid);
+    list.appendChild(item);
+  });
+}
+
+function resetView() {
+  camera.position.set(35, 25, 35);
+  camera.lookAt(0, 0, 0);
+  if (currentModel) currentModel.rotation.set(0, 0, 0);
+}
+function toggleWireframe() {
+  wireframeMode = !wireframeMode;
+  Object.values(partMeshes).forEach(m => m.material.wireframe = wireframeMode);
+}
+function toggleRotate() { autoRotate = !autoRotate; }
+function togglePart(name, visible) { if (partMeshes[name]) partMeshes[name].visible = visible; }
+
+document.getElementById('search').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  document.querySelectorAll('.creature-item').forEach(el => {
+    el.style.display = el.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
+  });
+});
+
+async function init() {
+  initScene();
+  
+  try {
+    document.getElementById('load-status').textContent = 'Loading creature mapping...';
+    const mapRes = await fetch('sprites/creature-sprites.json');
+    CREATURE_MAPPING = await mapRes.json();
+    
+    document.getElementById('load-status').textContent = 'Loading sprite bundles (11 MB)...';
+    const bundleRes = await fetch('sprites/creature-bundles.json');
+    CREATURE_BUNDLES = await bundleRes.json();
+    
+    console.log('Loaded', Object.keys(CREATURE_BUNDLES).length, 'creatures');
+  } catch (e) {
+    console.error('Failed to load:', e);
+    document.getElementById('load-status').textContent = 'Error: ' + e.message;
+    return;
+  }
+  
+  buildCreatureList();
+  
+  // Load first creature with multiple parts
+  const firstGood = Object.entries(CREATURE_BUNDLES).find(([id, b]) => Object.keys(b).length >= 3);
+  if (firstGood) loadCreature(firstGood[0]);
+  
+  document.getElementById('loading').style.display = 'none';
+}
+
+init();
+</script>
 </body>
 </html>
