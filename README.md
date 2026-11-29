@@ -226,6 +226,7 @@ Binary region analyzed: `0x13A5A0..0x144D93` (creaturegen core)
 ## 📚 Documentation
 
 ### Core Reference
+- [CHAR_TGEN_RULES.md](docs/CHAR_TGEN_RULES.md) — **Complete 0.2.5 generation rules**: seed architecture (`body`/`detail`/`variant`), 4-salt scale modulation, `CreatureSize025`, all 7 playable head painters, and all non-playable procedural mob/deposit/bush painters
 - [OMEGA_025_GENERATORS.md](docs/OMEGA_025_GENERATORS.md) — Verified 0.2.5 DLL entry points (`0x140E60`, `0x145690`), 63-float rig layout, and all 74 procedural closures
 - [WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md) — Verification against Wollay's official blog code snippets
 - [HASH_CONSTANTS.md](docs/HASH_CONSTANTS.md) — All hash constants, formulas, and verified test vectors

@@ -436,19 +436,45 @@
     return [{ pos: [0, 0, 0], scale: 1.0, rot: [0, 0, 0], mirror: false, pivot: "center" }];
   }
 
+  function recolorSkinPart(part, oldSkin, newSkin) {
+    if (!part || !part.p) return part;
+    const [or, og, ob] = oldSkin;
+    const [nr, ng, nb] = newSkin;
+    const oMag = Math.max(1, or + og + ob);
+    const p2 = part.p.map(c => {
+      const r = (c >> 16) & 0xff, g = (c >> 8) & 0xff, b = c & 0xff;
+      // Match skin-like palette entries (within shading factor 0.55..1.25 of oldSkin)
+      const mag = r + g + b;
+      if (mag < 25) return c;
+      const k = mag / oMag;
+      if (k < 0.55 || k > 1.35) return c;
+      const dr = Math.abs(r - or * k), dg = Math.abs(g - og * k), db = Math.abs(b - ob * k);
+      if (dr + dg + db < 42) {
+        const rr = Math.max(0, Math.min(255, Math.round(nr * k)));
+        const gg = Math.max(0, Math.min(255, Math.round(ng * k)));
+        const bb = Math.max(0, Math.min(255, Math.round(nb * k)));
+        return (rr << 16) | (gg << 8) | bb;
+      }
+      return c;
+    });
+    return { d: part.d, p: p2, v: part.v };
+  }
+
   function findProcVariant(cid, seeds) {
     if (!OMEGA_PROC || !OMEGA_PROC.models || !OMEGA_PROC.models[String(cid)]) return null;
     const list = OMEGA_PROC.models[String(cid)];
-    if (list.length === 1) return list[0];
+    if (list.length === 1) return { parts: list[0], presetIdx: 0, exact: true };
     for (let i = 0; i < OMEGA_PROC.seeds.length; i++) {
       if ((OMEGA_PROC.seeds[i][0] >>> 0) === (seeds.body >>> 0) &&
           (OMEGA_PROC.seeds[i][1] >>> 0) === (seeds.detail >>> 0)) {
-        return list[i] || list[0];
+        return { parts: list[i] || list[0], presetIdx: i, exact: true };
       }
     }
-    // Custom seed: pick deterministically via verified appearance_hash
-    const idx = Math.abs(window.CwoCgen.lane(seeds.body, seeds.detail)) % list.length;
-    return list[idx];
+    // For playable races (#0..15), DETAIL controls head style independently of BODY!
+    const idx = cid <= 15
+      ? (Math.abs(window.CwoCgen.appearanceHash(seeds.detail)) % list.length)
+      : (Math.abs(window.CwoCgen.lane(seeds.body, seeds.detail)) % list.length);
+    return { parts: list[idx], presetIdx: idx, exact: false };
   }
 
   function syncSizeFlagButtons() {
@@ -474,19 +500,23 @@
     const omegaTransform = species.id <= 15 ? window.CwoCgen.omegaBodyTransform(species.id, seeds.body) : null;
 
     let partsData = null;
-    const realProc = findProcVariant(cid, seeds);
+    const realProcInfo = findProcVariant(cid, seeds);
+    const realProc = realProcInfo ? realProcInfo.parts : null;
     if (realProc) {
       if (species.mode === "hybrid") {
         // Mermaid/Merman: .cub body/hand + REAL 0.2.5 procedural head
         partsData = Object.assign({}, BUNDLES[String(cid)] || {}, realProc);
       } else if (species.id <= 15) {
-        // Playable races: REAL 0.2.5 head + live-seeded exact Omega torso/hands/feet for ANY custom seed!
-        const isPreset = OMEGA_PROC.seeds.some(s => (s[0] >>> 0) === (seeds.body >>> 0) && (s[1] >>> 0) === (seeds.detail >>> 0));
-        if (isPreset) {
+        if (realProcInfo.exact) {
           partsData = realProc;
         } else {
+          // Recolor the pre-baked head's skin to match the live BODY seed's exact omegaSkinColour
+          // so face and hands ALWAYS match, while DETAIL selects the hairstyle/face!
+          const presetBody = OMEGA_PROC.seeds[realProcInfo.presetIdx][0];
+          const oldSkin = window.CwoCgen.omegaSkinColour(species.id, presetBody);
+          const newSkin = window.CwoCgen.omegaSkinColour(species.id, seeds.body);
           partsData = {
-            head: realProc.head,
+            head: recolorSkinPart(realProc.head, oldSkin, newSkin),
             body: window.CwoCgen.omegaPaintTorso(seeds.body),
             leftHand: window.CwoCgen.omegaPaintHand(species.id, seeds.body),
             rightHand: window.CwoCgen.omegaPaintHand(species.id, seeds.body),
@@ -495,7 +525,7 @@
           };
         }
       } else {
-        // All other 0.2.5 procedural mobs (Deposits, Slimes, Troll, Ogre, Dark Troll, Crab, Bat, Hornet, Hedgehog, Bushes, Zombie)
+        // All other 0.2.5 procedural mobs
         partsData = realProc;
       }
     } else if (species.mode === "procedural") {
@@ -614,10 +644,25 @@
       `<div class="swatch" title="${s.label}: ${s.hex}"><span style="background:${s.hex}"></span><small>${s.label}</small></div>`
     ).join("");
     const notes = [];
+    if (species.id <= 15) {
+      notes.push("HEAD: Body(skin) + Detail(hair/face) + Variant(mood)");
+      notes.push("TORSO/HANDS/FEET: Body seed only");
+    } else if (species.id === 23) {
+      notes.push("ALL PARTS: Body + Detail + Variant");
+    } else if (species.id >= 17 && species.id <= 20) {
+      notes.push("BODY: Body + Detail + Variant");
+    } else if (species.id === 24) {
+      notes.push("HEAD: Body+Detail+Variant · BODY/WINGS/FEET: Body only");
+    } else if (species.id === 130 || species.id === 131) {
+      notes.push("HEAD: 0.2.5 DLL [B+D+V] · BODY/HAND: .cub");
+    } else if (hasRealDll) {
+      notes.push("ALL PARTS: Body seed only (0.2.5 DLL)");
+    } else {
+      notes.push("STATIC .CUB · Part scales modulated by Body seed");
+    }
     if (info.traits.baldness) notes.push(`Hair: ${info.traits.baldness}`);
     if (info.traits.angryUndead) notes.push(`Undead: ${info.traits.angryUndead}`);
-    notes.push(`Dim base (+0x02): ${info.dimBase} (idx ${info.dimIndex})`);
-    document.getElementById("trait-notes").textContent = notes.join(" · ");
+    document.getElementById("trait-notes").innerHTML = notes.map(n => `<div>${n}</div>`).join("");
   }
 
   function highlightActiveItem(cid) {
