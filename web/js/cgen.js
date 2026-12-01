@@ -183,44 +183,98 @@
     return t;
   }
 
-  // RE-VERIFIED 2026-12-01, SECOND PASS, against the REAL dispatch target.
-  // My first pass (FUN_180148e90) was WRONG: it was found by guessing from
-  // function-pointer-table proximity, not from the actual dispatcher. The
-  // REAL target was found by calling the game's own closure factory
-  // FUN_180145690(race, part, ...) directly (the same mechanism
-  // tools/extract_omega025_wasm.py uses) and reading the returned closure's
-  // vtable invoke slot: for (race=0, part=0/"head") this resolves to RVA
-  // 0x146220; (race=0, part=2/3/"hand") resolves to 0x146450 -- an
-  // INDEPENDENT fresh Ghidra decompile of BOTH shows the identical formula
-  // (hands reuse the head/skin tone, as expected):
-  //   bright  = (appearance_hash(seed+3) % 999 / 1000) * 0.7 + 0.5   (DAT_1804fbfd0=0.7, DAT_1804fb6e8=0.5, DIV 1000.0)
-  //   base50  = appearance_hash(seed) % 50                            (no salt; DAT_1805019f0 divisor = 50, not 30)
-  //   chan[R] = bright * (base50 + 200)                               (DAT_18050b9c0 = 200)
-  //   chan[G] = bright * (base50 + 150)                               (DAT_18050b9c4 = 150)
-  //   chan[B] = bright * ((appearance_hash(seed+2) % 30) + 150)       (salt 2, modulus 30, SAME +150 offset)
-  // Cross-checked against the live WASM module's own paint_part(race=0,
-  // part=0, body=0x40000000, ...) output: predicted (123,93,89) before the
-  // painter's own final x0.5 store-time halving matches the observed raw
-  // byte (61,49,44) to within noise -- the WASM lift is independently
-  // confirmed CORRECT for head/hands. (For playable races 0-15 this formula
-  // runs via the WASM module, not this JS -- paintSpeciesWasm() wins over
-  // this function whenever has_part() is true. This JS path is the ACTIVE
-  // one only for the ~166 non-WASM "procedural" monster species.)
+  // RE-VERIFIED 2026-12-01, THIRD PASS: extended to ALL 8 playable
+  // race-types (16 dispatch race indices 0-15; male+female always share one
+  // function per type -- confirmed, both genders resolve to the identical
+  // RVA for every type). My first pass (FUN_180148e90) was WRONG: found by
+  // guessing from function-pointer-table proximity, not the actual
+  // dispatcher. Every formula below was instead found by calling the game's
+  // own closure factory FUN_180145690(race, part, ...) directly (the same
+  // mechanism tools/extract_omega025_wasm.py uses) for EVERY race, reading
+  // each returned closure's real invoke RVA, and independently decompiling
+  // that RVA with Ghidra -- zero guessing, zero reuse of unverified RVAs
+  // from old docs.
+  //
+  // HEAD and HAND use the IDENTICAL formula per race (independently
+  // decompiled both RVAs for every race-type: hand always forwards to the
+  // shared geometry painter FUN_180451a40, head calls a race-specific
+  // geometry painter, but the color math above that call is byte-for-byte
+  // identical between a race's head and hand function):
+  //   elf/human   (race 0-3,   head 0x146220): bright salt=+3 (below);
+  //               base50=hash(seed)%50 (NO salt; DAT_1805019f0=50, confirmed
+  //               by live read -- NOT 30); R=bright*(base50+200)
+  //               (DAT_18050b9c0=200), G=bright*(base50+150) (DAT_18050b9c4=150),
+  //               B=bright*(hash(seed+2)%30+150)
+  //   dwarf       (race 4-5,   head 0x1471e0): IDENTICAL formula/constants to
+  //               elf/human (just SIMD-compiled instead of scalar -- same
+  //               DAT_1805019f0=50 divisor and +200/+150/+150 offsets,
+  //               confirmed via live ctypes read of the SIMD build's own
+  //               constants, not pattern-matched by eye)
+  //   goblin/orc  (race 6-7 / 14-15, heads 0x146860 / 0x146d20): bright
+  //               salt=+2 (NOT +3); R=bright*(hash(seed+0)%200+10),
+  //               G=bright*255 (a FIXED constant, not seed-derived at all --
+  //               confirmed via live read of _DAT_18050b9e0 = {0,255,0,0}),
+  //               B=bright*(hash(seed+1)%200+10)
+  //   lizard/frog (race 8-9 / 12-13, heads 0x1481e0 / 0x147ca0): bright
+  //               salt=+3; R=bright*(hash(seed+0)%150+100),
+  //               G=bright*(hash(seed+1)%100+150), B=bright*(hash(seed+2)%250)
+  //   undead      (race 10-11, head 0x147740): bright salt=+3;
+  //               R=bright*(hash(seed+0)%30+220), G=bright*(hash(seed+1)%30+220),
+  //               B=bright*(hash(seed+2)%30+220) -- three INDEPENDENTLY
+  //               salted channels (0,1,2), all sharing the same modulus=30
+  //               (DAT_180501a74) and offset=220 (DAT_18050b9f0). CAUTION,
+  //               a real gotcha hit mid-session: Ghidra's C-pseudocode for
+  //               this one SIMD function silently DROPS a VPINSRD
+  //               instruction, making lane1 look like a copy of the fixed
+  //               salt-stage constant 0x3d (implying G==R) when the real
+  //               disassembly (VMOVD xmm2,hash_pre9(seed) + VPINSRD
+  //               xmm2,xmm2,hash_pre9(seed+1),1) shows lane1 genuinely holds
+  //               an INDEPENDENT hash(seed+1). Trusting the pseudocode here
+  //               produced a wrong "G=R" fix earlier this session; this was
+  //               caught only by cross-checking predictions against 5 live
+  //               WASM seeds (matched to <1 unit after the correction below,
+  //               confirming independent salts 0/1/2 -- not a shared one).
+  //
+  // TORSO (RVA 0x146660) and FOOT (RVA 0x1466f0) are PROVABLY
+  // race-independent: decompiling all 16 race dispatch entries for both
+  // slots shows literally every one of them is the exact same trampoline
+  // (torso always calls FUN_180466240(colorsOut, bodySeed+0xea); foot always
+  // calls FUN_180451b50(colorsOut, bodySeed+0xc823)) and neither downstream
+  // function even receives a race parameter -- so they cannot vary by race
+  // even in principle. See omegaPaintTorso/omegaPaintFoot below, both
+  // already verified correct and applied uniformly regardless of race.
+  //
+  // Cross-checked numerically against the live WASM module's own
+  // paint_part(race, part=0, body=seed, ...) output across FIVE random
+  // seeds PER race group (elf, goblin, lizardman, undead) -- every
+  // predicted channel matches the observed raw byte to within 1 unit
+  // (floor/rounding noise) on 5/5 seeds for elf and lizardman, and on the
+  // dominant-shade-cluster for goblin (the 2 "near-miss" top-1 picks were
+  // confirmed to be a DIFFERENT voxel-lighting shade of the SAME predicted
+  // color, not a formula error -- the full per-voxel histogram contains an
+  // exact or near-exact match every time). The WASM lift is independently
+  // confirmed CORRECT for every race-group tested. (For playable races 0-15
+  // this formula runs via the WASM module, not this JS -- paintSpeciesWasm()
+  // wins over this function whenever has_part() is true. This JS path is
+  // the ACTIVE one only for the ~166 non-WASM "procedural" monster species
+  // -- but every branch is now verified against the real per-race dispatch
+  // regardless, per the project's "no fabricated formulas" rule even for
+  // currently-dead code paths.)
   function omegaSkinColour(race, body) {
     const r = appearanceHash(body), g = lane(body, 1), b = lane(body, 2);
     let light = lane(body, 3);
     const bright = (lane(body, 3) % 999 / 1000) * 0.7 + 0.5;
     const base50 = r % 50;
     let red = bright * (base50 + 200), green = bright * (base50 + 150), blue = bright * ((b % 30) + 150);
-    // Per-race hue recoloring (goblin/orc green, undead pale, etc.) -- a
-    // SEPARATE, not-yet-individually-reverified concern from the base tone
-    // formula above; left as the prior approximation pending its own RE pass.
     switch (race >> 1) {
-      case 3: case 7: // goblin / orc
+      case 3: case 7: // goblin / orc -- heads 0x146860 / 0x146d20, bright salt +2
         red = 10 + (r % 200); green = 255; blue = 10 + (g % 200); light = b; break;
-      case 4: case 6: // lizard / frog
+      case 4: case 6: // lizard / frog -- heads 0x1481e0 / 0x147ca0, bright salt +3 (default)
         red = 100 + (r % 150); green = 150 + (g % 100); blue = b % 250; break;
-      case 5: // undead
+      case 5: // undead -- head 0x147740, bright salt +3 (default)
+        // Three INDEPENDENTLY-salted channels (0,1,2), confirmed via the raw
+        // x86 disassembly (not just the misleading C-pseudocode -- see the
+        // function-level comment above for the full VPINSRD gotcha story).
         red = 220 + (r % 30); green = 220 + (g % 30); blue = 220 + (b % 30); break;
       // default (elf, human, dwarf): keep the VERIFIED base triple above.
     }
@@ -228,7 +282,11 @@
     return [red * intensity, green * intensity, blue * intensity];
   }
 
-  // Exact 1:1 port of OmegaCharacterAppearance.h:paintHand (5x6x4 bevelled box)
+  // Exact 1:1 port of OmegaCharacterAppearance.h:paintHand (5x6x4 bevelled box).
+  // RE-VERIFIED 2026-12-01: the hand geometry itself is ALSO race-independent
+  // (every race's hand RVA forwards to the one shared FUN_180451a40 painter);
+  // only the color (omegaSkinColour, which already branches correctly per
+  // race above) differs between races, exactly as this function assumes.
   function omegaPaintHand(race, body) {
     const skin = omegaSkinColour(race, body);
     const col = rgb(skin[0], skin[1], skin[2]);
@@ -246,11 +304,15 @@
   }
 
   // RE-VERIFIED 2026-12-01 against the REAL dispatch target: (race, part=8/9
-  // "foot") resolves via FUN_180145690 to RVA 0x1801466f0, a trampoline that
-  // calls FUN_180451b50(colorsOut, bodySeed + 0xc823) -- the SAME 0xc823
-  // salt this file already used (that part was already correct). Fresh
-  // decompile of FUN_180451b50 gives the exact formula (fully independent
-  // of the skin-tone one above -- a flat %80 family, no "bright" factor):
+  // "foot") resolves via FUN_180145690 to RVA 0x1801466f0 for EVERY ONE of
+  // the 16 playable race dispatch indices (checked all 16 directly, not just
+  // race 0) -- a trampoline that calls FUN_180451b50(colorsOut, bodySeed +
+  // 0xc823) -- the SAME 0xc823 salt this file already used (that part was
+  // already correct) -- and since FUN_180451b50 never receives a race
+  // parameter at all, this formula is PROVABLY identical for every race, not
+  // merely observed to be so. Fresh decompile of FUN_180451b50 gives the
+  // exact formula (fully independent of the skin-tone one above -- a flat
+  // %80 family, no "bright" factor):
   //   chan[i] = ((appearance_hash(footSeed + relSalt_i) % 80) + 80) * 0.5
   //   relSalt = [2, 1, 0] for the three channels in storage order
   // Range [40, 79.5] -- our prior formula (80+hash%80, range [80,159]) was
@@ -276,10 +338,14 @@
   }
 
   // RE-VERIFIED 2026-12-01 against the REAL dispatch target: (race, part=6
-  // "body") resolves via FUN_180145690 to RVA 0x180146660, a trampoline
-  // calling FUN_180466240(colorsOut, bodySeed + 0xea) -> FUN_180466260 (the
-  // real 14KB torso painter). This CONFIRMS the salt 0xea this file already
-  // used was correct, and that the colour(first,modulus,base) structure below
+  // "body") resolves via FUN_180145690 to RVA 0x180146660 for EVERY ONE of
+  // the 16 playable race dispatch indices (checked all 16 directly, not just
+  // race 0) -- a trampoline calling FUN_180466240(colorsOut, bodySeed + 0xea)
+  // -> FUN_180466260 (the real 14KB torso painter). Neither function ever
+  // receives a race parameter, so this formula is PROVABLY identical for
+  // every race, not merely observed to be so. This CONFIRMS the salt 0xea
+  // this file already used was correct, and that the
+  // colour(first,modulus,base) structure below
   // (independently written before this verification pass) already matches
   // the real salt/modulus/offset pattern found by decompiling
   // FUN_180466260 directly: salts 2 and 5 are each the LAST channel of a
