@@ -89,9 +89,9 @@
           <span class="preset-label" id="preset-label">PRESET 1 / 8</span>
           <button type="button" class="cw-btn step-btn" id="preset-next" style="width:32px">&gt;</button>
         </div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:11px;margin:4px 0 2px;cursor:pointer" title="Cube World Omega's own in-game character screen shows BODY/DETAIL with their hex digits in the opposite order from the raw 32-bit value. Check this to type/paste digits straight off that screen (or any reference screenshot of it) and have them interpreted correctly.">
-          <input type="checkbox" id="seed-reversed-toggle">
-          REF-SCREEN HEX (digits reversed, e.g. game's own character screen)
+        <label style="display:flex;align-items:center;gap:6px;font-size:11px;margin:4px 0 2px;cursor:pointer" title="ON by default: Cube World Omega's own in-game character screen shows BODY/DETAIL with their hex digits in the opposite order from the raw 32-bit value, so this matches that screen's own convention -- type/paste digits straight off it (or any reference screenshot) and they're interpreted correctly. Uncheck only if you specifically have a raw, already-correctly-ordered internal seed value (e.g. from code/ctypes), not a value read off Omega's own UI.">
+          <input type="checkbox" id="seed-reversed-toggle" checked>
+          REF-SCREEN HEX (digits reversed, matches Omega's own character screen)
         </label>
         <div class="seed-row">
           <label for="seed-body">BODY</label>
