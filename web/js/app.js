@@ -327,9 +327,33 @@
     return "0x" + (v >>> 0).toString(16).padStart(8, "0").toUpperCase();
   }
 
+  // Confirmed 2026-12-01 (.opencode-findings/cwo-cgen-port-visual-match-confirmed-2026-12-01.md,
+  // re-confirmed against two independent reference screenshots + a fresh recheck): Cube World
+  // Omega's own character screen displays BODY/DETAIL with their 8 hex digits in the OPPOSITE
+  // order from the real 32-bit seed value (e.g. the screen shows "901F3B26" for the real value
+  // 0x62B3F109 -- a plain 8-character string reversal, not a byte swap). This is a display-side
+  // quirk of that screen, not a bug in this port's generator (independently proven bit-exact
+  // against the real DLL for every playable race/part). The toggle below lets you type/paste
+  // digits straight off that screen without doing the reversal by hand.
+  function isReversedHexMode() {
+    const el = document.getElementById("seed-reversed-toggle");
+    return !!(el && el.checked);
+  }
+
+  function reverseHex8(u32val) {
+    return (u32val >>> 0).toString(16).padStart(8, "0").split("").reverse().join("");
+  }
+
   function parseSeedInput(el, fallback) {
     const raw = (el.value || "").trim();
     if (!raw) return fallback >>> 0;
+    const hexPart = (raw.startsWith("0x") || raw.startsWith("0X")) ? raw.slice(2) : raw;
+    const isHex = /^[0-9a-fA-F]+$/.test(hexPart) && hexPart.length > 0;
+    if (isReversedHexMode() && isHex) {
+      const reversed = hexPart.padStart(8, "0").slice(-8).split("").reverse().join("");
+      const val = parseInt(reversed, 16);
+      return Number.isFinite(val) ? (val >>> 0) : (fallback >>> 0);
+    }
     const val = (raw.startsWith("0x") || raw.startsWith("0X"))
       ? parseInt(raw, 16)
       : (/^[0-9a-fA-F]+$/.test(raw) && /[a-fA-F]/.test(raw) ? parseInt(raw, 16) : parseInt(raw, 10));
@@ -343,9 +367,12 @@
     };
   }
 
+  // Keeps the displayed text in whichever convention the toggle currently selects, so
+  // prev/next/RAND/presets round-trip correctly instead of double-applying the reversal.
   function setSeeds(body, detail) {
-    document.getElementById("seed-body").value = fmtHex(body);
-    document.getElementById("seed-detail").value = fmtHex(detail);
+    const rev = isReversedHexMode();
+    document.getElementById("seed-body").value = rev ? ("0x" + reverseHex8(body)) : fmtHex(body);
+    document.getElementById("seed-detail").value = rev ? ("0x" + reverseHex8(detail)) : fmtHex(detail);
   }
 
   function disposeModel() {
@@ -921,6 +948,7 @@
     document.getElementById("flag-large").addEventListener("click", () => toggleFlag(window.CwoCgen.FLAG_LARGE));
     document.getElementById("seed-body").addEventListener("change", regen);
     document.getElementById("seed-detail").addEventListener("change", regen);
+    document.getElementById("seed-reversed-toggle").addEventListener("change", regen);
 
     document.getElementById("body-prev").addEventListener("click", () => {
       const s = getSeeds();
