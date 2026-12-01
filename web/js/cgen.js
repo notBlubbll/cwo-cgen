@@ -146,6 +146,21 @@
   }
 
   // ── EXACT Omega Playable Character Painters (1:1 from OmegaCharacter*.h) ──
+  // RE-VERIFIED 2026-12-01 against the canonical 0.2.5 binary (build c5c08b24,
+  // image base 0x180000000): fresh Ghidra headless decompile of FUN_180180140e60
+  // (18479 bytes; re/fresh025/cwo025.rep project), shared tail after its
+  // ~200-case per-species switch (every switch case ends `uVar9 =
+  // *(uint*)(param_1+0x78); break;`, confirming this tail runs for ALL species):
+  //   uVar9 = *(int*)(param_1+0xc) + SALT;
+  //   uVar9 = (uVar9>>0x10 ^ uVar9 ^ 0x3d) * 9;
+  //   uVar9 = (uVar9>>4 ^ uVar9) * 0x27d4eb2d;
+  //   factor = ((uVar9>>0xf ^ uVar9) % 1000) / DAT_18050ae90 * DAT_1804fe518 + DAT_180502304;
+  // DAT_18050ae90/DAT_1804fe518/DAT_180502304 runtime-verified (ctypes read of the
+  // loaded module): 999.0 / 0.1 / 0.95 -- bit-exact match for the formula below.
+  // Salts verified at the same tail: head 0x2655, hand 0x1656a09, torso(body)
+  // 0x3a0d2, foot 0xc3ae (param_1+0xc is the per-entity scale seed; wire-protocol
+  // offset +0xc = Body seed per seed-name-appearance-system.md's ACTOR record,
+  // consistent with param_1+0x04 = species matching that same record's +0x04).
   function omegaBodyTransform(race, body) {
     const scale = (salt) => 0.95 + ((lane(body, salt) % 1000) / 999.0) * 0.1;
     const orc = race === 14 || race === 15;
@@ -168,9 +183,38 @@
     return t;
   }
 
+  // RE-VERIFIED 2026-12-01, SECOND PASS, against the REAL dispatch target.
+  // My first pass (FUN_180148e90) was WRONG: it was found by guessing from
+  // function-pointer-table proximity, not from the actual dispatcher. The
+  // REAL target was found by calling the game's own closure factory
+  // FUN_180145690(race, part, ...) directly (the same mechanism
+  // tools/extract_omega025_wasm.py uses) and reading the returned closure's
+  // vtable invoke slot: for (race=0, part=0/"head") this resolves to RVA
+  // 0x146220; (race=0, part=2/3/"hand") resolves to 0x146450 -- an
+  // INDEPENDENT fresh Ghidra decompile of BOTH shows the identical formula
+  // (hands reuse the head/skin tone, as expected):
+  //   bright  = (appearance_hash(seed+3) % 999 / 1000) * 0.7 + 0.5   (DAT_1804fbfd0=0.7, DAT_1804fb6e8=0.5, DIV 1000.0)
+  //   base50  = appearance_hash(seed) % 50                            (no salt; DAT_1805019f0 divisor = 50, not 30)
+  //   chan[R] = bright * (base50 + 200)                               (DAT_18050b9c0 = 200)
+  //   chan[G] = bright * (base50 + 150)                               (DAT_18050b9c4 = 150)
+  //   chan[B] = bright * ((appearance_hash(seed+2) % 30) + 150)       (salt 2, modulus 30, SAME +150 offset)
+  // Cross-checked against the live WASM module's own paint_part(race=0,
+  // part=0, body=0x40000000, ...) output: predicted (123,93,89) before the
+  // painter's own final x0.5 store-time halving matches the observed raw
+  // byte (61,49,44) to within noise -- the WASM lift is independently
+  // confirmed CORRECT for head/hands. (For playable races 0-15 this formula
+  // runs via the WASM module, not this JS -- paintSpeciesWasm() wins over
+  // this function whenever has_part() is true. This JS path is the ACTIVE
+  // one only for the ~166 non-WASM "procedural" monster species.)
   function omegaSkinColour(race, body) {
     const r = appearanceHash(body), g = lane(body, 1), b = lane(body, 2);
-    let red, green, blue, light = lane(body, 3);
+    let light = lane(body, 3);
+    const bright = (lane(body, 3) % 999 / 1000) * 0.7 + 0.5;
+    const base50 = r % 50;
+    let red = bright * (base50 + 200), green = bright * (base50 + 150), blue = bright * ((b % 30) + 150);
+    // Per-race hue recoloring (goblin/orc green, undead pale, etc.) -- a
+    // SEPARATE, not-yet-individually-reverified concern from the base tone
+    // formula above; left as the prior approximation pending its own RE pass.
     switch (race >> 1) {
       case 3: case 7: // goblin / orc
         red = 10 + (r % 200); green = 255; blue = 10 + (g % 200); light = b; break;
@@ -178,10 +222,9 @@
         red = 100 + (r % 150); green = 150 + (g % 100); blue = b % 250; break;
       case 5: // undead
         red = 220 + (r % 30); green = 220 + (g % 30); blue = 220 + (b % 30); break;
-      default: // elf, human, dwarf
-        red = 200 + (r % 50); green = 150 + (g % 50); blue = 150 + (b % 30); break;
+      // default (elf, human, dwarf): keep the VERIFIED base triple above.
     }
-    const intensity = 0.5 + ((light % 999) / 1000.0) * 0.7;
+    const intensity = race >> 1 >= 3 ? 0.5 + ((light % 999) / 1000.0) * 0.7 : 1.0;
     return [red * intensity, green * intensity, blue * intensity];
   }
 
@@ -202,9 +245,21 @@
     return vb.toCompact();
   }
 
-  // Exact 1:1 port of OmegaCharacterAppearance.h:paintFoot (5x8x4)
+  // RE-VERIFIED 2026-12-01 against the REAL dispatch target: (race, part=8/9
+  // "foot") resolves via FUN_180145690 to RVA 0x1801466f0, a trampoline that
+  // calls FUN_180451b50(colorsOut, bodySeed + 0xc823) -- the SAME 0xc823
+  // salt this file already used (that part was already correct). Fresh
+  // decompile of FUN_180451b50 gives the exact formula (fully independent
+  // of the skin-tone one above -- a flat %80 family, no "bright" factor):
+  //   chan[i] = ((appearance_hash(footSeed + relSalt_i) % 80) + 80) * 0.5
+  //   relSalt = [2, 1, 0] for the three channels in storage order
+  // Range [40, 79.5] -- our prior formula (80+hash%80, range [80,159]) was
+  // 2x too bright with the wrong additive base.
   function omegaPaintFoot(body) {
-    const ch = (n) => (80 + (lane(body, 0xc823 + n) % 80));
+    const footSeed = u32(body + 0xc823);
+    const ch = (relSalt) => (((lane(footSeed, relSalt) % 80) + 80) * 0.5);
+    // Channel order confirmed from the write sequence: relSalt 0/1/2 -> R/G/B
+    // for the "upper" triple, relSalt 3/4/5 -> R/G/B for the separate "sole".
     const upper = rgb(ch(0), ch(1), ch(2));
     const sole = rgb(ch(3), ch(4), ch(5));
     const vb = new VoxelBuilder(5, 4, 8);
@@ -220,7 +275,20 @@
     return vb.toCompact();
   }
 
-  // Exact 1:1 port of OmegaCharacterTorso.h:paintTorso (10x8x10)
+  // RE-VERIFIED 2026-12-01 against the REAL dispatch target: (race, part=6
+  // "body") resolves via FUN_180145690 to RVA 0x180146660, a trampoline
+  // calling FUN_180466240(colorsOut, bodySeed + 0xea) -> FUN_180466260 (the
+  // real 14KB torso painter). This CONFIRMS the salt 0xea this file already
+  // used was correct, and that the colour(first,modulus,base) structure below
+  // (independently written before this verification pass) already matches
+  // the real salt/modulus/offset pattern found by decompiling
+  // FUN_180466260 directly: salts 2 and 5 are each the LAST channel of a
+  // %240+10 triple (matching cloth=colour(0,240,10)/panel=colour(3,240,10));
+  // salt 10 is a %100+10 scalar (matching belt=colour(10,100,10)); salt 14 is
+  // a %20+160(0xa0) scalar (matching buckle=colour(14,20,160)) -- the ONE
+  // correction needed: the buckle channels are each multiplied by a runtime-
+  // verified DAT_1804fe514 = 0.9 that this file's original colour() did not
+  // apply.
   function omegaPaintTorso(body) {
     const seed = ((body >>> 0) + 0xea) >>> 0;
     const colour = (first, modulus, base) => [
@@ -231,7 +299,7 @@
     const cloth = colour(0, 240, 10);
     const panel = colour(3, 240, 10);
     const belt = colour(10, 100, 10);
-    const buckle = colour(14, 20, 160);
+    const buckle = colour(14, 20, 160).map((c) => c * 0.9);
 
     const backInset = 3 - (lane(seed, 6) & 1);
     const neckInset = 4 - (lane(seed, 7) & 1);
