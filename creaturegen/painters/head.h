@@ -164,8 +164,10 @@ inline bool hasHair_025(unsigned race, std::uint32_t detail) {
 //     which females always call); those are unobservable, not a different gate.
 //     Zero false positives on the visible set.
 // Non-neutral requested expressions skip the coin (the cmovne). Other races do not
-// use this painter. The port has no 0.2.5 eyebrow geometry; this only decides the
-// expression value, it does not draw the brow.
+// use this painter. The value this returns is the EXPRESSION value only; the brow
+// voxel geometry itself is drawn by paintUndeadBrows025 in head.cpp (both sides,
+// four voxels each, whenever the brow path runs -- see the block header there for
+// the verified formulas and the box-relative placement).
 inline bool undeadAngryBrows_025(unsigned race, std::uint32_t body, std::uint8_t expression) {
     return (race == 10 || race == 11) && expression == 0 && (lane(body, 4) & 1) == 1;
 }
@@ -216,8 +218,20 @@ struct SkinColor {
 // (FUN_180147740) is hash%30+220 on salts 0/1/2. Both verified 2026-12-04.
 SkinColor getSkinColor(unsigned race, std::uint32_t body);
 
-// Get eye color (derived from detail seed)
-SkinColor getEyeColor(std::uint32_t detail);
+// Eye colour. Two rows are VERIFIED against the 0.2.5 bytes (findings
+// cwo-cgen-feature-colours-2026-12-04.md; re/verify_feature_colours.py):
+//   elf/human head painter FUN_1803c86b0 rolls the BODY seed --
+//     {hash(body)%240+10, hash(body+1)%240+10, hash(body+2)%240+10}, built at
+//     0x1803c8728..0x1803c876c (rdx = arg2 = body, from the closure call at
+//     0x1801463cb) and handed to the eye painter FUN_1803cb370 as colour A
+//     (lea rsi, [rsp+0x120] at 0x1803ca903; calls at 0x1803ca92c / 0x1803ca96f).
+//   dwarf head painter FUN_180400400 rolls the DETAIL seed -- r14d = arg3 =
+//     detail (mov r14d, r8d at 0x180400470; closure arg3 = ctx+0x14), the same
+//     %240+10 idiom at 0x180400562..0x1804005a4, colour A at &rsp+0x280 passed
+//     to FUN_1803cb370 at 0x1804033a1 / 0x1804033c9 (x=6/11, y=14).
+// Other races keep the port's own (unverified for 0.2.5) formula; their
+// painters' %240+10 sites exist in the corpus but were not re-disassembled.
+SkinColor getEyeColor(unsigned race, std::uint32_t body, std::uint32_t detail);
 
 // Get hair color
 SkinColor getHairColor(std::uint32_t body, std::uint32_t detail);
@@ -345,14 +359,17 @@ public:
         int expression;     // 0=neutral, 1=happy, etc.
     };
     
-    // Paint eyes and mouth onto grid.
+// Paint eyes and mouth onto grid.
     // expressionOverride >= 0 replaces the generic expression bit. The undead
     // neutral angry-brow gate (undeadAngryBrows_025) passes 2 (ANGRY) here.
-    void paint(VoxelGrid& grid, std::uint32_t seed, const Vec3f& skinColor,
-               int expressionOverride = -1);
+    // race/body are needed only for the verified 0.2.5 eye colour rows
+    // (getEyeColor): elf/human roll the BODY seed, dwarves the DETAIL seed.
+    void paint(VoxelGrid& grid, unsigned race, std::uint32_t body, std::uint32_t detail,
+               const Vec3f& skinColor, int expressionOverride = -1);
     
     // Calculate eye configuration from seed
-    EyeConfig calculateEyeConfig(std::uint32_t seed, bool isLeft);
+    EyeConfig calculateEyeConfig(unsigned race, std::uint32_t body, std::uint32_t detail,
+                                 bool isLeft);
     
 private:
     void paintEye(VoxelGrid& grid, const EyeConfig& cfg, bool isLeft);

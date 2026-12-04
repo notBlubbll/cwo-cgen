@@ -206,7 +206,18 @@ SkinColor getSkinColor(unsigned race, std::uint32_t body) {
     return SkinColor(red * intensity, green * intensity, blue * intensity);
 }
 
-SkinColor getEyeColor(std::uint32_t detail) {
+SkinColor getEyeColor(unsigned race, std::uint32_t body, std::uint32_t detail) {
+    // VERIFIED 0.2.5 rows (head.h declaration comment cites the exact sites):
+    //   races 0-3 (elf/human family -- the closure dispatch sends species 0-3 to
+    //     FUN_180146220 -> FUN_1803c86b0): hash(body+k)%240+10
+    //   races 4-5 (dwarf, FUN_1801471e0 -> FUN_180400400): hash(detail+k)%240+10
+    // Anything else keeps the port's own formula (UNVERIFIED for 0.2.5).
+    if (race < 4 || race / 2 == 2) {
+        const std::uint32_t s = (race / 2 == 2) ? detail : body;  // dwarf rolls detail
+        return SkinColor((float)(10 + lane(s, 0) % 240),
+                         (float)(10 + lane(s, 1) % 240),
+                         (float)(10 + lane(s, 2) % 240));
+    }
     // Eye color derived from detail seed
     // Pattern: base color + variation from seed
     std::uint32_t h = drawHash(detail + 0x100);
@@ -423,15 +434,16 @@ void FaceFeaturesPainter::paintFaceRegion(VoxelGrid& grid, PaintContext& ctx,
 // EyesMouthPainter (FUN_1804327f0)
 // ============================================================================
 
-void EyesMouthPainter::paint(VoxelGrid& grid, std::uint32_t seed, const Vec3f& skinColor,
+void EyesMouthPainter::paint(VoxelGrid& grid, unsigned race, std::uint32_t body,
+                             std::uint32_t detail, const Vec3f& skinColor,
                              int expressionOverride) {
     // Eye placement calculated from seed
     // Pattern from decompilation: symmetric placement with variations
     
-    std::uint32_t h0 = drawHash(seed);
-    std::uint32_t h1 = lane(seed, 1);
-    std::uint32_t h2 = lane(seed, 2);
-    std::uint32_t h3 = lane(seed, 0x15);  // Eye-specific offset
+    std::uint32_t h0 = drawHash(detail);
+    std::uint32_t h1 = lane(detail, 1);
+    std::uint32_t h2 = lane(detail, 2);
+    std::uint32_t h3 = lane(detail, 0x15);  // Eye-specific offset
     
     // Eye position offsets
     int eyeSpacing = 2 + ((h0 * 2) & 2);  // 2-4 spacing
@@ -442,8 +454,8 @@ void EyesMouthPainter::paint(VoxelGrid& grid, std::uint32_t seed, const Vec3f& s
     int eyeSize = 1 + (h3 % 3);  // 1-3
     
     // Calculate configurations
-    EyeConfig leftEye = calculateEyeConfig(seed, true);
-    EyeConfig rightEye = calculateEyeConfig(seed, false);
+    EyeConfig leftEye = calculateEyeConfig(race, body, detail, true);
+    EyeConfig rightEye = calculateEyeConfig(race, body, detail, false);
     if (expressionOverride >= 0) {
         leftEye.expression = expressionOverride;
         rightEye.expression = expressionOverride;
@@ -453,17 +465,20 @@ void EyesMouthPainter::paint(VoxelGrid& grid, std::uint32_t seed, const Vec3f& s
     paintEye(grid, leftEye, true);
     paintEye(grid, rightEye, false);
     
-    // Expression/mouth. The generic bit is the port's own, not Wollay's rule.
+// Expression/mouth. The generic bit is the port's own, not Wollay's rule.
     // Undead neutral heads pass expressionOverride = 2 when undeadAngryBrows_025 fires.
-    int expression = (expressionOverride >= 0) ? expressionOverride : (lane(seed, 0x16) & 1);
-    paintMouth(grid, seed, expression);
+    int expression = (expressionOverride >= 0) ? expressionOverride : (lane(detail, 0x16) & 1);
+    paintMouth(grid, detail, expression);
 }
 
-EyesMouthPainter::EyeConfig EyesMouthPainter::calculateEyeConfig(std::uint32_t seed, bool isLeft) {
+EyesMouthPainter::EyeConfig EyesMouthPainter::calculateEyeConfig(unsigned race,
+                                                                 std::uint32_t body,
+                                                                 std::uint32_t detail,
+                                                                 bool isLeft) {
     EyeConfig cfg;
     
-    std::uint32_t h = drawHash(seed + (isLeft ? 0x15 : 0x16));
-    std::uint32_t h2 = lane(seed, 0x17);
+    std::uint32_t h = drawHash(detail + (isLeft ? 0x15 : 0x16));
+    std::uint32_t h2 = lane(detail, 0x17);
     
     // Position offsets
     int centerX = 6;  // Approximate grid center
@@ -474,16 +489,21 @@ EyesMouthPainter::EyeConfig EyesMouthPainter::calculateEyeConfig(std::uint32_t s
     cfg.zOffset = 6 + ((h >> 8) & 1);
     cfg.size = 1 + (h % 3);
     
-    // Eye color
-    cfg.color = getEyeColor(seed);
-    cfg.expression = (lane(seed, 0x18) & 3);
+    // Eye color -- VERIFIED rows for elf/human (body seed) and dwarf (detail
+    // seed); other races keep the port's own formula. See getEyeColor.
+    cfg.color = getEyeColor(race, body, detail);
+    cfg.expression = (lane(detail, 0x18) & 3);
     
     return cfg;
 }
 
 void EyesMouthPainter::paintEye(VoxelGrid& grid, const EyeConfig& cfg, bool isLeft) {
-    // Eye white/sclera
-    RGB white{240, 240, 240};
+    // The eye voxels take the painter's colour argument. In the 0.2.5 binary
+    // FUN_1803cb370 scales it by 0.5 for its half-scale store; this port stores
+    // full-range bytes, so the raw colour is used (body_base.cpp:37-39).
+    // The sclera/pupil split is the port's own: the binary's eye-vs-pupil
+    // geometry is not decoded, only that this colour is the eye painter's input.
+    RGB eyeColor{cfg.color.toRGB()};
     
     // Paint eye based on size
     for (int dz = 0; dz < cfg.size; ++dz) {
@@ -493,7 +513,7 @@ void EyesMouthPainter::paintEye(VoxelGrid& grid, const EyeConfig& cfg, bool isLe
             int z = cfg.zOffset + dz;
             
             if (grid.inBounds(x, y, z)) {
-                grid.setVoxel(x, y, z, white);
+                grid.setVoxel(x, y, z, eyeColor);
             }
         }
     }
@@ -788,6 +808,99 @@ void SnoutPainter::paintNostrils(VoxelGrid& grid, const SkinColor& color) {
 }
 
 // ============================================================================
+// Undead angry brows -- FUN_1803cc960, reached only from the undead head
+// painter FUN_1803cdcb0 (races 10-11). VERIFIED against the 0.2.5 bytes
+// (re/verify_brow_voxels.py; findings cwo-cgen-undead-brow-voxels-2026-12-04.md):
+//   four voxels per brow, BOTH sides always, no per-side hash, no race/female
+//   test inside the painter; colour = the head painter's colour pointer x 0.75
+//   (0x1803d48a0 + 0x1803d48b8, both loads -> 0x1804fe5a0 = 0.75f).
+//   A blend at (outer, y, z)      = trunc((c*0.15 + existing*0.85*2) * 0.5)
+//   B solid at (centre, y, z)     = trunc(c * 0.5)
+//   C solid at (inner, y, z)      = trunc(c * 0.5)
+//   D solid at (outer, y, z - 1)  = trunc(c * 0.5)   [expression 2 only;
+//        expression 3 takes a different block at 0x1803ccc64 that is NOT yet
+//        decoded, so this port draws A/B/C for it but not D]
+//   The brow path runs unless (requested & 0xFB) == 1, i.e. requested 1 or 5
+//   draws the eyes twice instead (0x1803d475f cmp byte [rsp+0x94],1 / jne).
+//   Call z = (requested != 3) + uVar24 + yoff, yoff = DAT_18052ed78[req-2] for
+//   requested 2/3/4 (table {1,3,3}), else 2; uVar24 = 10-((hash(body)&1)+7)>>1.
+//
+// BINARY FRAME (its own undead volume): head box call (x=5, y=6, z=uVar24,
+// w=8, d=9) [0x1803ce242..0x1803ce269]; brow calls (6 or 11, 0xf, call_z)
+// [0x1803d4909 / 0x1803d4955] with mirrors 0 / 1 -> outer = centre +- 1.
+//
+// PORT FRAME (documented adaptation -- the port's head box is its own generic
+// (2,2,2,12,11,10), NOT the binary's undead box, so absolute literals cannot
+// be copied; the same box-RELATIVE invariants are used instead):
+//   * brow row = the box's face edge. The binary's face edge is box_y + d
+//     (its eyes sit there too, and its y axis runs back -> front); the port's
+//     face is on the LOW-y side (face composited at y=0, "Front of head";
+//     nostrils at y=1; eyes at the box's first rows), so the port's face edge
+//     is box_y - 1 = 1. The two frames' y axes are flipped.
+//   * brow z = box_z + 3 = 5 (binary: uVar24 + 3; the port's box base is a
+//     fixed 2 and carries no uVar24, so the brow does not move with the body
+//     seed here -- the binary varies the BOX position, not the offset).
+//   * centres = box centre +- 3 (binary literals 6 and 11 are box_x+1 and
+//     box_x+6 for its w=8 box, i.e. centre +- 3; the port's w=12 box keeps the
+//     spacing and the symmetry). x axes agree in direction in both frames.
+// BYTE SCALE: the binary stores HALF-scale bytes and the game unpacks x2; this
+// port stores full-range bytes (creaturegen/painters/body_base.cpp:37-39), so
+// every binary byte below is doubled at the store. The blend reads the port's
+// full-range existing byte as its half-scale equivalent (existing * 0.5).
+// The volume occupancy mask (cleared per paint) is handled by setVoxel, same
+// semantics as the binary's clear at 0x1803ccadc.
+// ============================================================================
+
+namespace {
+
+inline uint8_t browClampByte(float v) {
+    if (v < 0.0f) v = 0.0f;
+    if (v > 255.0f) v = 255.0f;
+    return (uint8_t)v;
+}
+
+// Binary solid write: byte = trunc(colour * 0.5), rendered x2.
+inline uint8_t browSolidByte(float channel) {
+    return browClampByte(2.0f * (float)(int)(channel * 0.5f));
+}
+
+// Binary blend write against the cell's current byte.
+inline uint8_t browBlendByte(float channel, uint8_t existing) {
+    float half = (float)existing * 0.5f;                 // port full-range -> binary half-scale
+    float b = (channel * 0.15f + half * 0.85f * 2.0f) * 0.5f;
+    return browClampByte(2.0f * (float)(int)b);
+}
+
+void paintUndeadBrows025(VoxelGrid& grid, const Vec3f& skin, uint8_t requested, bool angry) {
+    if ((requested & 0xFB) == 1) return;                  // requested 1 or 5: eyes twice, no brows
+    const int browY = 1;                                  // box_y - 1 (port face edge; see header)
+    const int yoffTable[3] = {1, 3, 3};                   // DAT_18052ed78, requested 2/3/4
+    int yoff = (requested >= 2 && requested <= 4) ? yoffTable[requested - 2] : 2;
+    const int browZ = 2 + (requested != 3 ? 1 : 0) + yoff; // box_z + (requested!=3) + yoff
+    const float c[3] = {skin.x * 0.75f, skin.y * 0.75f, skin.z * 0.75f};
+
+    const int centres[2] = {5, 11};                       // box centre (8) +- 3
+    for (int side = 0; side < 2; ++side) {
+        const int centre = centres[side];
+        const int outer = (side == 0) ? centre + 1 : centre - 1;  // mirror 0: x+1, mirror 1: x-1
+        const int inner = (side == 0) ? centre - 1 : centre + 1;
+        if (grid.inBounds(outer, browY, browZ)) {         // A: blend (bounds as in 0x1803cca43)
+            RGB ex = grid.getVoxel(outer, browY, browZ);
+            RGB blended{browBlendByte(c[0], ex.r), browBlendByte(c[1], ex.g),
+                        browBlendByte(c[2], ex.b)};
+            grid.setVoxel(outer, browY, browZ, blended);
+        }
+        const RGB solid{browSolidByte(c[0]), browSolidByte(c[1]), browSolidByte(c[2])};
+        grid.setVoxel(centre, browY, browZ, solid);       // B
+        grid.setVoxel(inner, browY, browZ, solid);        // C
+        if (angry)                                        // D: expression 2 only
+            grid.setVoxel(outer, browY, browZ - 1, solid);
+    }
+}
+
+} // namespace
+
+// ============================================================================
 // HeadPainter - Combined orchestrator
 // ============================================================================
 
@@ -813,16 +926,32 @@ HeadPainter::HeadResult HeadPainter::paint(unsigned race, std::uint32_t body,
     int faceOffsetZ = result.grid.height / 2;
     compositeGrid(result.grid, face, faceOffsetX, faceOffsetY, faceOffsetZ);
     
-    // 3. Add eyes and mouth.
+// 3. Add eyes and mouth.
     // 0.2.5 undead gate (VERIFIED, see undeadAngryBrows_025 in head.h): in a neutral
     // request, races 10-11 draw angry brows when lane(body, 4) & 1 == 1. Any other
-    // requested expression wins, and no other race uses this coin. The port has no
-    // eyebrow geometry, so the forced value is the expression passed to the eyes/mouth
-    // painter. variant is the requested expression (the closure's param_6).
+    // requested expression wins, and no other race uses this coin. The forced value
+    // is the expression handed to the eyes/mouth painter AND to the brow voxels below.
+    // variant is the requested expression (the closure's param_6).
     int expressionOverride = -1;
     if (undeadAngryBrows_025(race, body, variant))
         expressionOverride = 2; // ANGRY
-    eyesPainter.paint(result.grid, detail, baseColor, expressionOverride);
+    eyesPainter.paint(result.grid, race, body, detail, baseColor, expressionOverride);
+    
+// 3b. Undead brow VOXELS (FUN_1803cc960 geometry, both sides always; the
+    // formulas and gates are VERIFIED, the box-relative placement is a
+    // documented adaptation of the binary's absolute literals -- see the block
+    // header above). Drawn expression is 2 exactly when the neutral gate fired
+    // or the caller requested angry; that is the only case that gets the extra
+    // voxel one below the outer blend. Drawn after the eyes, before the hair,
+    // matching the binary's call order in FUN_1803cdcb0 (eyes 0x1803d47ee,
+    // brows 0x1803d4917/0x1803d4963, hair 0x1803d8c64). The port's snout
+    // composite (step 6) can therefore overwrite a brow voxel on some seeds --
+    // the same class of interaction the binary itself has (female hair covers
+    // the brow corner on some race-11 seeds), so it is kept, not re-ordered.
+    if (race == 10 || race == 11) {
+        int drawn = (expressionOverride >= 0) ? expressionOverride : (int)variant;
+        paintUndeadBrows025(result.grid, baseColor, variant, drawn == 2);
+    }
     
     // 4. Add ears/horns based on species
     if (hasLongEars(race)) {
