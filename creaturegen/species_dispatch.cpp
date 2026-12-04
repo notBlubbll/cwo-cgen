@@ -591,9 +591,11 @@ static const HandlerInfo HANDLER_INFO[NUM_HANDLER_CASES] = {
     { 0x1801453b9, "36 WATER_BUBBLE" }, // case 137
 };
 
-// Per-case render parameters. UNVERIFIED PLACEHOLDER: the real per-species paint
-// parameters live in FUN_180140e60's switch body (writes into a 252-byte struct at
-// +0x00..+0xF4) and have NOT been transcribed into this struct. Do not trust these values.
+// Per-case render parameters. UNVERIFIED PLACEHOLDER - do not trust these values.
+// This struct (scale / height / RGB / painterSet) is not the binary's record.
+// The real per-species colour writes of FUN_180140e60 are the kColourWrites
+// table in paint_params.cpp (byte-exact against the live 0.2.5 DLL). They are
+// not represented here, and these rows were not filled from the binary.
 static const SpeciesParams DEFAULT_PARAMS = { 1.0f, 0.0f, 0, 128, 128, 128, 0 };
 
 static const SpeciesParams CASE_PARAMS[NUM_HANDLER_CASES] = {

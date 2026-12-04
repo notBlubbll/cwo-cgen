@@ -250,7 +250,8 @@ int species_to_case(uint32_t species_id);
 // 4/5 shoulders, 6 body, 8/9 feet, 10/11 wings, 12 tail (7 is unused).
 bool procedural_species_has_part(uint32_t species_id, uint32_t part);
 
-// Species color/rendering parameters
+// UNVERIFIED placeholder. These fields are not the binary's 252-byte paint
+// record. Proven colour writes live in paint_params.cpp (kColourWrites).
 struct SpeciesParams {
     float scale;        // Body scale factor
     float height;       // Height offset

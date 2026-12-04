@@ -184,13 +184,16 @@ void apply_size_flags(float& width, float& height, uint32_t flags);
 
 /**
  * @brief Build the paint/transform parameter struct exactly like FUN_180140e60:
- *        prologue defaults -> species width/height -> size flags -> scale modulations.
+ *        prologue defaults -> species colour writes -> species width/height ->
+ *        size flags -> scale modulations.
  *
- * The per-species switch body (colour-slot writes per species) is NOT ported
- * yet: only the parts verified against the binary are performed. Species whose
- * width/height depend on the body seed (127, 128, 140, 142) use the verified
- * formulas; all other species take their values from creature_size.h, which was
- * verified bit-exact (10,962/10,962) against the live DLL.
+ * The per-species colour writes are the kColourWrites table in paint_params.cpp.
+ * Every entry was recovered from the live 0.2.5 DLL and checked byte-exact
+ * (see the 2026-12-04 findings). A write that could not be made exact is not
+ * in the table. Species whose width/height depend on the body seed (127, 128,
+ * 140, 142) use the verified formulas; all other species take their values
+ * from creature_size.h, which was verified bit-exact (10,962/10,962) against
+ * the live DLL.
  *
  * @param species   +0x04
  * @param bodySeed  +0x0c
