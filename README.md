@@ -11,7 +11,7 @@ This repository contains a C++ replication of Cube World's creature generation s
 Cube World generates most creatures procedurally at runtime using seeds; the rest are static `.cub` voxel models. This repository reverse-engineers that system. It has two implementations, and they do **not** have the same fidelity:
 
 - **`web/wasm/omega-025.wasm`** is a lift of the real 0.2.5 painter machine code. It reproduces the game's output byte for byte on the species it covers (see the coverage section below).
-- It is a reconstruction from decompiled code, not a byte-exact replica. Wollay's three published gates (human/elf baldness, dwarf baldness, undead angry brows) are now implemented; the undead port still does not draw the real eyebrow geometry, and its other seed offsets come mainly from the 0.2.1 build. See [docs/WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md).
+- It is a reconstruction from decompiled code, not a byte-exact replica. Wollay's three published gates (human/elf baldness, dwarf baldness, undead angry brows) are implemented, and the undead port now draws the real brow voxels too; its other seed offsets come mainly from the 0.2.1 build. See [docs/WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md).
 
 It allows you to:
 
@@ -154,7 +154,7 @@ struct BodyPartSlot {
 
 ## 🔍 Checked Against Wollay's Published Code
 
-Wollay published three creature-generation snippets on his [blog](https://wollay.com/blog/zombies-code-snippets-and-signature-abilities/). Each was checked against the real 0.2.5 DLL and against the hand-written port in `creaturegen/`. The snippets are real rules of the binary. The port implements all three gates (human/elf baldness, dwarf baldness, undead angry brows). The undead port sets the expression value only; it does not draw the real eyebrow geometry.
+Wollay published three creature-generation snippets on his [blog](https://wollay.com/blog/zombies-code-snippets-and-signature-abilities/). Each was checked against the real 0.2.5 DLL and against the hand-written port in `creaturegen/`. The snippets are real rules of the binary. The port implements all three gates (human/elf baldness, dwarf baldness, undead angry brows) and also draws the undead brow voxels.
 
 ### Undead Angry Faces (50%)
 **Wollay's code:**
@@ -165,7 +165,7 @@ if (fastRand(seed++) % 2 && expression == NEUTRAL) {
 ```
 
 **In the 0.2.5 binary:** present, in the Undead head painter (`RVA 0x3CDCB0`). At `0x1803d484d`, in the neutral expression the eyebrows are drawn angry when `appearance_hash(body_seed + 4) & 1 == 1`. A non-neutral expression always wins. Confirmed against the running DLL: symmetric difference 0 on race 10 (220 seeds) and on every race-11 seed whose brow voxel was still visible. Stepping the detail seed never flips it. An earlier claim that the bit was `lane(detail_seed, 8) & 1` is withdrawn. (The bit is `== 1`, not `== 0` — `cmove` keeps the requested expression when the bit is clear.)
-**In the port (`undeadAngryBrows_025` in `head.h`, called from `HeadPainter::paint`):** the same rule, applied only to races 10–11 and only when the requested expression is neutral. **Matches** (the port still has no 0.2.5 eyebrow geometry, so this sets the expression value rather than drawing the brow).
+**In the port (`undeadAngryBrows_025` in `head.h`, called from `HeadPainter::paint`):** the same rule, applied only to races 10–11 and only when the requested expression is neutral, plus the brow voxels in `paintUndeadBrows025` (four voxels per brow, both sides, the binary's blend/solid formulas). **Matches** (the formulas are verified; the placement is a documented box-relative adaptation to the port's own head box).
 
 ### Male Baldness (10%)
 **Wollay's code:**
