@@ -103,7 +103,7 @@ intensity = 0.5f + (light % 999) / 1000.0f * 0.7f;
 | Races | 0.2.5 RVA | Grid (`W×D×H`) | Key Decompiled Rules |
 |-------|-----------|----------------|----------------------|
 | Elf, Human, Mermaid, Merman | `0x3C86B0` | `18×20×16` | Male 10% bald (`lane(detail, 7) % 10 == 0` — confirmed exactly on 400 detail seeds), female always has hair + 4 dark `(1,1,1)` eyelash voxels + skin-tinted brows; outer ear = `skin*255 + (120,75,50)`, inner ear/cheek = `skin*255 + (110,60,40)` |
-| Undead | `0x3CDCB0` | `18×20×16` | 50% angry eyebrows in neutral mood (`lane(detail, 8) & 1` — confirmed on 400 detail seeds; overridden when `head_variant != 0`); 7 distinct `head_variant` states (`0..6`) |
+| Undead | `0x3CDCB0` | `18x20x16` | 50% angry eyebrows in neutral mood - rule found at instruction level (`0x1803d484d`: brow forced to ANGRY when `appearance_hash(x + 4) & 1 == 0`, neutral-only); **`x` is the head painter's `param_2`, i.e. the body seed per the closure, but this has NOT been confirmed against the running DLL** - see `WOLLAY_VERIFICATION.md` ss1 |
 | Goblin | `0x3DA010` | `18×22×18` | Wide pointed ears, spiky/mohawk hair variants |
 | Orc | `0x3EC1B0` | `18×20×16` | Tusks, heavy brow, large ears |
 | Dwarf | `0x400400` | `18×18×24` | Male ~50% bald (188 of 400 detail seeds bald; **the exact hash is not identified** — `lane(detail, 7) % 2 == 0` does *not* match the binary), beard geometry, goblin-style hair |

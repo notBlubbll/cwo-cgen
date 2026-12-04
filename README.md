@@ -109,7 +109,7 @@ Every creature's appearance is determined by **two** 32-bit seeds. In the real 0
 | **Body** | 0x44 (SlotsA) | Skin colour, hand/foot/body geometry, per-part scales, non-detail mob geometry |
 | **Detail** | 0x48 (SlotsB) | Hair, the baldness and angry-face gates, eyes/expression, slimes, crab and bat heads |
 
-Examples confirmed against the DLL: skin colour uses `lane(body_seed, 0..3)`; male baldness uses `lane(detail_seed, 7)`; the undead angry-eyebrow bit uses `lane(detail_seed, 8)`.
+Examples confirmed against the DLL: skin colour uses `lane(body_seed, 0..3)`; elf/human male baldness uses `lane(detail_seed, 7) % 10 == 0`; dwarf male baldness uses `lane(detail_seed, 9) & 3` and `lane(detail_seed, 10) & 1`. The undead angry-eyebrow rule is present in the binary but the seed it reads is not confirmed - see [docs/WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md).
 
 **Origin (0x4C) does NOT affect appearance!** It controls:
 - **Spawn location** (maps to world coordinates via `ForOrigin()`)
@@ -164,7 +164,7 @@ if (fastRand(seed++) % 2 && expression == NEUTRAL) {
 }
 ```
 
-**In the 0.2.5 binary:** present, in the Undead head painter (`RVA 0x3CDCB0`). The bit is `lane(detail_seed, 8) & 1`; a non-neutral expression overrides it. Confirmed by decompile and by a 400-seed oracle run.
+**In the 0.2.5 binary:** present, in the Undead head painter (`RVA 0x3CDCB0`). Read at instruction level (`0x1803d484d`): in the neutral expression the eyebrows are drawn angry when `appearance_hash(x + 4) & 1 == 0`, and a non-neutral expression always wins. `x` is the painter's second argument, which the closure fills with the body seed. **This has not been confirmed against the running DLL**: six oracle runs put the effect at roughly 50/50 and neutral-only, as the code says, but none could tie it to a specific seed. An earlier claim here that the bit was `lane(detail_seed, 8) & 1` is withdrawn.
 **In the port (`head.cpp:404`):** `int expression = (lane(seed, 0x16) & 1);` — a different salt, applied to every species, with no undead or neutral-expression condition. **Not implemented.**
 
 ### Male Baldness (10%)

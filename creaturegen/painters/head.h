@@ -102,18 +102,36 @@ inline std::uint32_t lane(std::uint32_t seed, std::uint32_t offset) {
 // The roll uses the DETAIL seed with salt 7 -- not the body seed, and not salt 0xEA. (The
 // body-seed / 0xEA hair salt used elsewhere in this file came from the 0.2.1 lambda docs.)
 //
-// Dwarf (races 4-5, painter FUN_180400400): a baldness gate exists (raw disasm
-// 0x1804026c5..0x1804026f9: hash(detail+9) & 3, then hash(detail+10) & 1, around the single
-// hair call at 0x180402809), but its exact predicate is UNVERIFIED: no simple predicate on
-// those two salts reproduces the oracle's bald set (best symmetric difference 43/400). The
-// dwarf branch below therefore keeps the previous (unconditional) behaviour and is NOT
-// binary-accurate.
+// Dwarf (races 4-5, painter FUN_180400400): VERIFIED 2026-12-04.
+// Raw disassembly of the gate (0x1804026c5..0x180402901). Let d = detail seed:
+//     (hash(d+9) & 3) == 0                 -> HAIR   painter FUN_1803c4670, hair seed d+10   [branch A]
+//     else (hash(d+10) & 1) == 0            -> HAIR   painter FUN_1803c4670, hair seed d+11   [branch B]
+//     else (the bit is 1)                  -> OTHER  painter FUN_1803d91a0, seed d+12         [branch C]
+// Only ONE of these three outcomes is bald, and it is branch B -- the branch that calls the hair
+// painter yet ends up with no hair. This was settled against the oracle (real DLL, race 4, 400
+// detail seeds, body seed fixed) WITHOUT relying on a colour classifier:
+//   * every one of branch B's 150 seeds has a flat, fixed 26-voxel skin cap as its top slab (0
+//     exceptions) -- a bald head;
+//   * branch A (99 seeds) carries a full cap of 44 voxels in a seed-dependent colour -- hair;
+//   * branch C (151 seeds) carries a small tuft of 1..30 voxels in a seed-dependent colour --
+//     the "goblin haircut" Wollay mentions, NOT bald. (FUN_1803d91a0 is that hair painter.)
+// So a dwarf male is bald iff  (hash(d+9) & 3) != 0  AND  (hash(d+10) & 1) == 0   -> 150/400 = 37.5%.
+// An earlier pass reported "188/400 (47%) bald, predicate unverified" -- that figure came from a
+// classifier which labelled any head whose top slab was skin-coloured as bald; 38 branch-C heads
+// end in a skin-coloured cap ABOVE the tuft and were miscounted. Females (race 5) bypass the
+// gate and are never bald (0/400).
+// NOTE: this port only gates WHETHER hair is drawn. Its own hair shape/colour is still the port's
+// (seeded from body + 0xEA) and does not reproduce the game's three dwarf hairstyles.
 inline bool hasHair_025(unsigned race, std::uint32_t detail) {
     const bool female = (race % 2) == 1;      // even id = male, odd id = female (0.2.5 oracle)
     if (race <= 3) {                          // elf (0,1) / human (2,3): VERIFIED rule
         return female || (lane(detail, 7) % 10) != 0;
     }
-    return true;                              // dwarf (4,5): predicate UNVERIFIED
+    if (race <= 5) {                          // dwarf (4,5): VERIFIED rule (see above)
+        // bald exactly on branch B: the (d+9)&3 test fails, then the (d+10)&1 coin lands on 0.
+        return female || ((lane(detail, 9) & 3) == 0) || ((lane(detail, 10) & 1) != 0);
+    }
+    return true;
 }
 
 // Brightness variation hash (per-voxel noise factor).

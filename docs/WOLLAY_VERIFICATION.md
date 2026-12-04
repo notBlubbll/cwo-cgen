@@ -49,8 +49,9 @@ FUN_1803cc960(param_1, 0xb, 0xf, (int)local_2c8, puVar70, bVar22, 1);  // right 
 
 * `param_6` is the expression variant (`0` = neutral). `% 2` appears as `& 1`; `expression == NEUTRAL` appears as the `param_6 != 0` override.
 * `FUN_1803cc960` (RVA `0x3CC960`, the eyebrow painter) takes the expression as its 6th argument and draws raised brows for `1`/`4`, slanted-outward for `3` and the angry slant for `2`. It contains no hash of its own, so the whole rule is in the caller.
-* **Oracle check (2026-12-03):** the Undead head was painted through the real dispatcher (`RVA 0x145690`, slot 0) for 400 `detail_seed` values with `body_seed = 0x62B3F1E4`. The number of voxels differing between the neutral (`variant 0`) and angry (`variant 2`) head falls into two clean bands. The low band — seeds whose *neutral* head already has angry brows — is **exactly** the set `lane(detail_seed, 8) & 1 == 1` (symmetric difference 0 over 400 seeds, 203/400, i.e. the intended 50/50). This holds for both Undead male (`#10`, bands 80–84 vs 97–102 differing voxels) and Undead female (`#11`, bands 56–60 vs 70–75), so the rule is applied to both undead genders.
-* So the hashed value is `appearance_hash(detail_seed + 8)`, salt `8`.
+* **Which value is hashed — NOT settled (corrected 2026-12-04).** The raw disassembly says the gate hashes `[rsp + 0x138]`, which at that point holds `param_2 + 4` (`lea ebp,[rdx + 4]` at `0x1803cde57`, stored to the slot at `0x1803cde8b`; the slot is only rewritten at `0x1803d4bcf`, after the gate has read it). The closure `FUN_180147740` passes the **body** seed as `param_2`. So the gate reads `appearance_hash(body_seed + 4)`, not a detail seed and not salt `8`.
+* **The earlier oracle claim is withdrawn.** This section previously said the bald set was "exactly `lane(detail_seed, 8) & 1 == 1`, symmetric difference 0 over 400 seeds". That predicate contradicts the disassembly, and six further oracle runs on 2026-12-04 could not reproduce it or any other single-seed predicate: every candidate scored at chance (symmetric differences of roughly half the sample). What those runs did establish is that the effect is real, roughly **50/50** and **neutral-only**, which is what the disassembly's `test cl,1` and `cmovne` show.
+* Full account of what was tried and why it stopped: `CWO\.opencode-findings\cwo-cgen-undead-angry-unconfirmed-2026-12-04.md`.
 
 ### The hand port (`creaturegen/painters/head.cpp`)
 
@@ -68,7 +69,7 @@ cfg.expression = (lane(seed, 0x18) & 3);
 
 This is **not** Wollay's rule:
 
-* It uses salt `0x16` and `0x18`; the binary's angry gate uses salt `8`.
+* It uses salt `0x16` and `0x18`; the binary's angry gate hashes a seed with salt `4` (see above).
 * It is applied in the shared `EyesMouthPainter`, i.e. to **every** species, with no `species == UNDEAD` condition and no `expression == NEUTRAL` condition.
 * The binary expresses the rule in the *eyebrow* painter argument, not as a mouth variant.
 
@@ -76,12 +77,12 @@ This is **not** Wollay's rule:
 
 | Aspect | Wollay | Real 0.2.5 binary | Hand port |
 |--------|--------|-------------------|-----------|
-| Random function | `fastRand(seed++)` | `appearance_hash(detail_seed + 8)` | `lane(seed, 0x16)` — different salt, different meaning |
-| Probability | `% 2` = 50% | `& 1` — 50% (109/200 observed) | `& 1` — 50%, but of the wrong thing |
+| Random function | `fastRand(seed++)` | `appearance_hash(x + 4)` where `x` is `param_2` of the head painter (the body seed, per the closure) — **not confirmed against the running DLL** | `lane(seed, 0x16)` — different salt, different meaning |
+| Probability | `% 2` = 50% | `& 1` — 50 % (about half the seeds in every oracle run) | `& 1` — 50 %, but of the wrong thing |
 | `expression == NEUTRAL` | yes | yes — `param_6 != 0` override | **not implemented** |
 | Undead-only | yes | yes — the code lives in the Undead painter | **no** — all species |
 
-**STATUS: CONFIRMED IN BINARY. PORT GAP — the hand port has no undead-specific angry-eyebrow rule; `head.cpp:404` is a generic expression bit with a different salt.**
+**STATUS: RULE CONFIRMED IN BINARY (gate found and read at instruction level); THE SEED IT HASHES IS NOT CONFIRMED. PORT GAP — the hand port has no undead-specific angry-eyebrow rule; `head.cpp:404` is a generic expression bit with a different salt. Not implemented, because a gate that could not be verified would be a guess.**
 
 ---
 
@@ -127,7 +128,11 @@ inline bool hasHair_025(unsigned race, std::uint32_t detail) {
     if (race <= 3) {                          // elf (0,1) / human (2,3): VERIFIED rule
         return female || (lane(detail, 7) % 10) != 0;
     }
-    return true;                              // dwarf (4,5): predicate UNVERIFIED
+    if (race <= 5) {                          // dwarf (4,5): VERIFIED rule (see above)
+        // bald exactly on branch B: the (d+9)&3 test fails, then the (d+10)&1 coin lands on 0.
+        return female || ((lane(detail, 9) & 3) == 0) || ((lane(detail, 10) & 1) != 0);
+    }
+    return true;
 }
 ```
 
@@ -163,17 +168,29 @@ if (fastRand(seed++) % 2) {
 
 **Wollay's comment:** *"And even half of dwarf men. (They still have goblin haircuts, still need to change that)"*
 
-### Evidence from the real 0.2.5 binary — GATE CONFIRMED, EXACT PREDICATE NOT IDENTIFIED
+### Evidence from the real 0.2.5 binary — CONFIRMED IN BINARY (predicate settled 2026-12-04)
 
-* **Oracle check (2026-12-03):** Dwarf heads (`#4` male, `#5` female) were painted the same way, 400 `detail_seed` values, `body_seed` fixed.
-  * Dwarf **male**: bald on **188 / 400** detail seeds (47%).
-  * Dwarf **female**: bald on **0 / 400** seeds.
-  * Bald status does not change with `body_seed` (checked for several `body_seed` values on bald and non-bald detail seeds). So, like the human rule, the gate is driven by the detail seed.
-* **What is not known:** the exact hash. The observed bald set does **not** equal `lane(d, salt) % m == r` or `lane(d, salt) & mask == r` for any salt up to `0x20000` and small moduli, nor any two-hash XOR/add/sub/mul combination of small salts. In particular:
-  * `lane(d, 7) % 2 == 0` — the formula written in `CHAR_TGEN_RULES.md` §4 — predicts 196/400 bald, but it is bald on the *opposite* seeds from the binary: the symmetric difference is 200 of 400, i.e. it disagrees on half the seeds. **It is not the binary's rule.**
-  * `lane(d, 8) & 1 == 1` — the undead angry bit — predicts 203/400 and also does not match.
-  * the label shown by the web inspector (`cgen.js`: `hHair % 2`, with `hHair = lane(body, 0xEA)`) uses the body seed, which the oracle shows does **not** control baldness. The inspector label is a UI guess, not the binary's rule.
-* The Dwarf head painter `FUN_180400400` (RVA `0x400400`, size 47,163 bytes) was decompiled. It contains the baldness gate somewhere in ~5,000 lines, but the branch was not located in the decompiler output; the `% 2` will not appear literally.
+The dwarf head painter `FUN_180400400` (RVA `0x400400`) has a three-way gate. The raw disassembly of the branch that leads to the hair call is at `0x1804026c5..0x180402901`. With `d` = the detail seed:
+
+| Condition (evaluated in this order) | Painter called | Hair seed | What the head looks like |
+|---|---|---|---|
+| `(appearance_hash(d + 9) & 3) == 0` | `FUN_1803c4670` (hair) | `d + 10` | full head of hair |
+| otherwise, if `(appearance_hash(d + 10) & 1) == 0` | `FUN_1803c4670` (hair) | `d + 11` | **bald** |
+| otherwise (the bit is 1) | `FUN_1803d91a0` | `d + 12` | a small tuft ("goblin haircut") |
+
+The `% 2` in Wollay's snippet is the second test. His `goblinHair()` is most likely the third row: it is the branch that does not use the ordinary hair painter.
+
+Which of the three outcomes is bald was settled against the oracle (real DLL via RVA `0x145690`, race `#4`, 400 `detail_seed` values, `body_seed` fixed), by looking at the shape of the head rather than its colours:
+
+* **Second row (150 seeds):** every one has a flat top slab of exactly 26 voxels in one fixed skin colour. There are no exceptions. This is the bald head.
+* **First row (99 seeds):** the top slab is a 44-voxel cap whose colour depends on the seed. This is hair.
+* **Third row (151 seeds):** the top slab is only 1 to 30 voxels, in a seed-dependent colour. This is the tuft, not a bald head.
+
+So a male dwarf is bald exactly when `(appearance_hash(d + 9) & 3) != 0` **and** `(appearance_hash(d + 10) & 1) == 0`: **150 of 400 seeds (37.5 %)**. The other 62.5 % have hair: 99 a full head and 151 the tuft.
+
+Females (`#5`) bypass the gate: 0 of 400 are bald. Bald status does not change with `body_seed`.
+
+**Correction of the 2026-12-03 figure.** An earlier version of this section reported 188/400 (47 %) bald and "exact predicate not identified". That count came from a classifier which called a head bald whenever its top slab was skin-coloured. 38 of the tuft heads end in a skin-coloured cap *above* the tuft and were counted as bald by mistake. The 47 % figure and the statement that no predicate could be found are both withdrawn. The rate is 37.5 %, not the 50 % implied by Wollay's comment "half of dwarf men", at least in 0.2.5.
 
 ### The hand port (`creaturegen/painters/head.cpp`)
 
@@ -194,21 +211,23 @@ HairPainter::HairStyle HairPainter::calculateStyle(std::uint32_t seed) {
 }
 ```
 
-This function only picks a hairstyle for hair that is always drawn (`head.cpp:776-791`, above). It is not a baldness check, and `style.style = h2 % 3` is not known to correspond to Wollay's `goblinHair()`.
+This function only picks a hairstyle; it is not a baldness check, and `style.style = h2 % 3` is not known to correspond to Wollay's `goblinHair()`.
 
-Dwarves go through the same hair block, and `hasHair_025` returns `true` for them unconditionally (`head.h:113`, commented "dwarf: predicate UNVERIFIED"). So the port draws hair for every dwarf, male or female.
+**The dwarf gate was added on 2026-12-04.** `hasHair_025(race, detail)` in `head.h` now returns, for dwarves, `female || (lane(detail, 9) & 3) == 0 || (lane(detail, 10) & 1) != 0`, which is the second row of the table above negated. The compiled gate was compared with the oracle over the same 400 seeds: the set of bald dwarf males is **identical** (150/400, symmetric difference 0), and dwarf females always have hair (400/400).
+
+What the port still does **not** reproduce for dwarves: the *shape* of the hair. The binary has two different looks for a dwarf who is not bald (a full head, and the tuft drawn by `FUN_1803d91a0`), chosen by the first test. The port always draws its own hair style, seeded from `body + 0xea`. So it now agrees with the game about *whether* a dwarf is bald, but not about *what hair* he has.
 
 ### Analysis
 
-| Aspect | Wollay | Real 0.2.5 binary | Hand port (as of 2026-12-03) |
+| Aspect | Wollay | Real 0.2.5 binary | Hand port (as of 2026-12-04) |
 |--------|--------|-------------------|------------------------------|
-| Probability | `% 2` = 50% | 188/400 = 47% bald (400-seed sample) | **none** — 0% bald |
-| Predicate | `fastRand(seed) % 2` | detail-seeded; **exact predicate not identified** (not `lane(d,7) % 2`) | — |
-| Females | hair always (Wollay's snippet is in a male-only branch) | 0/400 bald | hair always |
-| Hair type | `goblinHair()` | not checked | `style.style = h2 % 3` — **unverified** that this is the same thing |
+| Probability | `% 2` = 50% | 150/400 = 37.5 % bald (the `% 2` test is taken only when `(hash(d+9) & 3) != 0`) | same rule — 150/400, exact set match |
+| Predicate | `fastRand(seed) % 2` | bald iff `(hash(d+9) & 3) != 0` **and** `(hash(d+10) & 1) == 0` | same rule — matches |
+| Females | hair always (Wollay's snippet is in a male-only branch) | 0/400 bald | hair always (400/400) |
+| Hair type | `goblinHair()` | second painter `FUN_1803d91a0` (small tuft) — **likely** `goblinHair()`, not proven | **not reproduced** — the port draws one hair style for both non-bald outcomes |
 | Gradient | `setGradient(hairColor1, z - 4, …)` | not checked | **unverified** |
 
-**STATUS: GATE CONFIRMED IN BINARY (≈47% of detail seeds, males only). PORT GAP — the hand port has no dwarf baldness gate. The binary's exact predicate is UNVERIFIED; settling it needs the gate to be located in `FUN_180400400` (e.g. a targeted disassembly of the branches around the hair-painting block).**
+**STATUS: CONFIRMED IN BINARY. The port's baldness gate now MATCHES the binary (added 2026-12-04; exact over 400 seeds). The port does not reproduce the game's two different dwarf hair styles, and its hair colour/style seed is UNVERIFIED.**
 
 ---
 
@@ -248,11 +267,11 @@ Wollay's `seed++` means each call consumes the next seed value. In the binary th
 
 | Species | Feature | Wollay | Real 0.2.5 binary | Hand port (2026-12-03) |
 |---------|---------|--------|-------------------|-------------------------|
-| Undead | Angry expression in neutral mood | `fastRand(seed) % 2` | `lane(detail, 8) & 1` — **confirmed** | generic expression bit, salt `0x16` — **gap** |
+| Undead | Angry expression in neutral mood | `fastRand(seed) % 2` | Rule found at instruction level (`RVA 0x3CDCB0`, `0x1803d484d`): brow forced to ANGRY in neutral when `appearance_hash(x + 4) & 1 == 0`, where `x` is the head painter's `param_2` (the body seed, per the closure). **Which seed `x` is has not been confirmed against the running DLL** | generic expression bit, salt `0x16` - **not implemented** |
 | Human male | Bald | `fastRand(seed) % 10` → 10% | `lane(detail, 7) % 10 == 0` — 42/400, **confirmed** | same rule in `hasHair_025` — **matches** |
 | Elf male | Bald | not mentioned by Wollay | same as human male — **confirmed by oracle** | same rule in `hasHair_025` — **matches** |
-| Dwarf male | Bald | `fastRand(seed) % 2` → 50% | 188/400 — gate **confirmed**, predicate **not identified** | hair always — **gap** |
-| Dwarf male | Goblin haircut | `goblinHair()` | **unverified** | `style.style` — **unverified** |
+| Dwarf male | Bald | `fastRand(seed) % 2` → 50% | 150/400 (37.5%) - bald iff `(hash(d+9) & 3) != 0` **and** `(hash(d+10) & 1) == 0` - **confirmed** | same rule - **matches** (exact over 400 seeds) |
+| Dwarf male | Goblin haircut | `goblinHair()` | painter `FUN_1803d91a0` draws a small tuft - **likely** `goblinHair()`, not proven | **not reproduced** - one hair style for both non-bald outcomes |
 
 ---
 
@@ -288,9 +307,9 @@ These salts (`0xEA`, `0x3D7`, `0xC823`) are what the **port** uses. They were ta
 
 | Snippet | In the real 0.2.5 binary | In the hand port (2026-12-03) |
 |---------|--------------------------|---------------------------------|
-| 1. Undead angry faces (50%) | **Confirmed** — `lane(detail, 8) & 1`, overridden by a non-neutral expression | **Not implemented** (only a generic expression bit) |
+| 1. Undead angry faces (50%) | **Rule confirmed** at instruction level (neutral-only, 50/50); the **seed it reads is not confirmed** against the DLL | **Not implemented** (only a generic expression bit) |
 | 2. Human male baldness (10%) | **Confirmed** — `lane(detail, 7) % 10 == 0` | **Implemented** — same rule in `hasHair_025` (added 2026-12-03); hair seed and bald head shape unverified |
-| 3. Dwarf male baldness (50%) | **Gate confirmed** (47% of 400 seeds); exact predicate **not identified** | **Not implemented** (hair always drawn) |
+| 3. Dwarf male baldness (50%) | **Confirmed** - 150/400 (37.5%); bald iff `(hash(d+9) & 3) != 0` **and** `(hash(d+10) & 1) == 0` | **Baldness gate implemented** (2026-12-04, exact); the two non-bald hair styles are **not reproduced** |
 
 So Wollay's three snippets are all real rules of the game binary. The 2026-11-28 revision of this document called them "verified" against our port when the port implemented none of them; that claim was retracted. One of the three has since been implemented, and it matches.
 
