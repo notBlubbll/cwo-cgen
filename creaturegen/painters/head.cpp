@@ -72,6 +72,18 @@ void VoxelGrid::clear() {
     std::fill(mask.begin(), mask.end(), 0ULL);
 }
 
+void VoxelGrid::growHeight(uint32_t newHeight) {
+    if (newHeight <= height) return;
+    VoxelGrid grown(width, depth, newHeight);
+    for (uint32_t z = 0; z < height; ++z)
+        for (uint32_t y = 0; y < depth; ++y)
+            for (uint32_t x = 0; x < width; ++x) {
+                RGB c = getVoxel((int)x, (int)y, (int)z);
+                if (!c.isEmpty()) grown.setVoxel((int)x, (int)y, (int)z, c);
+            }
+    *this = std::move(grown);
+}
+
 void VoxelGrid::setVoxel(int x, int y, int z, RGB color) {
     if (!inBounds(x, y, z)) return;
     size_t idx = index(x, y, z);
@@ -774,15 +786,47 @@ HeadPainter::HeadResult HeadPainter::paint(unsigned race, std::uint32_t body,
     }
     
     // 5. Add hair (if applicable)
-    if (race < 6 || race >= 14) {  // Humanoids and orcs
+    // 0.2.5 gate (VERIFIED, see hasHair_025 in head.h): elf/human males are bald when
+    // lane(detail, 7) % 10 == 0; females always have hair. The hair STYLE/colour seed below
+    // (body + 0xea) is the port's pre-existing 0.2.1-derived value and is UNVERIFIED for 0.2.5
+    // (the real painter FUN_1803c4670 is seeded from the detail seed: detail+7 / detail+8).
+    if ((race < 6 || race >= 14) && hasHair_025(race, detail)) {  // Humanoids and orcs
         SkinColor hairColor = getHairColor(body, detail);
         Vec3f hc{hairColor.r, hairColor.g, hairColor.b};
         VoxelGrid hair = hairPainter.paint(body + 0xea, hc);
         
-        // Hair goes on top of head
-        int hairOffsetZ = result.grid.height - 2;
-        int hairOffsetX = (result.grid.width - hair.width) / 2;
-        int hairOffsetY = (result.grid.depth - hair.depth) / 2;
+        // Seat the hair cap on the skull. PORT-INTERNAL FIX (2026-12-03): the previous anchor
+        // `height - 2` put the hair grid's *bottom* (its widest slab) two slabs above the
+        // head's top occupied slab, so the whole hair volume extended past the grid and ZERO
+        // hair voxels were ever written (verified with a probe: 0 of 879 in bounds). The hair
+        // volume is a cap -- widest at its z=3..5, narrowing upward -- so it is now placed with
+        // that widest slab one above the head's top occupied slab. The hair GEOMETRY itself is
+        // still the port's own and does NOT match the real 0.2.5 painter FUN_1803c4670.
+        int headTop = -1;
+        for (int z = (int)result.grid.height - 1; z >= 0 && headTop < 0; --z) {
+            for (uint32_t y = 0; y < result.grid.depth && headTop < 0; ++y) {
+                for (uint32_t x = 0; x < result.grid.width; ++x) {
+                    if (!result.grid.getVoxel((int)x, (int)y, z).isEmpty()) { headTop = z; break; }
+                }
+            }
+        }
+        // First occupied slab of the hair volume (normally z=3).
+        int hairBase = -1;
+        for (uint32_t z = 0; z < hair.height && hairBase < 0; ++z) {
+            for (uint32_t y = 0; y < hair.depth && hairBase < 0; ++y) {
+                for (uint32_t x = 0; x < hair.width; ++x) {
+                    if (!hair.getVoxel((int)x, (int)y, (int)z).isEmpty()) { hairBase = (int)z; break; }
+                }
+            }
+        }
+        if (headTop < 0) headTop = (int)result.grid.height - 1;
+        if (hairBase < 0) hairBase = 0;
+        int hairOffsetZ = headTop + 1 - hairBase;
+        int hairOffsetX = (result.grid.width - (int)hair.width) / 2;
+        int hairOffsetY = (result.grid.depth - (int)hair.depth) / 2;
+        // Make room above the skull so the cap is not clipped by the grid's top edge.
+        int needed = hairOffsetZ + (int)hair.height;
+        if (needed > (int)result.grid.height) result.grid.growHeight((uint32_t)needed);
         compositeGrid(result.grid, hair, hairOffsetX, hairOffsetY, hairOffsetZ);
     }
     

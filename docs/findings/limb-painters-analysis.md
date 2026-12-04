@@ -2,7 +2,7 @@
 
 ## Overview
 
-Reverse-engineered the limb painter functions from `cubeworld-avx2.dll` (hash: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2) in the region `0x180416850..0x18044CCA0`.
+Reverse-engineered the limb painter functions from `cubeworld-avx2.dll` (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy release-folder label, not a file hash) in the region `0x180416850..0x18044CCA0`.
 
 ## Functions Analyzed
 

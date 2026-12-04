@@ -1,8 +1,10 @@
 # Head and Face Painters - Comprehensive Decompilation Documentation
 
-**Binary:** `cubeworld-avx2.dll` (SHA256: c5c08b24...)  
+**Binary:** `cubeworld-avx2.dll` (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy release-folder label, not a file hash)  
 **Analysis Date:** 2026-11-28  
-**Status:** Verified against binary decompilation
+**Status:** Notes from a decompilation of the 0.2.1 build; see the build note below
+
+**Build note (2026-12-03):** every painter function addressed here (`FUN_18042ac30`, `FUN_1804309d0`, `FUN_1804327f0`, `FUN_180421c20`, `FUN_180439ef0`, `FUN_18043ad80`, …) is from the **0.2.1** build (`re\v021\cubeworld-avx2.dll`, SHA256 `bc312b1943554c991ac81ae1f4b54b15a734c7ca5295562e2046fddc07b5a3d4`): 14 of the 17 addresses cited are function starts in 0.2.1 and 3 are in 0.2.5. In 0.2.5 the playable head painters are at other addresses (`0x1803C86B0` Elf/Human, `0x1803CDCB0` Undead, `0x180400400` Dwarf, …; see `CHAR_TGEN_RULES.md` §4). The "Wollay's Rules" section below says the baldness and angry-face gates were **not found**; they have since been located in the 0.2.5 painters — see `WOLLAY_VERIFICATION.md`. The summary table at the end compares the hand port with the 0.2.1 decompilation, not with 0.2.5.
 
 ---
 

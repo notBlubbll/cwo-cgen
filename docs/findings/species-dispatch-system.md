@@ -1,6 +1,6 @@
 # Cube World Species Dispatch System RE
 
-**Binary:** `cubeworld-avx2.dll` (SHA256: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2)  
+**Binary:** `cubeworld-avx2.dll` (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy release-folder label, not a file hash)  
 **Image Base:** 0x180000000  
 **Analysis Date:** 2026-11-28
 
@@ -30,9 +30,9 @@ Several species share identical rendering parameters:
 - **2 species each:** GOBLIN_F/ORC_F, LIZARDMAN/ZOMBIE, GOLD_DEPOSIT/GOLEM, etc.
 
 ### CreatureModels Data
-Extracted **203 creature models** from embedded `CreatureModels025.json` resource:
+Extracted **203 creature models** (the record for this is `creaturegen/creature_models.json`; an earlier revision of this report named an embedded `CreatureModels025.json` resource, and no file of that name exists in this repository):
 - Model number = `2 * race + lowBit`
-- Species IDs 4-200 are valid for creaturegen dispatch
+- Species IDs 4-200 are valid for creaturegen dispatch *(correction 2026-12-03: the real 0.2.5 dispatcher accepts IDs **4..202** — `cmp r10d, 0xc6` after subtracting 4 — with 199 table entries and 137 handlers plus a default, at table VA `0x180506C10`. The "4-200 / 175 handlers / jump table at `0x4ECB14`" figures in this report came from the 0.2.1-era analysis and are wrong for 0.2.5. See `docs/SPECIES_TABLE.md`.)*
 - Names include female variants ("(f)"), environment objects (deposits, plants), etc.
 
 ## Generated Files

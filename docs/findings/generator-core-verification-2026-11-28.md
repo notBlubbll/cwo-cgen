@@ -1,8 +1,10 @@
 # Generator Core Verification Report
 
 **Date:** 2026-11-28  
-**Binary:** cubeworld-avx2.dll (SHA256: c5c08b24fcc)  
+**Binary:** cubeworld-avx2.dll (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy release-folder label, not a file hash)  
 **Task:** Verify main generator function against binary and document orchestration
+
+> **Correction (2026-12-03).** Where this report repeats "cases 4-200 with 175 unique handlers" (and the jump table at `0x4ECB14`), those figures are wrong for 0.2.5: the real table is at VA `0x180506C10`, covers IDs **4..202**, and has **137 handlers plus one default**. The statement that the generator is "structurally correct" was an assessment against the 0.2.1 decompilation; no output-level comparison of the hand port against the game exists. See `docs/SPECIES_TABLE.md` and `docs/WOLLAY_VERIFICATION.md`.
 
 ## Summary
 

@@ -1,7 +1,14 @@
 #pragma once
-// Auto-generated species dispatch system for Cube World 0.2.5
-// Species ID range: 4-200 (197 valid species)
-// Generated from cubeworld-avx2.dll jump table at RVA 0x4ECB14
+// Species dispatch system for the REAL Cube World Omega 0.2.5 build.
+// Species ID range handled by the creaturegen species switch: 4..202 (199 entries).
+// Regenerated 2026-12-03 from the binary's own jump table at VA 0x180506c10
+// (consumed by FUN_180140e60). The earlier "jump table at RVA 0x4ECB14" note
+// was wrong for 0.2.5 -- 0x1804ECB14 is code, not a table.
+//
+// Two different things are often confused under "dispatch":
+//   * paint-params / transform switch  -> FUN_180140e60 + table 0x180506c10 (this file)
+//   * per-(species, part) voxel closure -> FUN_180145690 (39 species, 74 closures;
+//     see procedural_species_has_part() below)
 
 #include <cstdint>
 #include <string_view>
@@ -216,20 +223,32 @@ enum class SpeciesId : uint32_t {
     DARK_TROLL = 202,
 };
 
-// Number of unique parameter cases (species that share the same rendering preset)
-constexpr size_t NUM_HANDLER_CASES = 175;
+// Number of paint-param handler cases in the real 0.2.5 species switch:
+// 137 distinct handler targets + 1 default (species 36 WATER_BUBBLE and any
+// out-of-range id both take the default path). Decoded from table 0x180506c10.
+constexpr size_t NUM_HANDLER_CASES = 138;
+constexpr int CASE_DEFAULT = static_cast<int>(NUM_HANDLER_CASES) - 1;  // 137
 
-// Species ID bounds for dispatch
+// Species ID bounds for dispatch (binary: 0xc6 < (species - 4) -> default)
 constexpr uint32_t SPECIES_MIN = 4;
-constexpr uint32_t SPECIES_MAX = 200;
-constexpr uint32_t SPECIES_COUNT = 197;
+constexpr uint32_t SPECIES_MAX = 202;
+constexpr uint32_t SPECIES_COUNT = 199;
 
 // Get species name
 const char* species_name(SpeciesId id);
 
-// Get the handler case index for a species (species that share presets have same case)
-// Returns -1 for invalid species IDs
+// Get the handler case index for a species (species that share a paint-param
+// handler have the same case). Out-of-range ids return CASE_DEFAULT (137),
+// exactly like the binary's range check; they are NOT rejected.
 int species_to_case(uint32_t species_id);
+
+// Which (species, part) pairs have a real procedural voxel closure in 0.2.5.
+// Determined 2026-12-03 by calling the DLL's own closure factory
+// FUN_180145690(species, part, body, detail, variant) for all 203 x 13 slots:
+// 39 species, 163 pairs, 74 distinct closures. Every other species is a
+// static .cub model. Part ids follow the binary: 0 head, 1 eyes, 2/3 hands,
+// 4/5 shoulders, 6 body, 8/9 feet, 10/11 wings, 12 tail (7 is unused).
+bool procedural_species_has_part(uint32_t species_id, uint32_t part);
 
 // Species color/rendering parameters
 struct SpeciesParams {
@@ -243,7 +262,9 @@ struct SpeciesParams {
 // Get parameters for a species
 const SpeciesParams& get_species_params(uint32_t species_id);
 
-// Check if species ID is valid for creaturegen
+// Check if species ID is inside the creaturegen species switch range (4..202).
+// NOTE: this is NOT the same as "is procedurally generated" -- 163 of these
+// species are static .cub models with no closure (use procedural_species_has_part).
 inline bool is_valid_species(uint32_t id) {
     return id >= SPECIES_MIN && id <= SPECIES_MAX;
 }

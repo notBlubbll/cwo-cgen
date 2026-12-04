@@ -1,13 +1,15 @@
 # Species Table
 
-Complete enumeration of all 203 creature models in Cube World 0.2.5, extracted from `cubeworld-avx2.dll` and verified against `CreatureModels025.json`.
+Complete enumeration of all 203 creature models in Cube World 0.2.5, extracted from `cubeworld-avx2.dll` and cross-checked against `creaturegen/creature_models.json`. (An earlier revision named `CreatureModels025.json` as the cross-check; no file of that name exists in this repository.)
 
 ## Overview
 
 - **Total Models:** 203 (IDs 0-202)
-- **Creaturegen Range:** 4-200 (197 valid species for procedural generation)
-- **Unique Handlers:** 175 (many species share parameter presets)
-- **Jump Table RVA:** 0x4ECB14
+- **Creaturegen Dispatch Range:** 4-202 (199 ids with a jump-table entry; see "Creaturegen Dispatch" below). The hand port's `species_dispatch.h` still uses 4-200.
+- **Distinct Handlers:** 137 + 1 default (138 distinct jump targets at VA `0x180506C10`)
+- **Jump Table VA:** `0x180506C10` (RVA `0x506C10`) — 199 signed rel32 entries
+
+*(An earlier revision of this overview said "Creaturegen Range 4-200 (197 valid species)", "175 unique handlers" and "Jump Table RVA 0x4ECB14". All three were wrong; see "Creaturegen Dispatch" below.)*
 
 ## Model Number Formula
 
@@ -353,31 +355,42 @@ Example: Female Human = 2 * 1 + 1 = 3
 
 ## Creaturegen Dispatch
 
-The species switch validates IDs 4-200:
+The species switch in the 0.2.5 binary's `FUN_180140e60` validates IDs **4–202** (disassembled from the real DLL on 2026-12-03):
 ```asm
-mov r10d, [rcx+4]    ; species id
-add r10d, -4         ; adjust to 0-based
-cmp r10d, 0xC4       ; check bounds (196)
-ja default           ; out of range
+mov  r10d, [rcx+4]    ; species id
+add  r10d, -4         ; adjust to 0-based
+cmp  r10d, 0xc6       ; range check (198 -> ids 4..202)
+ja   default          ; out of range -> target 0x1801453b9
+lea  r11, [rip+0x3c5cd9]      ; table at 0x180506C10 (199 signed rel32 entries)
+movsxd r10, [r11+r10*4]
+add  r10, r11
+jmp  r10
 ```
+The table resolves to 138 distinct targets (137 handlers and 1 default). Within the valid range only `#36` Water Bubble takes the default target.
 
-IDs 0-3 (Elf/Human male/female) are handled separately as player characters.
+An earlier version of this section quoted `cmp r10d, 0xC4` ("IDs 4-200", 197 species) and a "jump table RVA `0x4ECB14`" with "175 unique handlers". Those figures came from misreading code bytes as a table: `0x1804ECB14` is ordinary code and is not referenced as a table. `creaturegen/species_dispatch.h` still defines `SPECIES_MIN/MAX/COUNT` as 4/200/197 for the hand port.
+
+IDs 0-3 (Elf/Human male/female) are not in this table; they are handled as player characters.
 
 ## 0.2.5 Binary Ground Truth: Procedural vs `.cub` Split (203 / 203)
 
-Verified directly by invoking `cubeworld-avx2.dll` (SHA256 `c5c08b24...`) at:
-- **Procedural closure dispatcher:** `RVA 0x145690` (`make_closure(closure, params)`)
+Checked against the real DLL by calling it directly (dispatcher `RVA 0x145690`, rig `RVA 0x140E60`) on 2026-12-03, and cross-checked against `tools/generated/parity_report.md`:
+- **Procedural closure dispatcher:** `RVA 0x145690` (`make_closure(closure, params)`) — returns a painter for 39 species
 - **Per-species rig/transform table:** `RVA 0x140E60` (`get_transform(form, out63f)`) — returns 63 floats (`leftHand`, `rightHand`, `leftFoot`, `rightFoot`, `leftWing`, `rightWing`, `tail`, `body`, `head`, `entityScale`)
 
-| Source in 0.2.5 DLL | Count | Species IDs |
-|---------------------|------:|-------------|
-| **Pure Procedural (`0x145690`)** | 37 | `#0..15` Playable races (M/F), `#16` Zombie, `#17..20` Slimes, `#21` Hedgehog, `#22` Hornet, `#23` Crab, `#24` Bat, `#25` Troll (with shoulders), `#26` Ogre, `#27..28` Bush/Snow Bush, `#29..35` Iron/Silver/Gold/Emerald/Sapphire/Ruby/Diamond Deposits, `#202` Dark Troll (with glowing eyes + shoulders) |
-| **Hybrid (`0x145690` head + `.cub` body)** | 2 | `#130` Mermaid, `#131` Merman |
-| **Static `.cub` + `0x140E60` Rig** | 161 | All remaining beasts, bosses, birds, insects, aquatic mobs, plants, and objects |
-| **Special/Effect** | 3 | `#36` Water Bubble, `#114` Snow Berry Bush, `#201` Demonic Idol |
-| **Total** | **203** | **100% coverage (`#0..#202`) in [live 3D viewer](https://notblubbll.github.io/cwo-cgen/web/)** |
+"203 / 203" means every species has a model in the viewer. It does **not** mean every model is generated from the game's code:
+
+| Source in 0.2.5 DLL | Count | Species IDs | What the viewer shows |
+|---------------------|------:|-------------|-----------------------|
+| **Procedural (`0x145690` returns closures)** | 37 | `#0..15` Playable races (M/F), `#16` Zombie, `#17..20` Slimes, `#21` Hedgehog, `#22` Hornet, `#23` Crab, `#24` Bat, `#25` Troll (with shoulders), `#26` Ogre, `#27..28` Bush/Snow Bush, `#29..35` Iron/Silver/Gold/Emerald/Sapphire/Ruby/Diamond Deposits, `#202` Dark Troll (with eyes + shoulders) | Lifted from the DLL's painter code (`web/wasm/omega-025.wasm`); byte-identical to the DLL in the parity run |
+| **Hybrid (`0x145690` head + `.cub` body)** | 2 | `#130` Mermaid, `#131` Merman | DLL-lifted procedural head on the game's `.cub` body |
+| **Static `.cub` + `0x140E60` rig** | 163 | All remaining species except `#36` (this includes `#114` Snow Berry Bush and `#201` Demonic Idol, which are ordinary `.cub` models) | The game's own `.cub` files; bundle bytes equal the game files |
+| **No painter and no `.cub`** | 1 | `#36` Water Bubble | An approximated stand-in; the only species with no real model |
+| **Total** | **203** | `#0..#202` | [live 3D viewer](https://notblubbll.github.io/cwo-cgen/web/) |
+
+The 39 closure-bearing species use **74 distinct closure functions** in 163 (species, slot) places.
 
 ---
 
-*Verified from cubeworld-avx2.dll and CreatureModels025.json embedded resource*
-*Last updated: 2026-11-29*
+*Species list: from `cubeworld-avx2.dll` and `creaturegen/creature_models.json`. (An earlier revision named `CreatureModels025.json` as the source; no file of that name exists in this repository.)*
+*Coverage split: re-measured 2026-12-03 against the real DLL. The earlier "37 / 2 / 161 / 3 Special-Effect" table was wrong: `#114` and `#201` are `.cub` models and `#36` has no model.*

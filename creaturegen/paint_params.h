@@ -1,285 +1,206 @@
 /**
  * @file paint_params.h
- * @brief Cube World creature color/paint parameter system
- * 
- * Reverse engineered from cubeworld-avx2.dll FUN_18013A5A0
- * 
- * Paint parameters control creature coloring:
- * - Base color at offset +0x0 (default -6.0f)
- * - 6 color slots at +0x34, +0x54, +0x74, +0x94, +0xB4, +0xD4 (32 bytes each)
- * - Weight/blend parameters at +0xC0..+0xF4
- * 
- * Colors are generated from Body and Detail seeds via a hash function
- * and species-specific presets modify the palette.
+ * @brief Cube World creature paint / transform parameters (the 252-byte struct)
+ *
+ * VERIFIED 2026-12-03 against the REAL 0.2.5 binary (SHA256 574fe21b...):
+ * the builder is FUN_180140e60(form, out) -- VA 0x180140e60, size 18479 --
+ * which writes exactly 252 bytes (offsets +0x00..+0xFB) and then fills the
+ * form's width/height (+0x60/+0x68) from the species switch.
+ *
+ *   form fields read:  +0x04 uint32 species   +0x0c uint32 body_seed   +0x78 uint32 flags
+ *
+ * Initialisation performed by FUN_180140e60 BEFORE the species switch
+ * (verbatim from the decompile):
+ * @code
+ *   *(undefined4 *)param_2 = 0xc0c00000;                 // +0x00  = -6.0f
+ *   *(undefined8 *)((longlong)param_2 + 4) = 0;          // +0x04..+0x0B = 0
+ *   *(undefined8 *)((longlong)param_2 + 0xc) = 0;       // +0x0C..+0x13 = 0
+ *   *(undefined4 *)((longlong)param_2 + 0x14) = 0;     // +0x14..+0x17 = 0
+ *   param_2[3] = DAT_18050a530;                         // +0x18 u64 = {1.0f, 6.0f}
+ *   param_2[4] = 0;  param_2[5] = 0;                    // +0x20, +0x28 = 0
+ *   *(undefined4 *)(param_2 + 6) = 0;                   // +0x30 = 0
+ *   +0x34..+0xF3 = 6 x 32 bytes copied from 0x18050a540 (see DEFAULT_COLOUR_SLOTS)
+ *   *(undefined8 *)((longlong)param_2 + 0xf4) = {1.0f, 1.0f};   // +0xF4, +0xF8
+ *   form+0x60 = {DAT_1804fbfd4 x2} (= 0.8f, 0.8f);  form+0x68 = 0x3fe66666 (1.8f)
+ * @endcode
+ * After the switch, every species path ends by applying the three size flags
+ * (0x04000000 x1.5, 0x40100000 x1.25, 0x08000000 x7.0, each capped to width
+ * <= 8.0) and then four body-seed scale modulations (see creature_size.h and
+ * the constants below).
+ *
+ * The previous version of this header described a "~256 byte" struct with
+ * HSV colour slots and hue/sat/val weights. Those field names were guesses;
+ * the offsets below are the binary's.
  */
 
 #pragma once
 
 #include <cstdint>
-#include <array>
+#include <cstddef>   // offsetof
 
 namespace plasma {
 namespace creaturegen {
 
 /**
- * @brief Color slot - 8 floats (32 bytes) for HSV/RGB color data
- * 
- * Each slot contains:
- * - [0-1]: Hue range or RGB R-G values
- * - [2-3]: Saturation or RGB B-A values  
- * - [4-5]: Value/brightness modifiers
- * - [6-7]: Blend weights or alpha
+ * @brief One 32-byte colour slot (8 floats) as stored by the binary.
+ *
+ * The game treats these as 4-lane float vectors (vmovlps/vblendvps), not as
+ * HSV triplets. Values are consumed by the painters as channel bases and
+ * blend parameters; their per-species meaning is set in FUN_180140e60's switch.
  */
 struct ColorSlot {
     float data[8] = {0};
-    
-    // Helper accessors for common patterns
-    float hue() const { return data[0]; }
-    float saturation() const { return data[1]; }
-    float value() const { return data[2]; }
-    float weight() const { return data[3]; }
-    
-    void set(float h, float s, float v, float w = 0.0f) {
-        data[0] = h;
-        data[1] = s;
-        data[2] = v;
-        data[3] = w;
+
+    void set(float a, float b, float c, float d = 0.0f) {
+        data[0] = a; data[1] = b; data[2] = c; data[3] = d;
     }
 };
 
 /**
- * @brief Paint parameters structure (~256 bytes)
- * 
- * Layout derived from FUN_18013A5A0:
- * +0x00: baseValue (-6.0f default)
- * +0x04: baseParams[5] - zeroed on init
- * +0x18: paletteScale (DAT_1804f0270)
- * +0x20: reserved
- * +0x34: colorSlots[0] - primary body color
- * +0x54: colorSlots[1] - secondary body color
- * +0x74: colorSlots[2] - pattern/detail color 1
- * +0x94: colorSlots[3] - pattern/detail color 2
- * +0xB4: colorSlots[4] - accent color 1
- * +0xD4: colorSlots[5] - accent color 2
- * +0xC0: hueShift (at boundary of slot structure)
- * +0xC4: saturationMod
- * +0xC8: valueMod
- * +0xCC: blendWeight1
- * +0xD0-DC: additional modifiers
- * +0xDC: contrastMod
- * +0xEC: intensityWeight
- * +0xF4: finalWeight
+ * @brief The 252-byte paint / transform parameter struct written by FUN_180140e60.
+ *
+ *  +0x00  float   baseValue        default -6.0f (0xC0C00000); several species
+ *                                  overwrite it (e.g. 0x10 -> DAT_18050a670 = -6.0f,
+ *                                  0x15 -> DAT_1804fecc0 = -4.0f, 0xc4 -> -8.0f)
+ *  +0x04  uint8[20]  zeroed on init (species paths store floats/ints here:
+ *                                  e.g. 0x10 -> +0x08 = 90.0f, +0x10 = -90.0f)
+ *  +0x18  float   v18 = 1.0f      (u64 load DAT_18050a530)
+ *  +0x1c  float   v1c = 6.0f
+ *  +0x20  uint64  0
+ *  +0x28  uint64  0
+ *  +0x30  uint32  0
+ *  +0x34  ColorSlot colourSlots[6]   default copied from 0x18050a540
+ *  +0xF4  float   1.0f
+ *  +0xF8  float   1.0f
+ *
+ * Offsets that species paths write frequently (all verified in the decompile):
+ *  +0x34 (slot0 ch0), +0x5c, +0x6c, +0x7c, +0x8c, +0xa4, +0xc4, +0xcc, +0xdc,
+ *  +0xe4, +0xec, +0xe0 (= param_2[0x1c]), +0xa0 (= param_2[0x14]).
+ *  `param_2` is an undefined8* in the decompile, so param_2[N] means byte
+ *  offset 8*N; e.g. param_2 + 0x18 = +0xC0, param_2 + 0x1f = +0xF8.
  */
 struct PaintParams {
-    // +0x00: Base value (default -6.0f = 0xC0C00000)
-    float baseValue = -6.0f;
-    
-    // +0x04: Base parameters (zeroed on init)
-    float baseParams[5] = {0};
-    
-    // +0x18: Palette scale/range
-    float paletteScale = 0.0f;
-    float paletteScale2 = 0.0f;
-    
-    // +0x20: Reserved/padding to align color slots
-    uint8_t reserved1[0x14] = {0};  // Pad to 0x34
-    
-    // +0x34: 6 color slots, each 32 bytes
-    std::array<ColorSlot, 6> colorSlots;
-    
-    // +0xF4: Final blend weights (at end of structure)
-    float hueWeight = 0.0f;
-    float satWeight = 0.0f;
-    float valWeight = 0.0f;
-    float finalWeight = 0.0f;
-    
-    // Reset to default state
-    void reset() {
-        baseValue = -6.0f;
-        for (int i = 0; i < 5; i++) baseParams[i] = 0;
-        paletteScale = 0.0f;
-        paletteScale2 = 0.0f;
-        for (auto& slot : colorSlots) {
-            for (int j = 0; j < 8; j++) slot.data[j] = 0;
-        }
-        hueWeight = 0;
-        satWeight = 0;
-        valWeight = 0;
-        finalWeight = 0;
-    }
+    static constexpr size_t SIZE = 252;
+
+    float    baseValue = -6.0f;          // +0x00
+    uint8_t  baseParams[20] = {0};       // +0x04..+0x17
+    float    v18 = 1.0f;                 // +0x18
+    float    v1c = 6.0f;                 // +0x1C
+    // +0x20 and +0x28 are written as 64-bit zero stores in the binary. They are kept as
+    // pairs of uint32_t (not uint64_t) so the struct alignment stays 4 and sizeof stays 252
+    // exactly like the binary's record; the byte contents are identical (all zero).
+    uint32_t reserved20_lo = 0;         // +0x20
+    uint32_t reserved20_hi = 0;         // +0x24
+    uint32_t reserved28_lo = 0;         // +0x28
+    uint32_t reserved28_hi = 0;         // +0x2C
+    uint32_t reserved30 = 0;             // +0x30
+
+    ColorSlot colourSlots[6];             // +0x34 .. +0xF3 (plain array: no extra padding)
+
+    float    weightF4 = 1.0f;           // +0xF4  (DAT_1804fb290)
+    float    weightF8 = 1.0f;           // +0xF8
+
+    // Reset to the binary's initial state (FUN_180140e60 prologue).
+    void reset();
 };
 
+static_assert(sizeof(PaintParams) == PaintParams::SIZE, "PaintParams must be exactly 252 bytes");
+static_assert(offsetof(PaintParams, baseValue)    == 0x00 && offsetof(PaintParams, baseParams) == 0x04 &&
+              offsetof(PaintParams, v18)          == 0x18 && offsetof(PaintParams, v1c)        == 0x1C &&
+              offsetof(PaintParams, reserved20_lo) == 0x20 && offsetof(PaintParams, reserved28_lo) == 0x28 &&
+              offsetof(PaintParams, reserved30)   == 0x30 && offsetof(PaintParams, colourSlots) == 0x34 &&
+              offsetof(PaintParams, weightF4)     == 0xF4 && offsetof(PaintParams, weightF8)   == 0xF8,
+              "PaintParams field offsets must match the binary (FUN_180140e60)");
+
+// Default colour-slot contents copied from 0x18050a540 in the real binary.
+extern const ColorSlot DEFAULT_COLOUR_SLOTS[6];
+
 /**
- * @brief Creature generation input parameters
+ * @brief Input record ("form") fields that FUN_180140e60 reads.
+ *
+ * VERIFIED offsets in the real 0.2.5 build (decompile of FUN_180140e60):
+ *   +0x04  uint32 species     switch key; range-checked as 0xc6 < (species-4)
+ *   +0x0c  uint32 bodySeed    every seed roll uses this field
+ *   +0x78  uint32 flags       size flags (see FLAG_* below)
+ * Output written back into the same record:
+ *   +0x60  float width  (x and y lanes; DAT_1804fbfd4 = 0.8f default)
+ *   +0x68  float height (0x3fe66666 = 1.8f default)
+ * The detail seed is NOT read by FUN_180140e60 (it is consumed by the painters).
  */
 struct CreatureParams {
-    uint32_t speciesType;    // +0x04: Species ID (switch key in FUN_18013A5A0)
-    uint32_t flags;          // +0x08: Creature flags
-    uint32_t detailSeed;     // +0x0C: Detail/pattern seed
-    uint32_t bodySeed;       // +0x10: Body/primary color seed
-    uint32_t unknown14;      // +0x14: Additional parameter
-    uint8_t unknown18;       // +0x18: Flag byte
-    
-    // Derived color values stored back at +0x60
-    float derivedHue;        // +0x60
-    float derivedSat;        // +0x64  
-    float derivedVal;        // +0x68
+    uint32_t speciesType = 0;   // +0x04
+    uint32_t bodySeed = 0;      // +0x0c
+    uint32_t flags = 0;         // +0x78
 };
 
+// Size flags applied by FUN_180140e60 after the species switch (verbatim):
+//   0x04000000 -> * DAT_1804fe5d4 (1.5f)   LAB_1801453c6
+//   0x40100000 -> * DAT_1804fe5ac (1.25f)  LAB_180145419  (either or both bits, once)
+//   0x08000000 -> * DAT_1804fe648 (7.0f)
+// After EACH stage: if width > DAT_1804fe5f0 (8.0f), scale both by 8.0f / width.
+constexpr uint32_t FLAG_ENHANCED = 0x04000000u;
+constexpr uint32_t FLAG_ELITE    = 0x40100000u;
+constexpr uint32_t FLAG_LARGE    = 0x08000000u;
+
+// Body-seed scale modulations applied at the very end of FUN_180140e60
+// (0x1801454d1..0x18014562c). Each is:
+//   m = ((float)(appearance_hash(bodySeed + salt) % 1000) / 999.0f) * 0.1f + 0.95f
+// (DAT_18050ae90 = 999.0f, DAT_1804fe518 = 0.1f, DAT_180502304 = 0.95f)
+//   0x002655   -> params +0xEC *= m                      (head)
+//   0x1656A09 -> params +0x18 and +0x34 *= m              (hands)
+//   0x0003A0D2 -> params +0xDC *= m                       (body)
+//   0x0000C3AE -> params +0x50 and +0x68 *= m             (feet)
+// NOTE: `params +0x18` is written through `param_2 + 3` (a float store at +0x18).
+constexpr uint32_t SALT_SCALE_HEAD  = 0x00002655u;
+constexpr uint32_t SALT_SCALE_HANDS = 0x1656A09u;
+constexpr uint32_t SALT_SCALE_BODY  = 0x0003A0D2u;
+constexpr uint32_t SALT_SCALE_FEET  = 0x0000C3AEu;
+
+constexpr float SCALE_MOD_DIV = 999.0f;   // DAT_18050ae90
+constexpr float SCALE_MOD_AMP = 0.1f;     // DAT_1804fe518
+constexpr float SCALE_MOD_BASE = 0.95f;   // DAT_180502304
+constexpr float WIDTH_CAP = 8.0f;         // DAT_1804fe5f0
+
 /**
- * @brief Hash function for seed-based color generation
- * 
- * Murmur hash finalizer variant used throughout creature generation.
- * Pattern: ((val >> 16) ^ val ^ 0x3d) * 9, then
- *          ((val >> 4) ^ val) * 0x27d4eb2d, then
- *          (val >> 15) ^ val
- * 
- * @param seed Input seed value
- * @param offset Offset added before hashing (varies per use)
- * @return Hashed value suitable for modulo operations
+ * @brief The appearance hash, exactly as used by FUN_180140e60.
+ *
+ * Pattern: ((x >> 16) ^ x ^ 0x3d) * 9, then ((x >> 4) ^ x) * 0x27d4eb2d,
+ * then (x >> 15) ^ x. All 32-bit wrapping. VERIFIED against raw disassembly
+ * (0x1801454d1..0x180145503). This is the same function as
+ * cwo::creaturegen::appearance_hash in prng.h.
  */
 uint32_t hashSeed(uint32_t seed, uint32_t offset = 0);
 
 /**
- * @brief Generate pseudo-random float from seed
- * 
- * @param seed Input seed
- * @param offset Hash offset
- * @param modulo Modulo divisor for range
- * @return Float value in range [0, 1) scaled by modulo
+ * @brief scale_mod(bodySeed, salt) = 0.95 + (hash(bodySeed + salt) % 1000) / 999 * 0.1
  */
-float hashToFloat(uint32_t seed, uint32_t offset, uint32_t modulo);
+float scale_modulation(uint32_t bodySeed, uint32_t salt);
 
 /**
- * @brief Generate color hue from body seed
- * 
- * Uses multiple hash rounds with different offsets to derive
- * primary hue values in range [110, 150] typically.
- * 
- * @param bodySeed Body seed value
- * @return Hue value (0-360 scale)
+ * @brief Apply the three size-flag stages to (width, height), capping width at 8.0
+ *        after each stage. This is the exact tail of FUN_180140e60.
  */
-float generateHueFromSeed(uint32_t bodySeed);
+void apply_size_flags(float& width, float& height, uint32_t flags);
 
 /**
- * @brief Generate saturation from seed
- * 
- * @param seed Seed value
- * @param offset Hash offset
- * @return Saturation value (0-1 scale, often [0.5, 1.2])
+ * @brief Build the paint/transform parameter struct exactly like FUN_180140e60:
+ *        prologue defaults -> species width/height -> size flags -> scale modulations.
+ *
+ * The per-species switch body (colour-slot writes per species) is NOT ported
+ * yet: only the parts verified against the binary are performed. Species whose
+ * width/height depend on the body seed (127, 128, 140, 142) use the verified
+ * formulas; all other species take their values from creature_size.h, which was
+ * verified bit-exact (10,962/10,962) against the live DLL.
+ *
+ * @param species   +0x04
+ * @param bodySeed  +0x0c
+ * @param flags     +0x78
+ * @param out       the 252-byte struct
+ * @return the resulting entity size (width, height)
  */
-float generateSaturationFromSeed(uint32_t seed, uint32_t offset = 0x18014);
-
-/**
- * @brief Generate value/brightness from seed
- * 
- * @param seed Seed value
- * @param offset Hash offset  
- * @return Value (0-1 scale)
- */
-float generateValueFromSeed(uint32_t seed, uint32_t offset = 0x82806);
-
-/**
- * @brief Fill paint parameters for a specific species
- * 
- * Main entry point - implements the giant switch statement from FUN_18013A5A0.
- * Species types include (in hex):
- * - 0x04-0x07: Basic creatures
- * - 0x08-0x0F: Medium creatures  
- * - 0x10-0x23: Large creatures
- * - 0x24-0x40: Special variants
- * - And many more species-specific cases
- * 
- * @param creatureParams Input creature parameters with seeds
- * @param paintParams Output paint parameters to fill
- */
-void fillPaintParams(const CreatureParams& creatureParams, PaintParams& paintParams);
-
-/**
- * @brief Apply species-specific color preset
- * 
- * Some species have hardcoded color palettes that override
- * seed-generated colors.
- * 
- * @param speciesType Species ID
- * @param paintParams Paint params to modify
- * @return true if preset was applied
- */
-bool applySpeciesPreset(uint32_t speciesType, PaintParams& paintParams);
-
-/**
- * @brief Get default scale factors for a species
- * 
- * Returns the puVar1/pfVar2 values used to scale the paint params.
- * Default is (1.0, 2.16) but varies significantly by species.
- * 
- * @param speciesType Species ID
- * @param outScale1 Output X/Y scale
- * @param outScale2 Output Z scale  
- */
-void getSpeciesScale(uint32_t speciesType, float& outScale1, float& outScale2);
-
-// Species type constants (partial list from decompiled switch cases)
-namespace SpeciesType {
-    constexpr uint32_t BASIC_CREATURE_MIN = 0x04;
-    constexpr uint32_t BASIC_CREATURE_MAX = 0x07;
-    constexpr uint32_t SQUIRREL = 0x08;
-    constexpr uint32_t MONKEY = 0x09;
-    constexpr uint32_t FROG = 0x0A;
-    constexpr uint32_t TURTLE = 0x0B;
-    constexpr uint32_t SNAIL = 0x0C;
-    constexpr uint32_t SLIME = 0x10;
-    constexpr uint32_t SKELETON = 0x15;
-    constexpr uint32_t ZOMBIE = 0x16;
-    constexpr uint32_t GHOST = 0x17;
-    constexpr uint32_t SPIDER = 0x18;
-    constexpr uint32_t FISH_SMALL = 0x1D;
-    constexpr uint32_t FISH_LARGE = 0x23;
-    constexpr uint32_t DEFAULT = 0x24;
-    constexpr uint32_t WOLF = 0x25;
-    constexpr uint32_t DRAGON = 0x26;
-    constexpr uint32_t HORSE = 0x28;
-    constexpr uint32_t COW = 0x2B;
-    constexpr uint32_t PIG = 0x2D;
-    constexpr uint32_t CAT = 0x31;
-    constexpr uint32_t DOG = 0x32;
-    constexpr uint32_t BIRD_SMALL = 0x36;
-    constexpr uint32_t BIRD_LARGE = 0x37;
-    constexpr uint32_t RABBIT = 0x38;
-    constexpr uint32_t BEE = 0x3D;
-    constexpr uint32_t BEETLE = 0x3E;
-    constexpr uint32_t BUTTERFLY = 0x3F;
-    constexpr uint32_t INSECT_GENERIC = 0x40;
-    constexpr uint32_t WORM = 0x42;
-    constexpr uint32_t SNAIL_ALT = 0x43;
-    constexpr uint32_t CRAB = 0x4B;
-    constexpr uint32_t CROCODILE = 0x50;
-    constexpr uint32_t SNAKE = 0x51;
-    constexpr uint32_t LIZARD = 0x52;
-    constexpr uint32_t GOLEM = 0x60;
-    constexpr uint32_t ELEMENTAL = 0x61;
-    constexpr uint32_t MUSHROOM = 0x62;
-    constexpr uint32_t GNOME = 0x70;
-    constexpr uint32_t ORC = 0x81;
-    constexpr uint32_t TROLL = 0x85;
-    constexpr uint32_t OGRE = 0x89;
-    constexpr uint32_t GIANT = 0x96;
-    constexpr uint32_t BOSS = 0x98;
-    constexpr uint32_t DRAGON_ALT = 0x92;
-}
-
-// Common float constants used in species presets
-namespace PaintConst {
-    constexpr float DEFAULT_BASE = -6.0f;      // 0xC0C00000
-    constexpr float WEIGHT_1_0 = 1.0f;         // 0x3F800000
-    constexpr float WEIGHT_0_8 = 0.8f;         // 0x3FCCCCCD  
-    constexpr float WEIGHT_0_5 = 0.5f;         // 0x3F000000
-    constexpr float WEIGHT_0_7 = 0.7f;         // ~0.7
-    constexpr float SCALE_DEFAULT = 2.16f;     // Common puVar1 scale
-    constexpr float HUE_RANGE = 40.0f;         // 0x28 = 40 for modulo
-    constexpr float SAT_RANGE = 25.0f;         // 0x19 = 25 for modulo
-    constexpr float HUE_OFFSET = 110.0f;       // 0x6E = 110 base hue
-}
+struct EntitySize { float width; float height; };
+EntitySize build_paint_params(uint32_t species, uint32_t bodySeed, uint32_t flags,
+                             PaintParams& out);
 
 } // namespace creaturegen
 } // namespace plasma

@@ -1,6 +1,23 @@
 // generator.h - Cube World Omega creature generation
-// Reverse engineered from cubeworld-avx2.dll FUN_18013a5a0 / FUN_18013a580
-// Namespace: plasma::creaturegen
+//
+// STATUS OF THIS FILE vs THE REAL 0.2.5 BINARY (verified 2026-12-03, SHA256 574fe21b...):
+//   * The addresses in the old header comment (FUN_18013a5a0 / FUN_18013a580) are
+//     0.2.1-era. In 0.2.5 both addresses fall INSIDE FUN_1801362e0 (size 18340),
+//     which is not the creature generator.
+//   * The REAL 0.2.5 pipeline is per-part, not a 7-slot voxel blit:
+//       FUN_1803b8890  plasma::sprite_manager::resolve_creature_sprite
+//                      (sprite_handle&, creaturegen::part, creature_state const&, pool&)
+//         -> FUN_180145690  closure factory: std::function<void(plasma::sprite&)>
+//                            keyed on (species, part, bodySeed, detailSeed, variant)
+//         -> the closure paints ONE part sprite of 0x640C0 bytes
+//         -> results cached in a 0x400-entry LRU (0x30-byte records)
+//       FUN_180140e60  builds the 252-byte paint/transform params + entity scale
+//                      (see paint_params.h). 0x180140E40 is a thin wrapper of it.
+//   * The BodyPartSlot / PaintOutput / VoxelSpriteHeader structs below are
+//     therefore NOT binary-accurate; they are kept only so existing code that
+//     includes this header keeps compiling. Treat them as an abstract output
+//   representation, not as the game's memory layout.
+//   * What IS verified in this file: nothing in the rendering path below.
 
 #pragma once
 #include <cstdint>
@@ -14,13 +31,15 @@ namespace creaturegen {
 static constexpr size_t BODY_PART_SIZE = 0x130;
 static constexpr size_t NUM_BODY_PARTS = 7;  // slots 0-6, slot 7 is special
 
-// PaintOutput structure (252 bytes) - used by normalize() wrapper
-// Created on stack in FUN_18013a580, passed to generator() then discarded
+// PaintOutput structure (252 bytes) - ABSTRACT output buffer.
+// NOTE: 252 (0xFC) is the real size of the paint/transform parameter struct that
+// FUN_180140e60 writes (offsets +0x00..+0xFB), but that struct holds colour and
+// scale parameters, NOT voxel data. It is documented in paint_params.h.
 struct PaintOutput {
     uint8_t data[252];  // 0xFC bytes
 };
 
-// Body part slot within CreatureParams (0x130 = 304 bytes each)
+// Body part slot within GenerationBuffer (0x130 = 304 bytes each)
 // 7 slots at offsets: 0x00, 0x130, 0x260, 0x390, 0x4C0, 0x5F0, 0x720
 struct BodyPartSlot {
     uint8_t enabled;             // +0x00: 1 = part is active
@@ -38,7 +57,9 @@ struct BodyPartSlot {
 };
 static_assert(sizeof(BodyPartSlot) <= BODY_PART_SIZE, "BodyPartSlot exceeds slot size");
 
-// Voxel sprite output header (at CreatureParams + 0x8A0)
+// Voxel sprite output header (at GenerationBuffer +0x8A0) - ABSTRACT layout; NOT from the binary.
+// The overlapping / "reused" fields below are unfounded: the real 0.2.5 part sprite is one
+// 0x640C0-byte record whose header layout has not been reverse-engineered. Do not cite these offsets.
 struct VoxelSpriteHeader {
     uint32_t unknown0;           // +0x8A0
     uint32_t unknown1;           // +0x8A4
@@ -50,9 +71,9 @@ struct VoxelSpriteHeader {
     uint8_t  padding[3];         // +0x8AD-0x8AF
 };
 
-// CreatureParams structure (0x718 = 1816 bytes input, extends further for output)
-// Input record passed to plasma::creaturegen::generator()
-struct alignas(16) CreatureParams {
+// GenerationBuffer structure (0x718 = 1816 bytes input, extends further for output)
+// ABSTRACT input/output record (see status block at top of file).
+struct alignas(16) GenerationBuffer {
     // Body part slots (7 x 0x130 = 0x850 bytes)
     BodyPartSlot body_parts[NUM_BODY_PARTS];  // +0x000 to +0x84F
     
@@ -76,57 +97,27 @@ struct alignas(16) CreatureParams {
     // +0x10: seed (uint64_t, used for Body RNG)
     // +0x60: body_scale (float, OUTPUT)
     // +0x68: height (float, OUTPUT)
+    //
+    // CORRECTION (0.2.5, verified 2026-12-03 against FUN_180140e60): the real
+    // "form" record read by the paint/transform builder uses these offsets:
+    //   +0x04  uint32 species_id   (range-checked as 0xc6 < species-4 -> default)
+    //   +0x0c  uint32 body_seed    (all seed rolls: +0x2655/+0x1656a09/+0x3a0d2/
+    //                              +0xc3ae scale mods, +0x12daf size variation)
+    //   +0x60  float  width  (x,y pair; OUTPUT, capped <= 8.0 after each flag stage)
+    //   +0x68  float  height (OUTPUT)
+    //   +0x78  uint32 flags  (0x04000000 enhanced x1.5, 0x40100000 elite x1.25,
+    //                        0x08000000 large x7.0)
+    // The "+0x10 seed (uint64)" claim above is NOT what the 0.2.5 binary reads.
 };
 
-// Species type enumeration (matches race table in game)
-enum class SpeciesType : uint32_t {
-    ELF_MALE = 0,
-    ELF_FEMALE = 1,
-    HUMAN_MALE = 2,
-    HUMAN_FEMALE = 3,
-    DWARF_MALE = 4,
-    DWARF_FEMALE = 5,
-    GOBLIN_MALE = 6,
-    GOBLIN_FEMALE = 7,
-    LIZARDMAN_MALE = 8,
-    LIZARDMAN_FEMALE = 9,
-    UNDEAD_MALE = 10,
-    UNDEAD_FEMALE = 11,
-    FROGMAN_MALE = 12,
-    FROGMAN_FEMALE = 13,
-    ORC_MALE = 14,
-    ORC_FEMALE = 15,
-    ZOMBIE = 16,
-    GREEN_SLIME = 17,
-    BLUE_SLIME = 18,
-    PINK_SLIME = 19,
-    YELLOW_SLIME = 20,
-    HEDGEHOG = 21,
-    HORNET = 22,
-    CRAB = 23,
-    BAT = 24,
-    TROLL = 25,
-    OGRE = 26,
-    BUSH = 27,
-    SNOW_BUSH = 28,
-    IRON_DEPOSIT = 29,
-    SILVER_DEPOSIT = 30,
-    GOLD_DEPOSIT = 31,
-    EMERALD_DEPOSIT = 32,
-    SAPPHIRE_DEPOSIT = 33,
-    RUBY_DEPOSIT = 34,
-    DIAMOND_DEPOSIT = 35,
-    // ... continues to ~200 species
-};
-
-// Class type for humanoid races
-enum class ClassType : uint8_t {
-    WARRIOR = 0,
-    RANGER = 1,
-    MAGE = 2,
-    ROGUE = 3,
-    // Additional class variants...
-};
+// ---------------------------------------------------------------------------
+// SpeciesId: the 203 catalog species (0..202) in the real 0.2.5 binary.
+// Names verified 203/203 against creature_models.json (field "n").
+// NOTE: the enum that previously stood here ("SpeciesType", ELF_MALE = 0,
+// GREEN_SLIME = 17, ..., "// continues to ~200") was a mislabeled partial copy
+// with invented values and has been removed. Use creaturegen::SpeciesId from
+// species_dispatch.h for the authoritative list.
+// ---------------------------------------------------------------------------
 
 // Global lookup tables (addresses in cubeworld-avx2.dll)
 // DAT_18061cdec: sprite atlas dimensions
@@ -136,6 +127,8 @@ enum class ClassType : uint8_t {
 // DAT_18061cdfc: voxel width lookup (256 entries, uint32_t)
 // DAT_18061d1fc: voxel offset lookup (256 entries, uint32_t)
 // DAT_1805dcdec: color atlas (ARGB pixels)
+// UNVERIFIED for 0.2.5: these DAT_ addresses come from the 0.2.1-era analysis and
+// were not re-anchored. Nothing below has been matched to the real binary.
 
 struct SpriteAtlasInfo {
     uint32_t atlas_dim_x;    // DAT_18061cdec
@@ -144,16 +137,20 @@ struct SpriteAtlasInfo {
     uint32_t cell_height;    // DAT_18061cdf8
 };
 
-// Main generator function
-// Takes CreatureParams (0x718 bytes input), outputs voxel sprite data
-// Corresponds to FUN_18013a5a0
-void generator(CreatureParams* params, PaintOutput* paint_out);
+// Main generator function (ABSTRACT output pipeline; see the status block at the
+// top of this file). Corresponds to no single function in the real 0.2.5 binary --
+// the real per-part painter is FUN_180145690 + the closure it returns.
+void generator(GenerationBuffer* params, PaintOutput* paint_out);
 
-// Normalizer wrapper
-// Creates temporary PaintOutput on stack, calls generator, discards paint
-// Fills computed fields (body_scale, height) in params
-// Corresponds to FUN_18013a580  
-void normalize(CreatureParams* params);
+// Normalizer wrapper (same caveat as generator()).
+void normalize(GenerationBuffer* params);
+
+// Load the game-data tables required by generator(). Not part of the binary;
+// provided so the abstract pipeline can be driven with real data.
+void init_tables(const SpriteAtlasInfo& atlas,
+                 const uint32_t* width_table,
+                 const uint32_t* offset_table,
+                 const uint32_t* color_atlas);
 
 // Helper: compute voxel width sum for a body part's indices
 uint32_t compute_width_sum(const uint8_t* indices, size_t count, 

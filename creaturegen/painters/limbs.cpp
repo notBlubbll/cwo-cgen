@@ -21,10 +21,14 @@ namespace {
     // Color scale factor (DAT_1804e16e8)
     constexpr float COLOR_SCALE = 255.0f;
     
-    // Brightness variation constants
-    constexpr float BRIGHTNESS_BASE = 0.08f;        // DAT_1804e81a4
-    constexpr float BRIGHTNESS_RANGE = 0.14285f;    // DAT_1804e44f8
-    constexpr float BRIGHTNESS_SCALE = 0.001f;      // DAT_1804e16e0
+    // Brightness variation constants -- VERIFIED in the real 0.2.5 binary (colour primitive
+    // FUN_180483da0, RVA 0x483da0): noise = 0.95 + (h % 999) * 0.001 * 0.1, with
+    // h = (h >> 0xd ^ h) * 0x4bf19f61; h ^= h >> 0x10.  (VA 0x180502304 = 0.95f,
+    // 0x1804fb6e0 = 0.001f, 0x1804fe518 = 0.1f.) The old 0.08 / 0.14285 values and the
+    // DAT_1804e* addresses they cited are not the 0.2.5 constants (those VAs hold other data).
+    constexpr float BRIGHTNESS_BASE = 0.95f;       // DAT_180502304 (verified)
+    constexpr float BRIGHTNESS_RANGE = 0.1f;       // DAT_1804fe518  (verified)
+    constexpr float BRIGHTNESS_SCALE = 0.001f;     // DAT_1804fb6e0  (verified)
     constexpr uint32_t BRIGHTNESS_MOD = 999;
     
     // Dimension scale factor (DAT_1804e4e84)
@@ -40,7 +44,11 @@ namespace {
     
     // Buffer offsets
     constexpr size_t VOXEL_OFFSET = 0x10;       // Voxels start after 16-byte header
-    constexpr size_t MASK_OFFSET = 0x60010;    // Bitmap mask at end
+    // Bitmap mask at the end of the voxel area. Any buffer passed to these painters
+    // must be at least LimbDim::MIN_BUFFER_SIZE bytes (see limbs.h).
+    constexpr size_t MASK_OFFSET = LimbDim::MASK_OFFSET;
+    static_assert(MASK_OFFSET + LimbDim::MASK_SIZE <= LimbDim::MIN_BUFFER_SIZE,
+                  "mask write would overrun the minimum buffer size");
     
     // Arm painter header magic (DAT_180513930/938)
     constexpr uint64_t ARM_HEADER_1 = 0x0000000C00000012ULL; // width=18, depth=12
@@ -168,13 +176,19 @@ namespace {
     void setVoxelInternal(void* buffer, uint32_t index, uint8_t r, uint8_t g, uint8_t b) {
         uint8_t* voxels = getVoxels(buffer);
         uint64_t* mask = getMask(buffer);
-        
+
         size_t offset = index * 3;
         voxels[offset + 0] = r;
         voxels[offset + 1] = g;
         voxels[offset + 2] = b;
-        
+
         // Update mask bitmap
+        // NOTE (2026-12-04): the mask is INERT. Every painter initialises it to all zeros
+        // (memset(mask, 0, MASK_SIZE)) and an occupied voxel CLEARS a bit, so the update is a
+        // no-op and the mask stays all-zero. Nothing in this repo reads it back, so this has no
+        // effect on output. The real 0.2.5 presence-mask convention is not reverse-engineered, so
+        // the polarity is deliberately NOT "fixed" here -- see limbs.h (LimbDim::MIN_BUFFER_SIZE)
+        // for the buffer-size fix that mattered (the mask WRITE was overrunning the buffer).
         size_t maskIdx = index >> 6;  // index / 64
         uint8_t bitPos = index & 0x3f; // index % 64
         mask[maskIdx] &= ~(1ULL << bitPos);  // Clear bit (voxel occupied)

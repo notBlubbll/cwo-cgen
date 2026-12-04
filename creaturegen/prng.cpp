@@ -2,8 +2,12 @@
  * @file prng.cpp
  * @brief Cube World creature generation PRNG/hash functions - Implementation
  *
- * Reverse-engineered from cubeworld-avx2.dll (creaturegen region 0x13A5A0..0x144D93)
- * Binary: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2
+ * Reverse-engineered from the real 0.2.5 cubeworld-avx2.dll
+ * (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17).
+ * NOTE: get_dimensions() / get_color_params() below still carry comments that
+ * cite FUN_18044ed00 (appearance.log) -- that is a 0.2.1-era address and in
+ * the 0.2.5 build it lands inside FUN_180448700 (an unrelated function).
+ * Their formulas were NOT re-verified against 0.2.5 (see findings 2026-12-03).
  */
 
 #include "prng.h"

@@ -46,6 +46,9 @@ struct VoxelGrid {
     
     void resize(uint32_t w, uint32_t d, uint32_t h);
     void clear();
+    // Re-base into a taller grid of the same footprint, keeping existing voxels (z preserved).
+    // Used to make room above the skull for the hair cap.
+    void growHeight(uint32_t newHeight);
     
     // Coordinate access
     size_t index(int x, int y, int z) const {
@@ -81,12 +84,51 @@ inline std::uint32_t lane(std::uint32_t seed, std::uint32_t offset) {
     return drawHash(seed + offset);
 }
 
-// Brightness variation hash (secondary pattern found in decompilation)
-// Pattern: (hash >> 0xd ^ hash) * 0x4bf19f61; then % 999
+// Baldness gate -- VERIFIED against the real 0.2.5 binary (2026-12-03).
+//
+// Elf/human head painter FUN_1803c86b0 (RVA 0x3C86B0; invoked by closures RVA 0x146220,
+// reached for races 0-3). Raw disassembly 0x1803ca7ca..0x1803ca813:
+//     test bpl,bpl            ; female flag (param_6) -> hair always, seed detail+7
+//     je   <roll>
+//     ...hash of [rsp+0xdc] = detail_seed + 7 ...
+//     imul eax,ecx,0xcccccccd ; ror eax,1   (== hash / 10, the compiler's %10 idiom)
+//     cmp  eax,0x1999999a ; jb ...          ; taken <=> hash % 10 != 0
+// The hair call (0x1803ca8d8 -> FUN_1803c4670) is reached on the "%10 != 0" path and skipped
+// on the "%10 == 0" path. That sense was settled by the ORACLE (real DLL via RVA 0x145690),
+// not by reading the interleaved code: over 400 detail seeds the set of bald elf/human MALE
+// heads is EXACTLY { d : lane(d, 7) % 10 == 0 } (42/400 = 10.5%), and females are never
+// bald. This agrees with Wollay's published `if (female || fastRand(seed++) % 10) hair()`.
+//
+// The roll uses the DETAIL seed with salt 7 -- not the body seed, and not salt 0xEA. (The
+// body-seed / 0xEA hair salt used elsewhere in this file came from the 0.2.1 lambda docs.)
+//
+// Dwarf (races 4-5, painter FUN_180400400): a baldness gate exists (raw disasm
+// 0x1804026c5..0x1804026f9: hash(detail+9) & 3, then hash(detail+10) & 1, around the single
+// hair call at 0x180402809), but its exact predicate is UNVERIFIED: no simple predicate on
+// those two salts reproduces the oracle's bald set (best symmetric difference 43/400). The
+// dwarf branch below therefore keeps the previous (unconditional) behaviour and is NOT
+// binary-accurate.
+inline bool hasHair_025(unsigned race, std::uint32_t detail) {
+    const bool female = (race % 2) == 1;      // even id = male, odd id = female (0.2.5 oracle)
+    if (race <= 3) {                          // elf (0,1) / human (2,3): VERIFIED rule
+        return female || (lane(detail, 7) % 10) != 0;
+    }
+    return true;                              // dwarf (4,5): predicate UNVERIFIED
+}
+
+// Brightness variation hash (per-voxel noise factor).
+// VERIFIED against the real 0.2.5 binary: colour primitive FUN_180483da0 (RVA 0x483da0):
+//     h = (hash >> 0xd ^ hash) * 0x4bf19f61;  h = h >> 0x10 ^ h;
+//     noise = DAT_180502304 + (h % 999) * DAT_1804fb6e0 * DAT_1804fe518
+//           = 0.95      + (h % 999) * 0.001     * 0.1          -> [0.95, 1.049]
+// (constants read from the real file: VA 0x180502304=0.95, 0x1804fb6e0=0.001, 0x1804fe518=0.1).
+// The previous "0.9 + n*0.001*0.14285 + 0.08" formula came from the 0.2.1-era docs and does
+// not match 0.2.5. NOTE: the binary feeds this hash COORDINATES (z*0x26254a26 + y*0x27d4eb2f
+// + x*0x165667b1); the call sites here still pass a running seed instead -- UNVERIFIED plumbing.
 inline float brightnessVar(std::uint32_t hash) {
     std::uint32_t h = ((hash >> 0xd) ^ hash) * 0x4bf19f61u;
     h = (h >> 0x10) ^ h;
-    return 0.9f + (float)(h % 999) * 0.001f * 0.14285f + 0.08f;
+    return 0.95f + (float)(h % 999) * 0.001f * 0.1f;
 }
 
 // ============================================================================

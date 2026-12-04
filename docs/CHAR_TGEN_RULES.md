@@ -1,6 +1,6 @@
 # Cube World Omega 0.2.5 — Complete Character & Creature Generation Rules
 
-**Binary:** `cubeworld-avx2.dll` (SHA256 `c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2`)  
+**Binary:** `cubeworld-avx2.dll` (SHA256 `574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17`; `c5c08b24…` is only the legacy `game-lib\releases\` folder label, not a file hash)  
 **Sources:** Live binary probing (`RVA 0x140E60`, `RVA 0x145690`) + Ghidra 11.4.3 decompilation (`re/fresh025/cwo025`).
 
 ---
@@ -99,16 +99,21 @@ intensity = 0.5f + (light % 999) / 1000.0f * 0.7f;
   - `buckle`: `160 + lane(s, 14..16) % 20`, `buckleInset = 4 - (lane(s, 17) & 1)`, optional center hole when `buckleInset == 3 && beltHeight == 3 && (lane(s, 18) & 1)`
   - `backInset = 3 - (lane(s, 6) & 1)`, `neckInset = 4 - (lane(s, 7) & 1)`, `neckBase = 9 - (lane(s, 8) % 3)`
 
-### Heads (`[B + D + V]`, 7 Dedicated 0.2.5 Sub-Painters — Live in `web/wasm/omega-head.wasm`)
-| Races | 0.2.5 RVA | Size | Grid (`W×D×H`) | Key Decompiled Rules |
-|-------|-----------|------|----------------|----------------------|
-| Elf, Human, Mermaid, Merman | `0x3C86B0` | 11,443 B | `18×20×16` | Male 10% bald (`lane(detail, 7) % 10 == 0`), female always has hair + 4 dark `(1,1,1)` eyelash voxels + skin-tinted brows; outer ear = `skin*255 + (120,75,50)`, inner ear/cheek = `skin*255 + (110,60,40)` |
-| Undead | `0x3CDCB0` | 45,345 B | `18×20×16` | 50% angry eyebrows in neutral mood (`& 1`); 7 distinct `head_variant` states (`0..6`) |
-| Goblin | `0x3DA010` | 72,953 B | `18×22×18` | Wide pointed ears, spiky/mohawk hair variants |
-| Orc | `0x3EC1B0` | 82,505 B | `18×20×16` | Tusks, heavy brow, large ears |
-| Dwarf | `0x400400` | 47,769 B | `18×18×24` | Male 50% bald (`% 2 == 0`), beard geometry, goblin-style hair |
-| Frogman | `0x40C3B0` | 83,122 B | `14×16×16` | Top-mounted bulbous eyes, wide mouth, no hair |
-| Lizardman | `0x420870` | 48,681 B | `12×20×18` | Forward snout, dorsal crest/horns, no hair |
+### Heads (`[B + D + V]`, 7 Dedicated 0.2.5 Sub-Painters — lifted into `web/wasm/omega-025.wasm`)
+| Races | 0.2.5 RVA | Grid (`W×D×H`) | Key Decompiled Rules |
+|-------|-----------|----------------|----------------------|
+| Elf, Human, Mermaid, Merman | `0x3C86B0` | `18×20×16` | Male 10% bald (`lane(detail, 7) % 10 == 0` — confirmed exactly on 400 detail seeds), female always has hair + 4 dark `(1,1,1)` eyelash voxels + skin-tinted brows; outer ear = `skin*255 + (120,75,50)`, inner ear/cheek = `skin*255 + (110,60,40)` |
+| Undead | `0x3CDCB0` | `18×20×16` | 50% angry eyebrows in neutral mood (`lane(detail, 8) & 1` — confirmed on 400 detail seeds; overridden when `head_variant != 0`); 7 distinct `head_variant` states (`0..6`) |
+| Goblin | `0x3DA010` | `18×22×18` | Wide pointed ears, spiky/mohawk hair variants |
+| Orc | `0x3EC1B0` | `18×20×16` | Tusks, heavy brow, large ears |
+| Dwarf | `0x400400` | `18×18×24` | Male ~50% bald (188 of 400 detail seeds bald; **the exact hash is not identified** — `lane(detail, 7) % 2 == 0` does *not* match the binary), beard geometry, goblin-style hair |
+| Frogman | `0x40C3B0` | `14×16×16` | Top-mounted bulbous eyes, wide mouth, no hair |
+| Lizardman | `0x420870` | `12×20×18` | Forward snout, dorsal crest/horns, no hair |
+
+Notes on this table (2026-12-03):
+- The baldness and angry-eyebrow facts above were measured by painting heads through the real dispatcher (`RVA 0x145690`) and reading the decompiled painters; details and the open question about the Dwarf hash are in [`WOLLAY_VERIFICATION.md`](WOLLAY_VERIFICATION.md). The Elf rule applies to male Elves as well as male Humans (same painter).
+- The hand-written C++ port in `creaturegen/painters/` implements the human/elf baldness gate (`hasHair_025`, added 2026-12-03, same rule as the binary). It does **not** implement the dwarf baldness gate or the undead angry-eyebrow rule.
+- The painter RVAs and grid sizes come from the WASM lift; the colour/ear rules in the "Key Decompiled Rules" column were taken from the lift and have not each been re-checked against the DLL.
 
 ### Facial Expressions (`head_variant` `0..6` — Decompiled from `0x3CB370` Eyes & `0x3CC960` Eyebrows)
 | `head_variant` | Name | Eyes (`0x3CB370`) | Eyebrows (`0x3CC960`) | Cheeks (`0x3CCE30`) |

@@ -236,7 +236,7 @@ position_hash(64, 64) = 0xa9f28f7a
 
 ## References
 
-- **Binary**: `c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2`
+- **Binary**: `cubeworld-avx2.dll`, SHA256 `574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17` (`c5c08b24…` is only the legacy `game-lib\releases\` folder label, not a file hash)
 - **Region**: 0x13A5A0..0x144D93 (creaturegen lambdas and painters)
 - **Decompiled sources**: `re/v021/appearance.log`, `re/v021/creaturegen-invokes.txt`, `re/v021/batch54.c`
 - **Output**: `creaturegen/prng.h`, `creaturegen/prng.cpp`

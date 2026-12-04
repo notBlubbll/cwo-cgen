@@ -1,8 +1,10 @@
 # PRNG System - Cube World Creature Generation
 
-**Binary**: `cubeworld-avx2.dll` (SHA256: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2)  
+**Binary**: `cubeworld-avx2.dll` (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy `game-lib\releases\` folder label, not a file hash)  
 **Region**: 0x13A5A0..0x144D93 (creaturegen lambdas)  
 **Primary Function**: `FUN_18044ed00` (creature appearance generator, 2564 bytes)
+
+**Build note (2026-12-03):** the functions and line numbers cited here (`FUN_18044ed00`, `FUN_18013f350`, `FUN_180140dd0`, `FUN_180143ab0`, …, and the `creaturegen-lambdas.c` / `zone-builders.c` / `export-batch.c` exports) are from the **0.2.1** build (`re\v021\cubeworld-avx2.dll`, SHA256 `bc312b1943554c991ac81ae1f4b54b15a734c7ca5295562e2046fddc07b5a3d4`): all 7 addresses cited are function starts in 0.2.1 and none in 0.2.5. The hash algorithm and test vectors below were re-computed on 2026-12-03 and are correct (the same function is in 0.2.5), but the salt list and call-site locations are 0.2.1 and have not been re-checked on 0.2.5. Section 4.1 below is out of date: `prng.h` now carries the correct test vectors.
 
 ## 1. Hash Functions
 
@@ -32,7 +34,7 @@ inline constexpr uint32_t appearance_hash(uint32_t x) noexcept {
 | 1 | `(x >> 16) ^ x ^ 0x3d` | XOR constant 0x3d (61) |
 | 2 | `result * 9` | First multiplier |
 | 3 | `(x >> 4) ^ x` | Bit mixing |
-| 4 | `result * 0x27d4eb2d` | MurmurHash3 finalizer constant |
+| 4 | `result * 0x27d4eb2d` | Second multiply (`0x27d4eb2f`, an xxHash32 prime, minus 2) |
 | 5 | `(x >> 15) ^ x` | Final avalanche |
 
 **SIMD Variant (AVX2):**
@@ -200,17 +202,22 @@ auVar13._12_4_ = iVar1;             // 0
 
 ## 4. Gaps and Issues
 
-### 4.1 ⚠️ **CRITICAL: Incorrect Test Vectors in prng.h**
+### 4.1 ✅ Test vectors in `prng.h` are now correct (resolved)
 
-The test vectors in prng.h lines 340-351 are WRONG:
+An earlier revision of this section reported that the test vectors in `prng.h` were wrong. Re-checked on 2026-12-03: `creaturegen/prng.h` now carries the correct values, and every one of them was re-computed and matches:
 ```cpp
-// WRONG values in prng.h:
-* appearance_hash(0) = 0x34d1b9c9       // Should be 0xc0a9496a
-* appearance_hash(1) = 0x9f2e38a7       // Should be 0x27922c9d
-* appearance_hash(0x12345678) = 0x2d87e3a1  // Should be 0x45adcdd4
+// Current values in prng.h (all re-computed and confirmed):
+ * appearance_hash(0)          = 0xc0a9496a
+ * appearance_hash(1)          = 0x27922c9d
+ * appearance_hash(0x12345678) = 0x45adcdd4
+ * appearance_hash(0xDEADBEEF) = 0x572e7c2d
+ * appearance_hash_salted(0, 2)       = 0xc6793575
+ * appearance_hash_salted(0, 3)       = 0x87d06fbe
+ * appearance_hash_salted(0x1000, 0xea) = 0xd7950142
+ * position_hash(64, 64)   = 0xa9f28f7a
+ * position_hash(128, 256) = 0x1013a9fd
 ```
-
-**Action Required**: Update test vectors in prng.h.
+The derived-value table in §3.4 (seed `0x1234`) was re-computed as well and is correct.
 
 ### 4.2 ⚠️ Missing Salt Constants
 
@@ -301,9 +308,10 @@ These are xxHash32 prime constants used for multi-round hashing:
 
 ## 6. Recommended Fixes
 
-### 6.1 Update Test Vectors
+### 6.1 Test vectors (done)
 
-Replace lines 340-353 in prng.h:
+The vectors in `creaturegen/prng.h` were replaced with the correct values (see §4.1). The block below is what they should read; it matches the current file.
+
 ```cpp
 /**
  * @brief Verify PRNG implementation against known game values
@@ -357,12 +365,12 @@ Add `// SPECULATIVE` comment to `position_hash_3d`:
 
 | Component | Status | Notes |
 |-----------|--------|-------|
-| Core hash algorithm | ✅ **EXACT MATCH** | MurmurHash3-style finalizer |
-| Hash constants | ✅ **EXACT MATCH** | 0x3d, 9, 0x27d4eb2d, 0x27d4eb2f, etc. |
-| Sequential salts (0-11) | ✅ **VERIFIED** | All documented |
-| Magic salts | ⚠️ **INCOMPLETE** | 6 salts missing from namespace |
-| Test vectors | ❌ **WRONG** | Need update |
+| Core hash algorithm | ✅ **CONFIRMED IN 0.2.5** | The same scalar mix appears in the decompiled 0.2.5 painters; test vectors re-computed |
+| Hash constants | ✅ **CONFIRMED IN 0.2.5** | `0x3d`, `9`, `0x27d4eb2d` seen in 0.2.5 code; the position-hash constants below are from the 0.2.1 notes |
+| Sequential salts (0-11) | ⚠️ **0.2.1 only** | Taken from the 0.2.1 lambdas; the 0.2.5 oracle shows different salts for some uses (baldness uses detail + 7, the undead angry bit detail + 8) |
+| Magic salts | ⚠️ **0.2.1 only, incomplete** | Not re-checked on 0.2.5 |
+| Test vectors | ✅ **CORRECT** | `prng.h` now matches the re-computed values |
 | position_hash_3d | ⚠️ **SPECULATIVE** | No binary evidence |
 | SIMD equivalence | ✅ **VERIFIED** | x*9 = x+(x<<3) |
 
-**Overall Assessment**: Core PRNG implementation is CORRECT. Test vectors need fixing. Salt table needs expansion.
+**Overall Assessment**: The hash function and its test vectors are correct. The salt tables describe the 0.2.1 build and have not been re-checked on 0.2.5. `position_hash_3d` is speculative.

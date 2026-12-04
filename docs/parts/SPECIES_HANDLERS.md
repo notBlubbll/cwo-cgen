@@ -1,9 +1,24 @@
 # Species Dispatch System - Complete Handler Documentation
 
-**Binary:** cubeworld-avx2.dll (SHA256: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2)  
+**Binary:** cubeworld-avx2.dll (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy `game-lib\releases\` folder label, not a file hash)  
 **Image Base:** 0x180000000  
 **Analysis Date:** 2026-11-28  
-**Verification Status:** VERIFIED from binary + existing implementation
+**Verification Status:** The handler table in this document is superseded; see the build note below
+
+**Build note (2026-12-03):** the "175 handlers" table and the "jump table at RVA `0x4ECB14`" below are **wrong for both builds**. In the real 0.2.5 binary (`cubeworld-avx2.dll`, SHA256 `574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17`), `0x1804ECB14` holds ordinary code, its address is not referenced as a table anywhere, and the species dispatch is:
+
+```asm
+0x180140f14: mov  r10d, [rcx+4]          ; species id
+0x180140f18: add  r10d, -4               ; 0-based
+0x180140f1c: cmp  r10d, 0xc6             ; range check -> valid ids are 4..202 (199 ids)
+0x180140f23: ja   0x1801453b9            ; default handler
+0x180140f30: lea  r11, [rip+0x3c5cd9]    ; = 0x180506C10, the real table
+0x180140f37: movsxd r10, [r11+r10*4]
+0x180140f3b: add  r10, r11
+0x180140f3e: jmp  r10
+```
+
+The table at `0x180506C10` has 199 signed entries resolving to **138 distinct targets (137 handlers + 1 default)** inside `FUN_180140e60`. The only species routed to the default target is `#36` Water Bubble. The current, binary-derived mapping is `SPECIES_CASE_TABLE` in `creaturegen/species_dispatch.cpp`. The rest of this document is kept as the 0.2.1-era record; its case numbers do not match the real table.
 
 ## Overview
 

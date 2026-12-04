@@ -1,8 +1,10 @@
 # Species Dispatch System Verification - Complete Analysis
 
 **Date:** 2026-11-28  
-**Binary:** cubeworld-avx2.dll (SHA256: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2)  
+**Binary:** cubeworld-avx2.dll (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy release-folder label, not a file hash)  
 **Task:** Verify species dispatch system completely - document EVERY species handler
+
+> **Correction (2026-12-03).** The figures in this report are wrong for the 0.2.5 binary, and it should not be relied on. Checked against the real DLL: `0x1804ECB14` is ordinary code, not a jump table, and its address is not referenced as a table. The species jump table is at VA `0x180506C10` with 199 entries covering IDs **4..202**, resolving to **137 handlers plus one default** — not "197 entries / IDs 4-200 / 175 handlers". The rows below that mark these as "VERIFIED" were not verified against the binary. The current mapping is `SPECIES_CASE_TABLE` in `creaturegen/species_dispatch.cpp`; see `docs/SPECIES_TABLE.md`.
 
 ## Summary
 

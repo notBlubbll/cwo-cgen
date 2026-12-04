@@ -1,8 +1,10 @@
 # Cube World Creature Generator Core - Complete Orchestration Documentation
 
-**Binary:** `cubeworld-avx2.dll` (SHA256: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2)  
+**Binary:** `cubeworld-avx2.dll` (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy `game-lib\releases\` folder label, not a file hash)  
 **Image Base:** 0x180000000  
 **Analysis Date:** 2026-11-28
+
+**Build note (2026-12-03):** most function addresses in this document are from the **0.2.1** build (`re\v021\cubeworld-avx2.dll`, SHA256 `bc312b1943554c991ac81ae1f4b54b15a734c7ca5295562e2046fddc07b5a3d4`): of the 22 function addresses cited (excluding the image base), 17 are function starts in 0.2.1 and 4 are in 0.2.5 (the latter, such as `0x180145690`, were added later from the real 0.2.5 binary). The 0.2.1 addresses do not locate the same code in 0.2.5.
 
 ## Table of Contents
 

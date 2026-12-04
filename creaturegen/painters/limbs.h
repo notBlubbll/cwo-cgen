@@ -16,7 +16,9 @@
  *   lambda[25]: FUN_18040aa20 - Tail/appendage painter (47881 bytes)
  * 
  * Key patterns:
- * - All painters use 0x60010 buffer (voxels at +0x10, mask at +0x60010)
+ * - All painters require a MIN_BUFFER_SIZE (0x64010) buffer: voxels at +0x10,
+ *   presence mask at +0x60010 (0x4000 bytes). (Was documented as 0x60010, which
+ *   is too small -- the mask would overrun it.)
  * - Seed mixing: ((seed+n) >> 16 ^ (seed+n) ^ 0x3d) * 9 -> (h >> 4 ^ h) * 0x27d4eb2d
  * - Color scale factor: DAT_1804e16e8 (255.0f)
  * - Attachment point calculation from body seed
@@ -92,6 +94,17 @@ namespace LimbDim {
     
     // Mask size (bitmap for occupied voxels)
     constexpr uint32_t MASK_SIZE = 0x4000;
+    // Where the painters write the mask (limbs.cpp MASK_OFFSET).
+    constexpr uint32_t MASK_OFFSET = 0x60010;
+
+    // Minimum output-buffer size. The painters write the presence mask at
+    // MASK_OFFSET for MASK_SIZE (0x4000) bytes, i.e. up to +0x64010 exclusive.
+    // The real 0.2.5 part record is 0x640C0 bytes (tools/extract_omega025_all.py
+    // allocates exactly that), so this is also below the binary's own record.
+    // BUG FIXED 2026-12-04: the buffers were declared 0x60010, which put the whole
+    // 16 KB mask past the end of the array (access violation 0xC0000005 reproduced).
+    constexpr uint32_t MIN_BUFFER_SIZE = MASK_OFFSET + MASK_SIZE;   // 0x64010
+    static_assert(MIN_BUFFER_SIZE == 0x64010, "limb buffer must hold voxel area + full presence mask");
 }
 
 // ============================================================================
@@ -188,7 +201,7 @@ struct LimbPaintContext {
  * Decompiled signature:
  *   void FUN_18043bb30(undefined8 *param_1, undefined8 *param_2)
  * 
- * @param outBuffer Output voxel buffer (0x60010 bytes min)
+ * @param outBuffer Output voxel buffer (LimbDim::MIN_BUFFER_SIZE = 0x64010 bytes minimum)
  * @param colorPtr Pointer to base color (3 floats)
  */
 void paintJointConnector(void* outBuffer, const float* colorPtr);
@@ -425,11 +438,11 @@ void getTailProportions(uint32_t seed, int& length, int& width, int& segments);
 class LimbGenerator {
 public:
     struct LimbSet {
-        std::array<uint8_t, 0x60010> leftArm;
-        std::array<uint8_t, 0x60010> rightArm;
-        std::array<uint8_t, 0x60010> leftLeg;
-        std::array<uint8_t, 0x60010> rightLeg;
-        std::array<uint8_t, 0x60010> tail;
+        std::array<uint8_t, LimbDim::MIN_BUFFER_SIZE> leftArm;
+        std::array<uint8_t, LimbDim::MIN_BUFFER_SIZE> rightArm;
+        std::array<uint8_t, LimbDim::MIN_BUFFER_SIZE> leftLeg;
+        std::array<uint8_t, LimbDim::MIN_BUFFER_SIZE> rightLeg;
+        std::array<uint8_t, LimbDim::MIN_BUFFER_SIZE> tail;
         
         AttachmentPoint leftArmAttach;
         AttachmentPoint rightArmAttach;

@@ -2,20 +2,27 @@
  * @file prng.h
  * @brief Cube World creature generation PRNG/hash functions
  *
- * Reverse-engineered from cubeworld-avx2.dll (creaturegen region 0x13A5A0..0x144D93)
- * Binary: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2
+ * Reverse-engineered from the real 0.2.5 build of cubeworld-avx2.dll
+ * (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17,
+ * image base 0x180000000). Verified 2026-12-03 against raw disassembly of
+ * FUN_180140e60 (tail 0x1801454d1..0x180145503) and the closure factory
+ * FUN_180145690. Earlier citations to FUN_18013f350 / FUN_18044ed00 are
+ * 0.2.1-era addresses and do not name these functions in 0.2.5.
  *
- * The game uses a MurmurHash3-style finalizer for deterministic procedural generation.
- * Seeds are combined as: combined_seed = base_seed + part_salt
- * Then hashed to produce uniform pseudo-random outputs.
+ * Creature generation uses TWO distinct hash forms (see noise_mix()):
+ *   1. appearance_hash  - "seed -> choice" hash (colors, structure rolls,
+ *      size variation). 0x3d / *9 / 0x27d4eb2d form.
+ *   2. noise_mix        - per-voxel brightness noise on a coordinate state
+ *      (0x165667b1 / 0x27d4eb2f / 0x26254a26 strides). 0x4bf19f61 form.
+ * The port previously only had form 1.
  *
  * Key constants:
- *   - 0x3d (61)        : XOR constant in mix step
- *   - 9               : Multiply constant in first mix
- *   - 0x27d4eb2d      : MurmurHash3 finalizer constant
+ *   - 0x3d (61)        : XOR constant in mix step          (DAT_1805019e0)
+ *   - 9               : Multiply constant in first mix     (LEA [R8+R8*8])
+ *   - 0x27d4eb2d      : Finalizer constant                 (DAT_1805019e4)
  *   - 0x165667b1      : Position hash X multiplier
  *   - 0x27d4eb2f      : Position hash Y multiplier
- *   - 0x4bf19f61      : Position hash secondary mixer
+ *   - 0x4bf19f61      : Position hash / noise mixer
  */
 
 #ifndef CREATUREGEN_PRNG_H
@@ -31,17 +38,30 @@ namespace creaturegen {
 //==============================================================================
 
 /**
- * @brief Primary appearance hash - MurmurHash3-style finalizer
+ * @brief Primary appearance hash - "seed -> choice" hash
  *
- * This is the main PRNG used throughout creature generation.
- * Pattern: mix high/low bits, multiply, shift-xor cascade
+ * This is the hash used for every seed-driven roll in creature generation
+ * (colors, structure variants, size variation). Pattern: mix high/low bits,
+ * multiply, shift-xor cascade. All arithmetic is 32-bit wrapping.
  *
+ * VERIFIED 2026-12-03 against raw disassembly of the real 0.2.5 build
+ * (FUN_180140e60, head-scale roll at 0x1801454d1; same leaf inlined at
+ * 0x180145554 / 0x1801455c2 / 0x18014562c and in FUN_180145690 case 0x19):
  * @code
- * // Decompiled pattern from 18044ed00:
- * uVar = (seed >> 0x10 ^ seed ^ 0x3d) * 9;
- * uVar = (uVar >> 4 ^ uVar) * 0x27d4eb2d;
- * result = uVar >> 0xf ^ uVar;
+ *   1801454d1  MOV  EAX,0x2655                       ; salt
+ *   1801454d6  ADD  EAX,[RCX+0xc]                   ; x = bodySeed + salt
+ *   1801454dc  SHR  R8D,0x10                        ; x >> 16
+ *   1801454e0  XOR  R8D,EAX                         ; ^ x
+ *   1801454e3  XOR  R8D,0x3d                        ; ^ 0x3d
+ *   1801454e7  LEA  EAX,[R8+R8*8]                   ; * 9  (32-bit wrap)
+ *   1801454ee  SHR  R8D,0x4                         ; (x >> 4)
+ *   1801454f2  XOR  R8D,EAX                         ; ^ x
+ *   1801454f5  IMUL EAX,R8D,0x27d4eb2d              ; (32-bit wrap)
+ *   1801454ff  SHR  R8D,0xf                         ; (x >> 15)
+ *   180145503  XOR  R8D,EAX                         ; ^ x
+ *   180145506  IMUL RAX,R8,0x10624dd3 ; SHR RAX,0x26 ... ; unsigned % 1000
  * @endcode
+ * There is NO leading `x ^= x >> 13` / `* 0x4bf19f61` step in this hash.
  *
  * @param x Input seed value
  * @return Hashed 32-bit value
@@ -57,14 +77,12 @@ inline constexpr uint32_t appearance_hash(uint32_t x) noexcept {
  * @brief Salted appearance hash - combines seed with part_salt before hashing
  *
  * Most common usage pattern in creaturegen. Adds a salt to the seed,
- * then applies the high-bit mix before the main hash.
+ * then applies appearance_hash. The salt is added with 32-bit wrapping
+ * addition (ADD EAX,[RCX+0xc]) BEFORE the first shift.
  *
- * @code
- * // Decompiled pattern (e.g., lambda[00] at 18013f350):
- * uVar = (seed + salt >> 0x10 ^ seed + salt ^ 0x3d) * 9;
- * uVar = (uVar >> 4 ^ uVar) * 0x27d4eb2d;
- * result = uVar >> 0xf ^ uVar;
- * @endcode
+ * VERIFIED: e.g. foot painter FUN_180451b50 computes
+ * `((hash(footSeed+0..2) % 0x50) + 0x50) * 0.5` and
+ * `((hash(footSeed+3..5) % 0x50) + 0x50) * 0.5` (upper / sole colors).
  *
  * @param seed Base seed (typically Body + Detail combined)
  * @param salt Part-specific salt (0, 1, 2, ... or larger magic values)
@@ -85,10 +103,15 @@ inline constexpr uint32_t appearance_hash_salted(uint32_t seed, uint32_t salt) n
  * Different constants than the appearance hash.
  *
  * @code
- * // Decompiled from FUN_1800fc2a0 (batch54.c:568-569):
+ * // Decompiled pattern (0.2.1-era citation FUN_1800fc2a0, batch54.c:568-569):
  * uVar = (y >> 6) * 0x27d4eb2f + (x >> 6) * 0x165667b1;
  * uVar = (uVar >> 0xd ^ uVar) * 0x4bf19f61;
  * @endcode
+ *
+ * NOTE (2026-12-03): the two multipliers and the mixer are confirmed present
+ * in the real 0.2.5 creaturegen painters (0x165667b1 x69 / 0x27d4eb2f x35
+ * hits in sub_1803ec1b0 alone), but the specific `>> 6` zone form was only
+ * cited from a 0.2.1 address. Treat the shift as UNVERIFIED for 0.2.5.
  *
  * @param x World X coordinate
  * @param y World Y coordinate
@@ -98,6 +121,49 @@ inline constexpr uint32_t position_hash(uint32_t x, uint32_t y) noexcept {
     uint32_t h = (y >> 6) * 0x27d4eb2f + (x >> 6) * 0x165667b1;
     h = ((h >> 13) ^ h) * 0x4bf19f61;
     return h;
+}
+
+/**
+ * @brief Per-voxel noise mixer (the SECOND creaturegen hash form)
+ *
+ * VERIFIED 2026-12-03 from decompile of the real 0.2.5 torso painter
+ * FUN_180466260 (elf/human body, called with bodySeed + 0xea). Every
+ * per-voxel brightness term is computed as:
+ * @code
+ *   uVar21 = (uVar18 + 0xb3b56bb4 >> 0xd ^ uVar18 + 0xb3b56bb4) * 0x4bf19f61;
+ *   fVar86 = fVar85 + fVar61 * (float)((uVar21 >> 0x10 ^ uVar21) % 999) * fVar62;
+ * @endcode
+ * where uVar18 is a per-voxel coordinate state advanced by 0x165667b1 per
+ * step (vpsrld/vpxor/vpmulld lane-strided variants also exist). This is the
+ * same `mix()` form the sibling tgen project verified for terrain.
+ * It is NOT a leading step of appearance_hash; the two forms are used
+ * side-by-side in the same painter for different purposes.
+ *
+ * @param s Coordinate / state value
+ * @return Mixed 32-bit value
+ */
+inline constexpr uint32_t noise_mix(uint32_t s) noexcept {
+    uint32_t h = ((s >> 13) ^ s) * 0x4bf19f61;
+    return (h >> 16) ^ h;
+}
+
+/**
+ * @brief Per-voxel brightness noise, the exact form used by painters
+ *
+ * From FUN_180466260: brightness = base + amp * (float)(noise_mix(s) % 999) * scale
+ * (fVar85 + fVar61 * (noise % 999) * fVar62), with s = coord + salt.
+ *
+ * @param coord Per-voxel coordinate state
+ * @param salt  Additive salt (e.g. 0xb3b56bb4, 0xd9dab5da, 0x676ad768, ...)
+ * @param base  fVar85
+ * @param amp   fVar61
+ * @param scale fVar62
+ * @return brightness contribution
+ */
+inline constexpr float noise_brightness(uint32_t coord, uint32_t salt,
+                                        float base, float amp, float scale) noexcept {
+    uint32_t n = noise_mix(coord + salt) % 999u;
+    return base + amp * static_cast<float>(n) * scale;
 }
 
 /**
@@ -345,7 +411,11 @@ inline uint32_t painter_scale(uint32_t seed) noexcept {
 /**
  * @brief Verify PRNG implementation against known game values
  *
- * Test vectors VERIFIED against cubeworld-avx2.dll decompilation:
+ * Test vectors RE-VERIFIED 2026-12-03 against the real 0.2.5 build
+ * (SHA256 574fe21b...). The full 32-bit values are computed by the exact
+ * disassembled leaf (0x1801454d1..0x180145503) and cross-checked against
+ * the live DLL through FUN_180140e60 case 0x7f (blue/yellow fish width,
+ * which exposes hash(body+0x12DAF) % 1000): 12/12 vectors PASS.
  *
  * appearance_hash(0)          = 0xc0a9496a
  * appearance_hash(1)          = 0x27922c9d
@@ -354,11 +424,18 @@ inline uint32_t painter_scale(uint32_t seed) noexcept {
  * appearance_hash(0x3d)       = 0x00000000  // XOR constant cancels!
  *
  * appearance_hash_salted(0, 2)       = 0xc6793575
+ * appearance_hash_salted(0, 3)       = 0x87d06fbe
  * appearance_hash_salted(0x1000, 0xea) = 0xd7950142
+ * appearance_hash_salted(0x1000, 0x13af) = 0xc2f4ac4a
+ * appearance_hash_salted(0x1000, 0xc823) = 0x516b2711
  *
  * position_hash(0, 0)     = 0x00000000
  * position_hash(64, 64)   = 0xa9f28f7a
  * position_hash(128, 256) = 0x1013a9fd
+ *
+ * NOTE: the position_hash vectors are self-consistent with the formula but
+ * were NOT confirmed against the 0.2.5 binary (the `>> 6` form is a 0.2.1
+ * citation) -- they only prove the C++ matches the ported formula.
  *
  * @return true if all tests pass
  */

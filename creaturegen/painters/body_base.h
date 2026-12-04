@@ -247,7 +247,7 @@ constexpr float COLOR_INV_SCALE = 1.0f / 255.0f;
 /**
  * Noise parameters from decompilation
  */
-constexpr float NOISE_BASE = 1.0f;      // DAT_180502304
+constexpr float NOISE_BASE = 0.95f;     // DAT_180502304 -- VERIFIED in the real 0.2.5 binary (was wrongly 1.0f)
 constexpr float NOISE_SCALE = 0.001f;   // DAT_1804fb6e0  
 constexpr float NOISE_MULT = 0.1f;      // DAT_1804fe518
 

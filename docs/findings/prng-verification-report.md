@@ -1,7 +1,7 @@
 # PRNG Verification Report
 
 **Task**: Verify PRNG implementation against Cube World binary  
-**Binary**: `cubeworld-avx2.dll` (SHA256: c5c08b24...)  
+**Binary**: `cubeworld-avx2.dll` (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy release-folder label, not a file hash)  
 **Date**: 2026-11-28
 
 ## Summary

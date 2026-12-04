@@ -4,7 +4,7 @@ All hash constants discovered in Cube World's creature generation system.
 
 ## Primary Hash Function
 
-The core hash is a **MurmurHash3-style finalizer**:
+The core hash is a custom integer mix. It reuses constants from **xxHash32** (it was previously described here as a "MurmurHash3-style finalizer", which is inaccurate — MurmurHash3's finalizer constants are `0xff51afd7` and `0xc4ceb9fe1`, neither of which appears in the game's hash):
 
 ```cpp
 inline uint32_t appearance_hash(uint32_t x) {
@@ -21,7 +21,7 @@ inline uint32_t appearance_hash(uint32_t x) {
 |----------|-----|---------|---------|
 | XOR_CONST | `0x3D` | 61 | First mix XOR constant |
 | MUL_FIRST | `0x09` | 9 | First mix multiply |
-| MURMUR_FINAL | `0x27D4EB2D` | 666906413 | MurmurHash3 finalizer constant |
+| MUL_SECOND | `0x27D4EB2D` | 666906413 | Second mix multiply (`0x27D4EB2F`, xxHash32 `PRIME32_4`, minus 2) |
 
 ## Position Hash Constants
 
@@ -29,9 +29,9 @@ Used for world-position-based generation:
 
 | Constant | Hex | Purpose |
 |----------|-----|---------|
-| X_MULT | `0x165667B1` | X-coordinate multiplier |
+| X_MULT | `0x165667B1` | X-coordinate multiplier (xxHash32 `PRIME32_5`) |
 | Y_MULT | `0x26254A26` | Y-coordinate multiplier |
-| Z_MULT | `0x27D4EB2F` | Z-coordinate multiplier |
+| Z_MULT | `0x27D4EB2F` | Z-coordinate multiplier (xxHash32 `PRIME32_4`) |
 | SECONDARY | `0x4BF19F61` | Secondary mixer |
 
 ```cpp

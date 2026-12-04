@@ -1,432 +1,143 @@
 /**
  * @file paint_params.cpp
- * @brief Cube World creature color/paint parameter system implementation
- * 
- * Reverse engineered from cubeworld-avx2.dll FUN_18013A5A0 (size 17010 bytes)
- * 
- * The original function is a massive switch statement (~200 cases) that fills
- * paint parameters based on creature species type. Each species has specific
- * color presets and uses hash-derived values from Body and Detail seeds.
+ * @brief The 252-byte paint / transform parameter struct of the REAL 0.2.5 build.
+ *
+ * Ported 2026-12-03 from FUN_180140e60 (VA 0x180140e60, size 18479) in
+ * cubeworld-avx2.dll SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17.
+ *
+ * What is verified here:
+ *   - the 252-byte default image written by the function prologue
+ *   - the four body-seed scale modulations (salts 0x2655 / 0x1656A09 / 0x3A0D2 / 0xC3AE)
+ *   - the three size-flag stages with width cap 8.0
+ *   - width/height for every species (via creature_size.h, verified 10,962/10,962
+ *     against the live DLL)
+ * What is NOT ported: the per-species colour-slot writes inside the switch
+ * body (137 handlers). The previous version of this file contained invented
+ * "species presets" (skeleton = hue 45, zombie = hue 100, dragon, ghost, ...) and
+ * a `getSpeciesScale` table keyed on wrong species ids; none of that existed in
+ * the binary and it has been removed rather than propagated.
  */
 
 #include "paint_params.h"
-#include <cmath>
-#include <algorithm>
+#include "creature_size.h"
+#include <cstring>
 
 namespace plasma {
 namespace creaturegen {
 
 //-----------------------------------------------------------------------------
-// Hash function implementation
+// Default image (bit-exact copy of what FUN_180140e60 writes in its prologue)
+//-----------------------------------------------------------------------------
+
+// Copied from 0x18050a540 .. +0xBF in the real binary (6 slots x 8 floats).
+const ColorSlot DEFAULT_COLOUR_SLOTS[6] = {
+    { {  1.0f, -3.0f,    1.0f, -10.5f, 0.0f, 0.0f, 0.0f, 0.98f } },   // +0x34
+    { {  3.0f,  1.0f,  -10.5f,    0.0f, 0.0f, 0.0f, 0.98f, 0.0f } },  // +0x54
+    { {  0.0f,  0.0f,    1.0f,    0.0f, 0.0f, 0.0f, 1.0f, -3.0f } },   // +0x74
+    { { -5.0f,  0.0f,    3.0f,   -5.0f, 0.0f, 0.0f, -8.0f,  2.0f } },  // +0x94
+    { {  0.0f,  0.0f,    0.0f,    1.0f, 0.0f, 0.0f, -5.0f,  0.0f } },   // +0xB4
+    { {  0.0f,  0.0f,    1.0f,    0.0f, 0.5f, 5.0f, 1.01f,  1.0f } },  // +0xD4
+};
+
+void PaintParams::reset() {
+    // *(undefined4 *)param_2 = 0xc0c00000;
+    baseValue = -6.0f;
+    // +0x04..+0x17 = 0
+    std::memset(baseParams, 0, sizeof(baseParams));
+    // param_2[3] = DAT_18050a530  (u64 0x40c000003f800000 -> {1.0f, 6.0f})
+    v18 = 1.0f;
+    v1c = 6.0f;
+    // param_2[4] = 0; param_2[5] = 0; *(param_2 + 6) = 0
+    reserved20_lo = reserved20_hi = 0;
+    reserved28_lo = reserved28_hi = 0;
+    reserved30 = 0;
+    // +0x34..+0xF3 = 6 x 32 bytes from 0x18050a540
+    for (size_t i = 0; i < 6; ++i) colourSlots[i] = DEFAULT_COLOUR_SLOTS[i];
+    // *(undefined8 *)(param_2 + 0xf4) = {1.0f, 1.0f}
+    weightF4 = 1.0f;
+    weightF8 = 1.0f;
+}
+
+//-----------------------------------------------------------------------------
+// Hash (the appearance hash; verified against raw disassembly 0x1801454d1..0x180145503)
 //-----------------------------------------------------------------------------
 
 uint32_t hashSeed(uint32_t seed, uint32_t offset) {
-    // Add offset to seed
-    uint32_t val = seed + offset;
-    
-    // First mixing step: ((val >> 16) ^ val ^ 0x3d) * 9
-    val = ((val >> 16) ^ val ^ 0x3d) * 9;
-    
-    // Second mixing step: ((val >> 4) ^ val) * 0x27d4eb2d
-    val = ((val >> 4) ^ val) * 0x27d4eb2d;
-    
-    // Final mixing: (val >> 15) ^ val
-    val = (val >> 15) ^ val;
-    
+    uint32_t val = seed + offset;                     // ADD EAX,[RCX+0xc]
+    val = ((val >> 16) ^ val ^ 0x3d) * 9;             // SHR/XOR/XOR/LEA [R8+R8*8]
+    val = ((val >> 4) ^ val) * 0x27d4eb2d;            // SHR/XOR/IMUL
+    val = (val >> 15) ^ val;                          // SHR/XOR
     return val;
 }
 
-float hashToFloat(uint32_t seed, uint32_t offset, uint32_t modulo) {
-    uint32_t hashed = hashSeed(seed, offset);
-    return static_cast<float>(hashed % modulo);
+float scale_modulation(uint32_t bodySeed, uint32_t salt) {
+    // ((float)((uVar9 >> 0xf ^ uVar9) % 1000) / DAT_18050ae90) * DAT_1804fe518 + DAT_180502304
+    const float t = static_cast<float>(hashSeed(bodySeed, salt) % 1000u) / SCALE_MOD_DIV;
+    return t * SCALE_MOD_AMP + SCALE_MOD_BASE;
 }
 
-//-----------------------------------------------------------------------------
-// Color generation from seeds
-//-----------------------------------------------------------------------------
-
-float generateHueFromSeed(uint32_t bodySeed) {
-    // Pattern from FUN_1801437f0:
-    // - Hash with offset 0x18077, modulo 25 (0x19), add 230 (0xE6)
-    // This generates hue in range [230, 255] which wraps to [230, 255]
-    // But the actual hue seems to be in [110, 150] range after processing
-    
-    uint32_t hashed = hashSeed(bodySeed, 0x18077);
-    float hue = static_cast<float>((hashed % 25) + 230);  // 0xE6 = 230
-    
-    // The function also computes additional values with offsets:
-    // 0x929 (2345), 0x5831 (22577) for vector operations
-    
-    // Convert to [0, 360] scale if needed
-    return fmod(hue, 360.0f);
-}
-
-float generateSaturationFromSeed(uint32_t seed, uint32_t offset) {
-    // Pattern from FUN_1801437f0:
-    // Hash with offset, derive value in [20, 120] range, then scale
-    
-    uint32_t hash1 = hashSeed(seed, offset);
-    uint32_t hash2 = hashSeed(seed, 0x82806);
-    
-    int base = (hash1 % 100) + 20;  // Range [20, 120]
-    int addend = (hash2 % 20);      // Range [0, 20]
-    
-    return static_cast<float>(base + addend);
-}
-
-float generateValueFromSeed(uint32_t seed, uint32_t offset) {
-    // Similar pattern - hash then modulo
-    uint32_t hashed = hashSeed(seed, offset);
-    
-    // Value often in [0.5, 1.2] range after scaling
-    float rawVal = static_cast<float>(hashed % 999) / 1000.0f;
-    return rawVal * 0.7f + 0.5f;  // Scale to [0.5, 1.2]
-}
-
-//-----------------------------------------------------------------------------
-// Species scale factors
-//-----------------------------------------------------------------------------
-
-void getSpeciesScale(uint32_t speciesType, float& outScale1, float& outScale2) {
-    // Default values used by most species
-    outScale1 = 1.0f;    // DAT_1804e1fd4 replicated
-    outScale2 = 2.16f;   // pfVar2 default
-    
-    // Many species use DAT_1804f0350 for outScale1 and 2.16 for outScale2
-    // Some species have specific overrides:
-    
-    switch (speciesType) {
-        case 0x04: case 0x05: case 0x06: case 0x07:
-            // DAT_1804f16b0, 1.5
-            outScale2 = 1.5f;
-            break;
-            
-        case 0x11: case 0x12: case 0x13: case 0x14:
-            outScale2 = 0.8f;
-            break;
-            
-        case 0x15:  // Skeleton
-            outScale2 = 1.0f;
-            break;
-            
-        case 0x17:  // Ghost
-            outScale2 = 1.2f;
-            break;
-            
-        case 0x18:  // Spider
-            outScale2 = 2.16f;
-            break;
-            
-        case 0x1D: case 0x1E: case 0x1F: case 0x20: case 0x21: case 0x22: case 0x23:
-            // Fish - 2.0
-            outScale2 = 2.0f;
-            break;
-            
-        case 0x25:  // Wolf
-            // Uses division by DAT_1804e46ac
-            break;
-            
-        case 0x2A:
-            outScale2 = 4.0f;
-            break;
-            
-        case 0x2D:  // Pig
-            outScale2 = 1.2f;
-            break;
-            
-        case 0x2F:
-            outScale2 = 2.34f;
-            break;
-            
-        case 0x30:
-            outScale2 = 0.7f;
-            break;
-            
-        case 0x31:  // Cat
-            outScale2 = 3.23f;
-            break;
-            
-        case 0x32:  // Dog
-            outScale2 = 2.3f;
-            break;
-            
-        case 0x38: case 0x39:  // Rabbit
-            outScale2 = 1.1f;
-            break;
-            
-        case 0x3B:
-            outScale2 = 2.5f;
-            break;
-            
-        case 0x3D:  // Bee
-            outScale2 = 3.6f;
-            break;
-            
-        case 0x40:  // Insect
-            outScale2 = 1.36f;
-            break;
-            
-        case 0x45:
-            outScale2 = 1.65f;
-            break;
-            
-        case 0x4F:
-            outScale2 = 3.75f;
-            break;
-            
-        case 0x58:
-            outScale2 = 2.9f;
-            break;
-            
-        case 0x61:  // Elemental
-            outScale2 = 5.4f;
-            break;
-            
-        case 0x70:  // Gnome
-            outScale2 = 1.12f;
-            break;
-            
-        case 0x73:
-            outScale2 = 1.5f;
-            break;
-            
-        case 0x79:
-            outScale2 = 12.0f;
-            break;
-            
-        case 0x85:  // Troll
-            outScale2 = 6.0f;
-            break;
-            
-        case 0x8F:
-            outScale2 = 3.75f;
-            break;
-            
-        case 0x96:  // Giant
-            outScale2 = 6.12f;
-            break;
-            
-        case 0x98:  // Boss
-            outScale2 = 2.72f;
-            break;
-            
-        default:
-            outScale2 = 2.16f;
-            break;
-    }
-}
-
-//-----------------------------------------------------------------------------
-// Species preset application
-//-----------------------------------------------------------------------------
-
-bool applySpeciesPreset(uint32_t speciesType, PaintParams& paintParams) {
-    // Many species have hardcoded color values loaded from DAT_ constants
-    // This function handles the most common presets
-    
-    switch (speciesType) {
-        case 0x08: case 0x09:  // Squirrel, Monkey
-            // Modify slot 5 with DAT_1804f16a0 additions
-            // *(float *)(param_2 + 0xe4) += some_value
-            return true;
-            
-        case 0x0E: case 0x0F:
-            // Set specific weights
-            // *(float *)(param_2 + 0xec) = 0x3f666666 (0.9)
-            // *(float *)(param_2 + 0x1f) = 0x3f99999a (1.2)
-            paintParams.hueWeight = 0.9f;
-            return true;
-            
-        case 0x10:  // Slime
-            // Special slime coloring
-            paintParams.baseValue = -3.0f;  // Different base
-            return true;
-            
-        case 0x15:  // Skeleton
-            // Bone coloring - low saturation
-            paintParams.colorSlots[0].set(45.0f, 0.1f, 0.9f, 0.0f);
-            paintParams.colorSlots[1].set(40.0f, 0.1f, 0.85f, 0.0f);
-            return true;
-            
-        case 0x16:  // Zombie  
-            // Green/gray tones
-            paintParams.colorSlots[0].set(100.0f, 0.4f, 0.5f, 0.0f);
-            paintParams.colorSlots[1].set(90.0f, 0.3f, 0.4f, 0.0f);
-            return true;
-            
-        case 0x17:  // Ghost
-            // Pale blue, translucent
-            paintParams.colorSlots[0].set(200.0f, 0.2f, 0.9f, 0.5f);
-            paintParams.colorSlots[1].set(210.0f, 0.15f, 0.95f, 0.5f);
-            return true;
-            
-        case 0x26: case 0x92:  // Dragon
-            // Dragon uses specific DAT values for epic coloring
-            paintParams.colorSlots[0].set(0.0f, 0.9f, 0.8f, 0.0f);
-            paintParams.colorSlots[1].set(30.0f, 0.85f, 0.75f, 0.0f);
-            return true;
-            
-        case 0x62:  // Mushroom
-            // Fungal colors
-            paintParams.colorSlots[0].set(30.0f, 0.7f, 0.6f, 0.0f);
-            paintParams.colorSlots[1].set(350.0f, 0.6f, 0.5f, 0.0f);
-            return true;
-            
-        default:
-            return false;  // No preset, use seed-generated
-    }
-}
-
-//-----------------------------------------------------------------------------
-// Main paint params fill function
-//-----------------------------------------------------------------------------
-
-void fillPaintParams(const CreatureParams& creatureParams, PaintParams& paintParams) {
-    // Reset to defaults first
-    paintParams.reset();
-    
-    // Set base value (-6.0f = 0xC0C00000)
-    paintParams.baseValue = PaintConst::DEFAULT_BASE;
-    
-    // Check if species type is in valid range
-    uint32_t speciesType = creatureParams.speciesType;
-    
-    // The original uses: if (0xc4 < *(int *)(param_1 + 4) - 4U) goto default;
-    // This means species types 4..200 (0xC4 = 196 + 4 = 200) are handled
-    
-    if (speciesType < 4 || speciesType > 200) {
-        // Default case - use standard scaling
-        float scale1, scale2;
-        getSpeciesScale(0x24, scale1, scale2);  // Default species
-        return;
-    }
-    
-    // Try to apply species-specific preset first
-    if (applySpeciesPreset(speciesType, paintParams)) {
-        // Preset applied, may still need to generate some values from seeds
-    }
-    
-    // Generate colors from body seed
-    uint32_t bodySeed = creatureParams.bodySeed;
-    
-    // Primary hue generation (similar to FUN_1801437f0 pattern)
-    // Uses offsets 0x929, 0x5831, etc.
-    float hue1 = hashToFloat(bodySeed, 0x929, 40) + 110.0f;   // [110, 150]
-    float hue2 = hashToFloat(bodySeed, 0x5831, 40) + 110.0f;
-    
-    // Saturation from different offset
-    float sat = generateValueFromSeed(bodySeed, 0x18077);
-    
-    // Apply to primary slots
-    paintParams.colorSlots[0].data[0] = hue1;
-    paintParams.colorSlots[0].data[1] = sat;
-    paintParams.colorSlots[0].data[2] = 0.8f;  // Default value
-    
-    paintParams.colorSlots[1].data[0] = hue2;
-    paintParams.colorSlots[1].data[1] = sat * 0.9f;
-    paintParams.colorSlots[1].data[2] = 0.75f;
-    
-    // Detail seed affects secondary/pattern colors
-    uint32_t detailSeed = creatureParams.detailSeed;
-    
-    // Pattern colors from detail seed
-    float detailHue1 = hashToFloat(detailSeed, 0x120f2c2a, 20) + 
-                       hashToFloat(detailSeed, 0x18014, 100) + 20.0f;
-    float detailHue2 = hashToFloat(detailSeed, 0x1eebe6e, 20) + 
-                       hashToFloat(detailSeed, 0x18014, 100) + 20.0f;
-    
-    paintParams.colorSlots[2].data[0] = detailHue1;
-    paintParams.colorSlots[2].data[1] = sat * 0.7f;
-    paintParams.colorSlots[2].data[2] = 0.7f;
-    
-    paintParams.colorSlots[3].data[0] = detailHue2;
-    paintParams.colorSlots[3].data[1] = sat * 0.65f;
-    paintParams.colorSlots[3].data[2] = 0.65f;
-    
-    // Apply species-specific scale
-    float scale1, scale2;
-    getSpeciesScale(speciesType, scale1, scale2);
-    
-    // Some species types have special seed-based calculations
-    // Pattern from case 0x7f/0x80 and others:
-    switch (speciesType) {
-        case 0x7f: case 0x80: {
-            // Uses detailSeed + 0x12daf offset
-            uint32_t hash = hashSeed(creatureParams.detailSeed, 0x12daf);
-            float derived = (static_cast<float>(hash % 1000) / 1000.0f) * 0.5f + 0.5f;
-            // Scale by derived value
-            paintParams.colorSlots[0].data[0] *= derived;
-            paintParams.colorSlots[0].data[1] *= derived;
-            break;
+void apply_size_flags(float& width, float& height, uint32_t flags) {
+    // The binary scales the x/y lanes of the width pair and the height, then caps.
+    const auto stage = [&width, &height](float factor) {
+        const float w = width * factor;
+        const float h = height * factor;
+        width = w;
+        height = h;
+        if (WIDTH_CAP < w) {              // DAT_1804fe5f0 < auVar108._0_4_
+            const float fit = WIDTH_CAP / w;
+            width = w * fit;
+            height = h * fit;
         }
-        
-        case 0x8c: {
-            // Uses detailSeed + 0x12daf, different formula
-            uint32_t hash = hashSeed(creatureParams.detailSeed, 0x12daf);
-            float fVar9 = static_cast<float>(hash % 1000) / 1000.0f + 0.45f;  // ~DAT_1804e45cc
-            float fVar117 = fVar9 * 0.6f;  // ~DAT_1804f0a40
-            // Store derived values back (would go to param_1 + 0x60/0x64/0x68)
-            break;
-        }
-        
-        case 0x8e: {
-            // Another variant with different scaling
-            uint32_t hash = hashSeed(creatureParams.detailSeed, 0x12daf);
-            float fVar9 = (static_cast<float>(hash % 1000) / 1000.0f) * 0.5f + 0.4f;
-            float fVar117 = fVar9 * 0.6f;
-            break;
-        }
-        
-        default:
-            break;
-    }
-    
-    // Handle division scaling for certain species (LAB_18013e515)
-    // Pattern: *puVar1 = *puVar1 / DAT_1804e46ac; *pfVar2 = *pfVar2 / DAT_1804e46ac;
-    // DAT_1804e46ac appears to be ~1.0 or a normalization constant
-    
-    // Set final weights
-    paintParams.finalWeight = 1.0f;  // DAT_1804e1290
+    };
+    if (flags & FLAG_ENHANCED) stage(1.5f);   // DAT_1804fe5d4
+    if (flags & FLAG_ELITE)    stage(1.25f);  // DAT_1804fe5ac  (either or both bits, once)
+    if (flags & FLAG_LARGE)    stage(7.0f);   // DAT_1804fe648
 }
 
 //-----------------------------------------------------------------------------
-// Color utility functions  
+// build_paint_params: prologue + species size + flags + scale modulations
 //-----------------------------------------------------------------------------
 
-namespace {
+EntitySize build_paint_params(uint32_t species, uint32_t bodySeed, uint32_t flags,
+                             PaintParams& out) {
+    out.reset();
 
-// Convert HSV to RGB (helper for preview/debug)
-void hsvToRgb(float h, float s, float v, float& r, float& g, float& b) {
-    if (s <= 0.0f) {
-        r = g = b = v;
-        return;
-    }
-    
-    h = fmod(h, 360.0f) / 60.0f;
-    int i = static_cast<int>(h);
-    float f = h - i;
-    float p = v * (1.0f - s);
-    float q = v * (1.0f - s * f);
-    float t = v * (1.0f - s * (1.0f - f));
-    
-    switch (i) {
-        case 0: r = v; g = t; b = p; break;
-        case 1: r = q; g = v; b = p; break;
-        case 2: r = p; g = v; b = t; break;
-        case 3: r = p; g = q; b = v; break;
-        case 4: r = t; g = p; b = v; break;
-        default: r = v; g = p; b = q; break;
-    }
+    // Per-species width/height. The four seed-dependent species use exactly the
+    // formulas decoded from the switch:
+    //   case 0x7f/0x80 (127,128): w = (((hash(body+0x12DAF)%1000)/999)*0.5 + 1.2) * 0.8, h = w
+    //   case 0x8c (140): w = (hash%1000)/999 + 6.0,           h = w * 1.12
+    //   case 0x8e (142): w = ((hash%1000)/999)*0.5 + 4.0,     h = w * 1.12
+    // Everything else comes from the FIXED tables. CreatureSize025::compute implements
+    // these (verified bit-exact against the live DLL) and ALSO applies the size
+    // flags, so we take its base size and then apply the flags once, here.
+    const cwo::creaturegen::CreatureSize025 base = [&]() {
+        // compute() with flags = 0 yields the un-scaled base size.
+        return cwo::creaturegen::CreatureSize025::compute(species, bodySeed, 0u);
+    }();
+    float width  = base.width;
+    float height = base.height;
+    apply_size_flags(width, height, flags);
+
+    // Scale modulations (0x1801454d1..0x18014562c), applied verbatim:
+    //   salt 0x2655  : params +0xEC *= m
+    //   salt 0x1656A09: params +0x18 (param_2 + 3) and +0x34 *= m
+    //   salt 0x3A0D2 : params +0xDC *= m
+    //   salt 0xC3AE  : params +0x50 (param_2 + 10) and +0x6C *= m
+    // Slot arithmetic: colourSlots[k] starts at +0x34 + 0x20*k, data[i] at +4*i.
+    const float m_head  = scale_modulation(bodySeed, SALT_SCALE_HEAD);
+    const float m_hands = scale_modulation(bodySeed, SALT_SCALE_HANDS);
+    const float m_body  = scale_modulation(bodySeed, SALT_SCALE_BODY);
+    const float m_feet  = scale_modulation(bodySeed, SALT_SCALE_FEET);
+
+    out.v18                       *= m_hands;    // +0x18
+    out.colourSlots[0].data[0]    *= m_hands;    // +0x34
+    out.colourSlots[1].data[6]    *= m_feet;     // +0x6C
+    out.colourSlots[0].data[7]    *= m_feet;     // +0x50
+    out.colourSlots[5].data[2]    *= m_body;     // +0xDC
+    out.colourSlots[5].data[6]    *= m_head;     // +0xEC
+
+    return { width, height };
 }
-
-// Lerp between two color slots
-void lerpColorSlots(const ColorSlot& a, const ColorSlot& b, float t, ColorSlot& out) {
-    for (int i = 0; i < 8; i++) {
-        out.data[i] = a.data[i] + (b.data[i] - a.data[i]) * t;
-    }
-}
-
-} // anonymous namespace
 
 } // namespace creaturegen
 } // namespace plasma

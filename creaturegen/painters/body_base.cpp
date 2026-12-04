@@ -34,10 +34,12 @@ constexpr uint32_t OFFSET_2A98AAF8 = 0x2A98AAF8;
 constexpr uint32_t OFFSET_526D9627 = 0x526D9627;
 
 // Color/lighting constants
-constexpr float DAT_1804fb6e8 = 255.0f;    // Color scale factor
-constexpr float DAT_1804fb6e0 = 0.001f;    // Noise scale
-constexpr float DAT_1804fe518 = 0.1f;      // Noise multiplier
-constexpr float DAT_180502304 = 1.0f;      // Noise base
+constexpr float DAT_1804fb6e8 = 255.0f;    // Color scale factor as used by THIS port (0..1 float -> byte).
+                                           // NOTE: the real 0.2.5 binary stores x0.5 (VA 0x1804fb6e8 = 0.5f, verified)
+                                           // and the game unpacks with x2; this port outputs full-range bytes instead.
+constexpr float DAT_1804fb6e0 = 0.001f;    // Noise scale (verified at VA 0x1804fb6e0)
+constexpr float DAT_1804fe518 = 0.1f;      // Noise multiplier (verified at VA 0x1804fe518)
+constexpr float DAT_180502304 = 0.95f;     // Noise base (verified at VA 0x180502304) -- was wrongly 1.0
 constexpr float DAT_1804fe514 = 0.8f;      // Color saturation
 
 // ============================================================================

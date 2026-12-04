@@ -1,6 +1,7 @@
 # Accessory Painter Functions - Verified Against Binary
 
-**Binary**: `cubeworld-avx2.dll` (SHA256: `c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2`)
+**Binary**: `cubeworld-avx2.dll` (SHA256 `574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17`; `c5c08b24…` is only the legacy `game-lib\releases\` folder label, not a file hash)
+**Build note (2026-12-03):** the function addresses in this document (`0x180416850`, `0x18046c690`, `0x180422b70`, …) are from the **0.2.1** build (`re\v021\cubeworld-avx2.dll`, SHA256 `bc312b1943554c991ac81ae1f4b54b15a734c7ca5295562e2046fddc07b5a3d4`): 19 of the 20 addresses cited are function starts there and 1 is in 0.2.5. They do not locate the same painters in 0.2.5. The hash above is the 0.2.5 binary, which is this repository's target.
 **Decompilation**: Ghidra 12.2 headless with DecompTargets.java
 **Date**: 2026-11-28
 

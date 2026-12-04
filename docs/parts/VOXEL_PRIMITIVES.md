@@ -1,6 +1,8 @@
 # Voxel Primitives Documentation
 
-**Binary:** `cubeworld-avx2.dll` (c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2)
+**Binary:** `cubeworld-avx2.dll` (SHA256 `574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17`; `c5c08b24…` is only the legacy `game-lib\releases\` folder label, not a file hash)
+
+**Build note (2026-12-03):** the primitive functions addressed here (`FUN_1801345c0`, `FUN_18046c9d0`, `FUN_18046cc90`, `FUN_18046c690`, …) are from the **0.2.1** build (`re\v021\cubeworld-avx2.dll`, SHA256 `bc312b1943554c991ac81ae1f4b54b15a734c7ca5295562e2046fddc07b5a3d4`): all 12 addresses cited are function starts in 0.2.1 and none in 0.2.5. The hash above is the 0.2.5 binary, which is this repository's target; these addresses do not locate the same functions in it.
 
 This document describes the voxel painting primitives and helper functions used by the creature/model generation system.
 

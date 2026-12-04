@@ -1,6 +1,6 @@
 # Cube World Seed, Name & Appearance System
 
-**Binary:** `cubeworld-avx2.dll` (SHA256: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2)  
+**Binary:** `cubeworld-avx2.dll` (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy release-folder label, not a file hash)  
 **RE Source:** `CWO/re/v021/full/export-batch.c`, `race-families.txt`  
 **Analysis Date:** 2026-11-28
 

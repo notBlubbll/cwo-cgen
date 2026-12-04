@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Extract ALL 74 procedural creature closures (138 functions, 39 species: #0..#35, #130..#131, #202)
-directly from Cube World Omega 0.2.5 cubeworld-avx2.dll (SHA256 c5c08b24...) into a portable
+directly from Cube World Omega 0.2.5 cubeworld-avx2.dll (file SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17;
+the c5c08b24... string in DLL_PATH below is only the legacy release folder name, not a file hash) into a portable
 bytecode table for WebAssembly (web/wasm/omega-025.wasm).
 
 Zero approximations: executes the exact 0.2.5 machine instructions in a sandboxed WASM VM.
@@ -222,6 +223,38 @@ def main():
     print(f"Extracted {len(functions)} functions, {len(program)} instructions, {len(recipes)} recipes, {len(operands)} operands")
     print(f"Constants: {len(constants)} bytes (0x{rip_data_min:x}..0x{rip_data_max:x}), labels: {len(labels)}, ymm refs: {ymm_count}")
     print(f"Unique ops ({len(ops)}): {sorted(ops)}")
+
+    # --- Import audit (added 2026-12-03) -------------------------------------------------
+    # The interpreter models THREE imported functions with sentinel pointers planted at
+    # hard-coded IAT RVAs (omega_025_wasm.cpp: 0x54ca18 cosf, 0x54ca88 sinf, 0x54cb50 rand).
+    # Painters reach them two ways: `call qword ptr [rip+disp]` (handled above) AND
+    # `mov reg, qword ptr [rip+disp]` + `call reg` (10 stubs do this for rand(), 1 for
+    # sinf/cosf).  The register form is NOT translated -- it only works because the sentinel
+    # is read from the copied IAT slot.  Assert every IAT slot touched by ANY lifted
+    # instruction is one of the three, so a new/changed import fails loudly at extract time
+    # instead of becoming an interpreter fault 18 ("call to unknown target") at runtime.
+    modelled = {0x54CA18: "cosf", 0x54CA88: "sinf", 0x54CB50: "rand"}
+    iat_refs = {}  # slot rva -> list of (func_rva, insn_addr, how)
+    for r in sorted(functions):
+        for ins in functions[r]:
+            for arg in ins.operands:
+                if arg.type == X86_OP_MEM and arg.mem.base and ins.reg_name(arg.mem.base) == "rip":
+                    slot = ins.address + ins.size + arg.mem.disp
+                    if slot in iat:
+                        how = "direct-call" if ins.mnemonic == "call" else "reg-load"
+                        iat_refs.setdefault(slot, []).append((r, ins.address, how))
+    bad = {s: v for s, v in iat_refs.items() if s not in modelled}
+    if bad:
+        raise ValueError(f"Unmodelled IAT imports reached by lifted code: "
+                         + "; ".join(f"{iat[s]} (slot 0x{s:x}) via {v[0][2]} at 0x{v[0][1]:x}" for s, v in sorted(bad.items())))
+    for s, name in modelled.items():
+        if s not in iat_refs:
+            raise ValueError(f"Modelled import {name} (IAT 0x{s:x}) is never referenced by the lifted code -- "
+                             f"the interpreter sentinel at that RVA is stale")
+    reg_rand = sum(1 for s, v in iat_refs.items() if iat[s] == "rand" for e in v if e[2] == "reg-load")
+    print(f"IAT audit OK: {len(iat_refs)} import slots referenced "
+          f"({', '.join(f'{iat[s]}=0x{s:x}' for s in sorted(iat_refs))}); "
+          f"rand() via register-indirect load sites: {reg_rand}")
 
     out_dir = ROOT / "tools" / "generated"
     out_dir.mkdir(parents=True, exist_ok=True)

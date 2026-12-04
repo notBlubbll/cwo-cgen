@@ -269,8 +269,8 @@ void paintWings(VoxelSprite* sprite, uint32_t seed, const PainterColor* color) {
                     uint32_t idx = sprite->index(x, y, z);
                     if (sprite->hasVoxel(idx)) {
                         char* p = sprite->voxels + idx * 3;
-                        float varH = seedHashN(seed + idx, 0);
-                        float localBright = brightness + (varH % 999) * INV_SCALE * BRIGHTNESS_VAR;
+                        uint32_t varH = seedHashN(seed + idx, 0);   // was float -> "% 999" did not compile
+                        float localBright = brightness + static_cast<float>(varH % 999) * INV_SCALE * BRIGHTNESS_VAR;
                         p[0] = static_cast<char>(std::clamp(static_cast<int>(p[0]) * localBright, 0.0f, 127.0f));
                         p[1] = static_cast<char>(std::clamp(static_cast<int>(p[1]) * localBright, 0.0f, 127.0f));
                         p[2] = static_cast<char>(std::clamp(static_cast<int>(p[2]) * localBright, 0.0f, 127.0f));

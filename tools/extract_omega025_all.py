@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Extract 100% authentic Cube World Omega 0.2.5 creature data directly from
-cubeworld-avx2.dll (SHA256 c5c08b24...):
+cubeworld-avx2.dll, file SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17;
+the c5c08b24... string in DLL_PATH below is only the legacy release folder name, not a file hash):
   - Exact 63-float part transforms (RVA 0x140e60) for ALL 203 species (0..202)
   - Real procedural voxel grids (RVA 0x145690) for ALL 39 procedural species
     across 6 clickable Body/Detail seed presets

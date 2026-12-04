@@ -1,8 +1,10 @@
 # Cube World Limb Painters - Complete Reverse Engineering Documentation
 
 **Date:** 2026-11-28  
-**Binary:** cubeworld-avx2.dll (SHA256: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2)  
+**Binary:** cubeworld-avx2.dll (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; `c5c08b24…` is only the legacy `game-lib\releases\` folder label, not a file hash)  
 **Sources:** Ghidra decompilation in `CWO/re/v021/full/export-stage*.c`
+
+**Build note (2026-12-03):** this document describes the **0.2.1** build (`re\v021\cubeworld-avx2.dll`, SHA256 `bc312b1943554c991ac81ae1f4b54b15a734c7ca5295562e2046fddc07b5a3d4`), as its source line says: all 12 function addresses cited are function starts in 0.2.1 and none in 0.2.5. The region `0x180416850..0x18044CCA0` is a 0.2.1 address range. The "Binary" hash above is the 0.2.5 DLL, which is this repository's target; the addresses here do not locate the same painters in it.
 
 ---
 
@@ -700,4 +702,4 @@ AttachmentPoint getLegAttachment(uint32_t bodySeed, bool isRight) {
 ---
 
 *Document generated: 2026-11-28*
-*Binary SHA256: c5c08b24fcc63a692445e9623a882440ca13b6da9241eeea74af5aed95f5c8f2*
+*Binary SHA256: 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17 (`c5c08b24…` is only the legacy release-folder label, not a file hash)*

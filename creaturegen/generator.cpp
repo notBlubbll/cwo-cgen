@@ -1,6 +1,17 @@
 // generator.cpp - Cube World Omega creature generation implementation
-// Reverse engineered from cubeworld-avx2.dll FUN_18013a5a0 / FUN_18013a580
-// Namespace: plasma::creaturegen
+//
+// STATUS vs THE REAL 0.2.5 BINARY (verified 2026-12-03, SHA256 574fe21b...):
+// This file implements an ABSTRACT atlas-blitting pipeline. It is not a port of
+// any function in the 0.2.5 binary: the old citations (FUN_18013a5a0 "main
+// generator", FUN_18013a580 "normalize") are 0.2.1-era addresses that lie inside
+// FUN_1801362e0 in 0.2.5. The real pipeline is per-part:
+//   FUN_1803b8890 (resolve_creature_sprite) -> FUN_180145690 (closure factory)
+//   -> one 0x640C0-byte part sprite per (species, part, body, detail, variant).
+// The game-data tables referenced below were never loaded/verified, so generator()
+// returns early unless init_tables() is called with real data.
+//
+// Verified fix in this revision: the unsigned-promotion bounds bug in
+// render_body_part() (see comment at the bounds check).
 
 #include "generator.h"
 #include <algorithm>
@@ -9,7 +20,8 @@
 namespace plasma {
 namespace creaturegen {
 
-// Constants from decompilation
+// Constants from the 0.2.1-era analysis. UNVERIFIED for 0.2.5: the DAT_
+// addresses below were not re-anchored to the real binary.
 static constexpr float COLOR_SCALE = 1.0f;      // DAT_1804fb6e8
 static constexpr float COLOR_DIVISOR = 255.0f; // DAT_1804fef74
 static constexpr uint32_t MAX_SPRITE_DIM = 0x20000;
@@ -120,12 +132,16 @@ void render_body_part(const BodyPartSlot& part,
                     g_out = std::max(g_out, MIN_COLOR_VALUE);
                     b_out = std::max(b_out, MIN_COLOR_VALUE);
                     
-                    // Bounds check
-                    if (out_y >= 0 && x_pos + dx >= 0 &&
+                    // Bounds check.
+                    // FIX 2026-12-03: `x_pos + dx` promoted to unsigned (int32 + uint32), so
+                    // `x_pos + dx >= 0` was always true and a negative x_pos wrapped around
+                    // before being used as a buffer index. Use a signed 64-bit column.
+                    const int64_t col = static_cast<int64_t>(x_pos) + static_cast<int64_t>(dx);
+                    if (out_y >= 0 && col >= 0 &&
                         static_cast<uint32_t>(out_y) < width &&
-                        static_cast<uint32_t>(x_pos + dx) < height) {
+                        col < static_cast<int64_t>(height)) {
                         
-                        uint32_t pixel_idx = stride * (x_pos + dx) + out_y;
+                        uint64_t pixel_idx = static_cast<uint64_t>(stride) * static_cast<uint64_t>(col) + static_cast<uint32_t>(out_y);
                         
                         // Write RGB to voxel buffer
                         size_t byte_idx = pixel_idx * 3;
@@ -161,8 +177,8 @@ void render_body_part(const BodyPartSlot& part,
     }
 }
 
-// Main generator function - FUN_18013a5a0
-void generator(CreatureParams* params, PaintOutput* paint_out) {
+// Main generator function - ABSTRACT pipeline (NOT FUN_18013a5a0; see file header).
+void generator(GenerationBuffer* params, PaintOutput* paint_out) {
     if (params == nullptr) return;
     
     // Check if generation is needed
@@ -277,16 +293,17 @@ void generator(CreatureParams* params, PaintOutput* paint_out) {
         ++y_position;
     }
     
-    // Post-processing: FUN_1803a62b0 - sprite validation/finalization
-    // FUN_18013ab10 - additional processing (likely normal map or lighting)
-    // These would need to be implemented separately
+    // Post-processing: UNVERIFIED. The names FUN_1803a62B0 ("finishMesh") and
+    // FUN_18013ab10 come from the 0.2.1-era analysis; 0x18013AB10 is inside
+    // FUN_1801362e0 in 0.2.5 and is not a sprite post-processor.
+    // Nothing here has been matched to the real binary.
     
     // Mark generation complete
     params->generation_needed = 0;
 }
 
-// Normalizer wrapper - FUN_18013a580
-void normalize(CreatureParams* params) {
+// Normalizer wrapper - ABSTRACT (NOT FUN_18013a580; see file header).
+void normalize(GenerationBuffer* params) {
     // Create temporary paint output on stack (252 bytes)
     PaintOutput local_paint;
     std::memset(&local_paint, 0, sizeof(PaintOutput));
