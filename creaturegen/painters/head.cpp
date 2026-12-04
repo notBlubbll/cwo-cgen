@@ -142,9 +142,27 @@ SkinColor getSkinColor(unsigned race, std::uint32_t body) {
     //                              withdrawn by the new closure decompiles.)
     //   lizardman  FUN_1801481e0 / frogman FUN_180147ca0 : hash(s)%150+100, hash(s+1)%100+150,
     //                              hash(s+2)%250 (again two identical closures)
-    //   dwarf      FUN_1801471e0 / undead FUN_180147740 : colour is built inside the painter
-    //                              (FUN_180400400 / FUN_1803cdcb0), so those two rows are
-    //                              UNVERIFIED for 0.2.5.
+    //   dwarf      FUN_1801471e0 : same formula as elf/human. Colour is built HERE, not in
+    //                              FUN_180400400. Raw 0x180147223..0x180147241: blue =
+    //                              hash(s+2)%30+0x96 (imul 0x88888889; shr 0x24; add 0x96).
+    //                              R/G: vpaddd xmmword [0x18050b9c0]={200,150} after divisor
+    //                              broadcast [0x1805019f0]=50 (0x18014732e..0x180147340),
+    //                              lane1 = hash(s+1) via vpinsrd 0x1801472cc. Brightness
+    //                              hash(s+3)%999/1000*0.7+0.5. &colour is passed to
+    //                              FUN_180400400, which copies it into the box context
+    //                              (local_208); the painter's %240 rolls are eyes/hair.
+    //   undead     FUN_180147740 : hash(s)%30+220, hash(s+1)%30+220, hash(s+2)%30+220,
+    //                              brightness hash(s+3)%999/1000*0.7+0.5. Raw
+    //                              0x180147787..0x1801477a4: blue = hash(s+2)%30+0xdc.
+    //                              R/G: vpbroadcastd [0x18050b9f0]=220 after divisor
+    //                              broadcast [0x180501a74]=30 (0x180147890..0x1801478ab);
+    //                              vpinsrd 0x18014782e puts hash(s+1) in lane 1, so G is
+    //                              not a copy of R. &colour is passed to FUN_1803cdcb0,
+    //                              which copies it to local_290 for the box prims. The
+    //                              painter's %300+0x1e rolls are feature voxels, not skin.
+    //   Oracle (real DLL paint(), 10 body seeds): dominant voxel == (int)(formula*0.5)
+    //   for races 4, 5, 10 and 11, 40/40 exact. The *0.5 is the shared box write
+    //   (FUN_1804825a0, DAT_1804fb6e8) and is not applied here.
     const std::uint32_t rh = drawHash(body);
     const std::uint32_t gh = lane(body, 1);
     const std::uint32_t bh = lane(body, 2);
@@ -168,15 +186,14 @@ SkinColor getSkinColor(unsigned race, std::uint32_t body) {
         blue = bh % 250;
         break;
 
-    case 5:  // Undead (races 10,11) -- UNVERIFIED for 0.2.5 (colour built in FUN_1803cdcb0)
+    case 5:  // Undead (races 10,11) -- VERIFIED FUN_180147740: each channel hash%30+220
         red = 220 + rh % 30;
         green = 220 + gh % 30;
         blue = 220 + bh % 30;
         break;
 
-    default:  // Elf/Human (races 0-3) -- VERIFIED. Dwarf (races 4,5) also lands here, but the
-              // dwarf closure builds its colour in FUN_180400400, so the dwarf path is
-              // UNVERIFIED for 0.2.5.
+    case 2:   // Dwarf (races 4,5) -- VERIFIED FUN_1801471e0, same constants as elf/human
+    default:  // Elf/Human (races 0-3) -- VERIFIED FUN_180146220
         red = 200 + rh % 50;
         green = 150 + gh % 50;
         blue = 150 + bh % 30;

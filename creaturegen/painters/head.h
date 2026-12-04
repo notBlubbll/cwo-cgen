@@ -176,7 +176,8 @@ struct SkinColor {
     }
 };
 
-// Get base skin color for race/body combination
+// Base skin colour. Dwarf (FUN_1801471e0) shares the elf/human row; undead
+// (FUN_180147740) is hash%30+220 on salts 0/1/2. Both verified 2026-12-04.
 SkinColor getSkinColor(unsigned race, std::uint32_t body);
 
 // Get eye color (derived from detail seed)
