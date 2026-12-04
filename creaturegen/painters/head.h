@@ -134,6 +134,42 @@ inline bool hasHair_025(unsigned race, std::uint32_t detail) {
     return true;
 }
 
+// Undead angry-eyebrow gate -- VERIFIED against the real 0.2.5 binary (2026-12-04).
+//
+// Undead head painter FUN_1803cdcb0 (RVA 0x3CDCB0), gate at 0x1803d484d..0x1803d488f.
+// The hashed slot is [rsp+0x138], written at 0x1803cde8b from `lea ebp,[rdx+4]`
+// (0x1803cde57). The closure FUN_180147740 passes the body seed as that argument.
+// Raw gate:
+//     default ebx = 2 (ANGRY)
+//     cmove ebx, requested    ; if (hash & 1) == 0, keep the requested expression
+//     cmovne ebx, requested   ; if requested != NEUTRAL, always keep it
+// so in NEUTRAL the brows are ANGRY iff appearance_hash(body_seed + 4) & 1 == 1.
+// (An earlier note inverted this cmove and wrote "& 1 == 0". The decompile and the
+// oracle agree on == 1, which is also Wollay's `if (fastRand(seed++) % 2)`.)
+//
+// Oracle (real DLL via RVA 0x145690), not the disassembly alone. The eyebrow painter
+// FUN_1803cc960 adds exactly one voxel per brow when expression == 2, at
+// (x+1, z=15, y-1) for the mirror-0 call (x=6) and (x-1, z=15, y-1) for mirror 1
+// (x=11). Call y for a neutral request is uVar24+3, with
+// uVar24 = 10 - ((hash(body) & 1) + 7) / 2; an angry request places its own extra
+// voxel one lower (table DAT_18052ed78[0] == 1). Comparing those two slots:
+//   race 10, 220 body seeds, detail fixed: the set where the neutral head already
+//     has that voxel is EXACTLY { b : lane(b, 4) & 1 == 1 } (119/220, sd 0).
+//     A second sample (200 seeds, other detail) was also sd 0. Stepping the body
+//     seed flipped the result 34/80 times, exactly as often as the predicate;
+//     stepping the detail seed flipped it 0/80 times.
+//   race 11: the same predicate, sd 0 on every seed whose brow row was still visible
+//     (171/220, 171/220 on a second detail, 156/200 on a second sample). The other
+//     seeds have that slot overwritten by the female hair painter (FUN_1803c4670,
+//     which females always call); those are unobservable, not a different gate.
+//     Zero false positives on the visible set.
+// Non-neutral requested expressions skip the coin (the cmovne). Other races do not
+// use this painter. The port has no 0.2.5 eyebrow geometry; this only decides the
+// expression value, it does not draw the brow.
+inline bool undeadAngryBrows_025(unsigned race, std::uint32_t body, std::uint8_t expression) {
+    return (race == 10 || race == 11) && expression == 0 && (lane(body, 4) & 1) == 1;
+}
+
 // Brightness variation hash (per-voxel noise factor).
 // VERIFIED against the real 0.2.5 binary: colour primitive FUN_180483da0 (RVA 0x483da0):
 //     h = (hash >> 0xd ^ hash) * 0x4bf19f61;  h = h >> 0x10 ^ h;
@@ -309,8 +345,11 @@ public:
         int expression;     // 0=neutral, 1=happy, etc.
     };
     
-    // Paint eyes and mouth onto grid
-    void paint(VoxelGrid& grid, std::uint32_t seed, const Vec3f& skinColor);
+    // Paint eyes and mouth onto grid.
+    // expressionOverride >= 0 replaces the generic expression bit. The undead
+    // neutral angry-brow gate (undeadAngryBrows_025) passes 2 (ANGRY) here.
+    void paint(VoxelGrid& grid, std::uint32_t seed, const Vec3f& skinColor,
+               int expressionOverride = -1);
     
     // Calculate eye configuration from seed
     EyeConfig calculateEyeConfig(std::uint32_t seed, bool isLeft);

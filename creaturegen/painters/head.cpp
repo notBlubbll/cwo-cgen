@@ -423,7 +423,8 @@ void FaceFeaturesPainter::paintFaceRegion(VoxelGrid& grid, PaintContext& ctx,
 // EyesMouthPainter (FUN_1804327f0)
 // ============================================================================
 
-void EyesMouthPainter::paint(VoxelGrid& grid, std::uint32_t seed, const Vec3f& skinColor) {
+void EyesMouthPainter::paint(VoxelGrid& grid, std::uint32_t seed, const Vec3f& skinColor,
+                             int expressionOverride) {
     // Eye placement calculated from seed
     // Pattern from decompilation: symmetric placement with variations
     
@@ -443,13 +444,18 @@ void EyesMouthPainter::paint(VoxelGrid& grid, std::uint32_t seed, const Vec3f& s
     // Calculate configurations
     EyeConfig leftEye = calculateEyeConfig(seed, true);
     EyeConfig rightEye = calculateEyeConfig(seed, false);
+    if (expressionOverride >= 0) {
+        leftEye.expression = expressionOverride;
+        rightEye.expression = expressionOverride;
+    }
     
     // Paint eyes
     paintEye(grid, leftEye, true);
     paintEye(grid, rightEye, false);
     
-    // Expression/mouth
-    int expression = (lane(seed, 0x16) & 1);  // Simple expression variant
+    // Expression/mouth. The generic bit is the port's own, not Wollay's rule.
+    // Undead neutral heads pass expressionOverride = 2 when undeadAngryBrows_025 fires.
+    int expression = (expressionOverride >= 0) ? expressionOverride : (lane(seed, 0x16) & 1);
     paintMouth(grid, seed, expression);
 }
 
@@ -807,8 +813,16 @@ HeadPainter::HeadResult HeadPainter::paint(unsigned race, std::uint32_t body,
     int faceOffsetZ = result.grid.height / 2;
     compositeGrid(result.grid, face, faceOffsetX, faceOffsetY, faceOffsetZ);
     
-    // 3. Add eyes and mouth
-    eyesPainter.paint(result.grid, detail, baseColor);
+    // 3. Add eyes and mouth.
+    // 0.2.5 undead gate (VERIFIED, see undeadAngryBrows_025 in head.h): in a neutral
+    // request, races 10-11 draw angry brows when lane(body, 4) & 1 == 1. Any other
+    // requested expression wins, and no other race uses this coin. The port has no
+    // eyebrow geometry, so the forced value is the expression passed to the eyes/mouth
+    // painter. variant is the requested expression (the closure's param_6).
+    int expressionOverride = -1;
+    if (undeadAngryBrows_025(race, body, variant))
+        expressionOverride = 2; // ANGRY
+    eyesPainter.paint(result.grid, detail, baseColor, expressionOverride);
     
     // 4. Add ears/horns based on species
     if (hasLongEars(race)) {

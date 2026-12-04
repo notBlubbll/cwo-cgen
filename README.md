@@ -11,7 +11,7 @@ This repository contains a C++ replication of Cube World's creature generation s
 Cube World generates most creatures procedurally at runtime using seeds; the rest are static `.cub` voxel models. This repository reverse-engineers that system. It has two implementations, and they do **not** have the same fidelity:
 
 - **`web/wasm/omega-025.wasm`** is a lift of the real 0.2.5 painter machine code. It reproduces the game's output byte for byte on the species it covers (see the coverage section below).
-- It is a reconstruction from decompiled code, not a byte-exact replica. Some rules were missing until recently and two still are (the dwarf baldness and undead angry-face rules published on Wollay's blog — see [docs/WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md)), and its seed offsets come mainly from the 0.2.1 build.
+- It is a reconstruction from decompiled code, not a byte-exact replica. Wollay's three published gates (human/elf baldness, dwarf baldness, undead angry brows) are now implemented; the undead port still does not draw the real eyebrow geometry, and its other seed offsets come mainly from the 0.2.1 build. See [docs/WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md).
 
 It allows you to:
 
@@ -107,9 +107,9 @@ Every creature's appearance is determined by **two** 32-bit seeds. In the real 0
 | Seed | Wire Offset | Controls (from the 0.2.5 painters) |
 |------|-------------|--------------------------------------|
 | **Body** | 0x44 (SlotsA) | Skin colour, hand/foot/body geometry, per-part scales, non-detail mob geometry |
-| **Detail** | 0x48 (SlotsB) | Hair, the baldness and angry-face gates, eyes/expression, slimes, crab and bat heads |
+| **Detail** | 0x48 (SlotsB) | Hair, the baldness gates, eyes/expression, slimes, crab and bat heads |
 
-Examples confirmed against the DLL: skin colour uses `lane(body_seed, 0..3)`; elf/human male baldness uses `lane(detail_seed, 7) % 10 == 0`; dwarf male baldness uses `lane(detail_seed, 9) & 3` and `lane(detail_seed, 10) & 1`. The undead angry-eyebrow rule is present in the binary but the seed it reads is not confirmed - see [docs/WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md).
+Examples confirmed against the DLL: skin colour uses `lane(body_seed, 0..3)`; elf/human male baldness uses `lane(detail_seed, 7) % 10 == 0`; dwarf male baldness uses `lane(detail_seed, 9) & 3` and `lane(detail_seed, 10) & 1`. The undead angry-eyebrow gate is `lane(body_seed, 4) & 1 == 1`, and only in a neutral expression — confirmed, see [docs/WOLLAY_VERIFICATION.md](docs/WOLLAY_VERIFICATION.md).
 
 **Origin (0x4C) does NOT affect appearance!** It controls:
 - **Spawn location** (maps to world coordinates via `ForOrigin()`)
@@ -154,7 +154,7 @@ struct BodyPartSlot {
 
 ## 🔍 Checked Against Wollay's Published Code
 
-Wollay published three creature-generation snippets on his [blog](https://wollay.com/blog/zombies-code-snippets-and-signature-abilities/). Each was checked against the real 0.2.5 DLL and against the hand-written port in `creaturegen/` (2026-12-03). The snippets are real rules of the binary. The port implements one of the three (human/elf baldness, added 2026-12-03) and not the other two.
+Wollay published three creature-generation snippets on his [blog](https://wollay.com/blog/zombies-code-snippets-and-signature-abilities/). Each was checked against the real 0.2.5 DLL and against the hand-written port in `creaturegen/`. The snippets are real rules of the binary. The port implements all three gates (human/elf baldness, dwarf baldness, undead angry brows). The undead port sets the expression value only; it does not draw the real eyebrow geometry.
 
 ### Undead Angry Faces (50%)
 **Wollay's code:**
@@ -164,8 +164,8 @@ if (fastRand(seed++) % 2 && expression == NEUTRAL) {
 }
 ```
 
-**In the 0.2.5 binary:** present, in the Undead head painter (`RVA 0x3CDCB0`). Read at instruction level (`0x1803d484d`): in the neutral expression the eyebrows are drawn angry when `appearance_hash(x + 4) & 1 == 0`, and a non-neutral expression always wins. `x` is the painter's second argument, which the closure fills with the body seed. **This has not been confirmed against the running DLL**: six oracle runs put the effect at roughly 50/50 and neutral-only, as the code says, but none could tie it to a specific seed. An earlier claim here that the bit was `lane(detail_seed, 8) & 1` is withdrawn.
-**In the port (`head.cpp:404`):** `int expression = (lane(seed, 0x16) & 1);` — a different salt, applied to every species, with no undead or neutral-expression condition. **Not implemented.**
+**In the 0.2.5 binary:** present, in the Undead head painter (`RVA 0x3CDCB0`). At `0x1803d484d`, in the neutral expression the eyebrows are drawn angry when `appearance_hash(body_seed + 4) & 1 == 1`. A non-neutral expression always wins. Confirmed against the running DLL: symmetric difference 0 on race 10 (220 seeds) and on every race-11 seed whose brow voxel was still visible. Stepping the detail seed never flips it. An earlier claim that the bit was `lane(detail_seed, 8) & 1` is withdrawn. (The bit is `== 1`, not `== 0` — `cmove` keeps the requested expression when the bit is clear.)
+**In the port (`undeadAngryBrows_025` in `head.h`, called from `HeadPainter::paint`):** the same rule, applied only to races 10–11 and only when the requested expression is neutral. **Matches** (the port still has no 0.2.5 eyebrow geometry, so this sets the expression value rather than drawing the brow).
 
 ### Male Baldness (10%)
 **Wollay's code:**

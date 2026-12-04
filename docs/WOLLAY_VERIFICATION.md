@@ -49,40 +49,31 @@ FUN_1803cc960(param_1, 0xb, 0xf, (int)local_2c8, puVar70, bVar22, 1);  // right 
 
 * `param_6` is the expression variant (`0` = neutral). `% 2` appears as `& 1`; `expression == NEUTRAL` appears as the `param_6 != 0` override.
 * `FUN_1803cc960` (RVA `0x3CC960`, the eyebrow painter) takes the expression as its 6th argument and draws raised brows for `1`/`4`, slanted-outward for `3` and the angry slant for `2`. It contains no hash of its own, so the whole rule is in the caller.
-* **Which value is hashed — NOT settled (corrected 2026-12-04).** The raw disassembly says the gate hashes `[rsp + 0x138]`, which at that point holds `param_2 + 4` (`lea ebp,[rdx + 4]` at `0x1803cde57`, stored to the slot at `0x1803cde8b`; the slot is only rewritten at `0x1803d4bcf`, after the gate has read it). The closure `FUN_180147740` passes the **body** seed as `param_2`. So the gate reads `appearance_hash(body_seed + 4)`, not a detail seed and not salt `8`.
-* **The earlier oracle claim is withdrawn.** This section previously said the bald set was "exactly `lane(detail_seed, 8) & 1 == 1`, symmetric difference 0 over 400 seeds". That predicate contradicts the disassembly, and six further oracle runs on 2026-12-04 could not reproduce it or any other single-seed predicate: every candidate scored at chance (symmetric differences of roughly half the sample). What those runs did establish is that the effect is real, roughly **50/50** and **neutral-only**, which is what the disassembly's `test cl,1` and `cmovne` show.
-* Full account of what was tried and why it stopped: `CWO\.opencode-findings\cwo-cgen-undead-angry-unconfirmed-2026-12-04.md`.
+* **Which value is hashed — CONFIRMED (2026-12-04).** The gate hashes `[rsp + 0x138]`, written at `0x1803cde8b` from `lea ebp,[rdx + 4]` (`0x1803cde57`). The slot is rewritten at `0x1803d4bcf`, after the gate has read it. The closure `FUN_180147740` passes the **body** seed as `param_2`. So the coin is `appearance_hash(body_seed + 4) & 1 == 1` (angry), not a detail seed and not salt `8`. The bit is `== 1`, not `== 0`: `cmove` keeps the requested expression when the bit is clear, and the default is ANGRY. That is Wollay's `if (fastRand(seed++) % 2)`.
+* **Oracle, not the disassembly alone.** Whole-head comparisons cannot see the brow under skin/nose/ear changes. The eyebrow painter adds one voxel per brow at `(x±1, z=15, y−1)`. Comparing that slot between a neutral head and an angry-requested head of the same seeds: race 10, 220 body seeds, symmetric difference **0** against `{ b : lane(b, 4) & 1 == 1 }` (119/220). A second sample of 200 was also 0. Stepping the body seed flipped the result 34/80 times, exactly as often as the predicate; stepping the detail seed flipped it 0/80. Race 11 matches the same predicate on every seed whose brow row is still visible (171/220, and 156/200 on a second sample); the rest are overwritten by the female hair painter and are unobservable, not a different gate. The earlier `lane(detail, 8) & 1` claim stays withdrawn — it scored at chance.
+* Account of the failed whole-head runs: `CWO\.opencode-findings\cwo-cgen-undead-angry-unconfirmed-2026-12-04.md`. The confirming measurement: `CWO\.opencode-findings\cwo-cgen-undead-angry-final-2026-12-04.md`.
 
 ### The hand port (`creaturegen/painters/head.cpp`)
 
-**Location:** `creaturegen/painters/head.cpp:403-405`
-```cpp
-// Expression/mouth
-int expression = (lane(seed, 0x16) & 1);  // Simple expression variant
-paintMouth(grid, seed, expression);
-```
+The generic bits are still there, and they are still **not** Wollay's rule:
 
-**Location:** `creaturegen/painters/head.cpp:425`
 ```cpp
+int expression = (expressionOverride >= 0) ? expressionOverride : (lane(seed, 0x16) & 1);
 cfg.expression = (lane(seed, 0x18) & 3);
 ```
 
-This is **not** Wollay's rule:
-
-* It uses salt `0x16` and `0x18`; the binary's angry gate hashes a seed with salt `4` (see above).
-* It is applied in the shared `EyesMouthPainter`, i.e. to **every** species, with no `species == UNDEAD` condition and no `expression == NEUTRAL` condition.
-* The binary expresses the rule in the *eyebrow* painter argument, not as a mouth variant.
+`lane(seed, 0x16)` / `lane(seed, 0x18)` remain the port's own expression bits, applied to every species. The undead rule is a separate gate, `undeadAngryBrows_025` in `head.h`, called from `HeadPainter::paint`. It forces that expression to ANGRY (`2`) only for races 10–11, only when the requested expression (`variant`) is neutral, and only when `lane(body, 4) & 1 == 1`. The port has no 0.2.5 eyebrow geometry, so this changes the expression value, not the brow voxels.
 
 ### Analysis
 
 | Aspect | Wollay | Real 0.2.5 binary | Hand port |
 |--------|--------|-------------------|-----------|
-| Random function | `fastRand(seed++)` | `appearance_hash(x + 4)` where `x` is `param_2` of the head painter (the body seed, per the closure) — **not confirmed against the running DLL** | `lane(seed, 0x16)` — different salt, different meaning |
-| Probability | `% 2` = 50% | `& 1` — 50 % (about half the seeds in every oracle run) | `& 1` — 50 %, but of the wrong thing |
-| `expression == NEUTRAL` | yes | yes — `param_6 != 0` override | **not implemented** |
-| Undead-only | yes | yes — the code lives in the Undead painter | **no** — all species |
+| Random function | `fastRand(seed++)` | `appearance_hash(body_seed + 4)` — **confirmed**, symmetric difference 0 | `lane(body, 4)` in `undeadAngryBrows_025` — **matches** |
+| Probability | `% 2` = 50% | `& 1 == 1` — 119/220 on the confirming sample | same bit |
+| `expression == NEUTRAL` | yes | yes — `param_6 != 0` override | yes — the gate returns false unless `expression == 0` |
+| Undead-only | yes | yes — the code lives in the Undead painter | yes — races 10–11 only |
 
-**STATUS: RULE CONFIRMED IN BINARY (gate found and read at instruction level); THE SEED IT HASHES IS NOT CONFIRMED. PORT GAP — the hand port has no undead-specific angry-eyebrow rule; `head.cpp:404` is a generic expression bit with a different salt. Not implemented, because a gate that could not be verified would be a guess.**
+**STATUS: CONFIRMED IN BINARY AND MATCHES. The seed is the body seed, salt 4, angry when the low bit is 1. Implemented in `undeadAngryBrows_025` (`head.h`), applied from `HeadPainter::paint` only for undead races and only for a neutral request. The port still does not draw the real eyebrow geometry.**
 
 ---
 
@@ -257,7 +248,7 @@ Calling it "a MurmurHash3-style finalizer", as earlier revisions of this documen
 |-------|--------|
 | The hash function is the one shown | **CONFIRMED IN BINARY** — it appears in the decompiled 0.2.5 painters |
 | Test vectors (`appearance_hash(0) = 0xC0A9496A`, `(1) = 0x27922C9D`, `(0x12345678) = 0x45ADCDD4`, `(0x3D) = 0`) | **Verified** — recomputed 2026-12-03 and matching `prng.h` and `HASH_CONSTANTS.md` |
-| `fastRand(seed++)` corresponds to `appearance_hash(seed + salt)` with **known** offsets | **Partly.** For the undead angry rule the offset is now known (`+8`, on the detail seed); for human baldness it is `+7`. For most other uses in the port the offsets come from the 0.2.1-era lambdas and have not been re-checked on 0.2.5. |
+| `fastRand(seed++)` corresponds to `appearance_hash(seed + salt)` with **known** offsets | **Partly.** For the undead angry rule the offset is `+4` on the **body** seed (confirmed 2026-12-04; an earlier `detail + 8` claim is withdrawn). For human baldness it is `+7` on the detail seed. For most other uses in the port the offsets come from the 0.2.1-era lambdas and have not been re-checked on 0.2.5. |
 
 Wollay's `seed++` means each call consumes the next seed value. In the binary the same effect is obtained by adding a per-feature salt, but the salts used by 0.2.5 are not all known yet.
 
@@ -267,7 +258,7 @@ Wollay's `seed++` means each call consumes the next seed value. In the binary th
 
 | Species | Feature | Wollay | Real 0.2.5 binary | Hand port (2026-12-03) |
 |---------|---------|--------|-------------------|-------------------------|
-| Undead | Angry expression in neutral mood | `fastRand(seed) % 2` | Rule found at instruction level (`RVA 0x3CDCB0`, `0x1803d484d`): brow forced to ANGRY in neutral when `appearance_hash(x + 4) & 1 == 0`, where `x` is the head painter's `param_2` (the body seed, per the closure). **Which seed `x` is has not been confirmed against the running DLL** | generic expression bit, salt `0x16` - **not implemented** |
+| Undead | Angry expression in neutral mood | `fastRand(seed) % 2` | `lane(body, 4) & 1 == 1`, neutral only — **confirmed** (sd 0; detail seed does not flip it) | same rule in `undeadAngryBrows_025` — **matches** (expression value only; brow geometry is still the port's) |
 | Human male | Bald | `fastRand(seed) % 10` → 10% | `lane(detail, 7) % 10 == 0` — 42/400, **confirmed** | same rule in `hasHair_025` — **matches** |
 | Elf male | Bald | not mentioned by Wollay | same as human male — **confirmed by oracle** | same rule in `hasHair_025` — **matches** |
 | Dwarf male | Bald | `fastRand(seed) % 2` → 50% | 150/400 (37.5%) - bald iff `(hash(d+9) & 3) != 0` **and** `(hash(d+10) & 1) == 0` - **confirmed** | same rule - **matches** (exact over 400 seeds) |
@@ -307,11 +298,11 @@ These salts (`0xEA`, `0x3D7`, `0xC823`) are what the **port** uses. They were ta
 
 | Snippet | In the real 0.2.5 binary | In the hand port (2026-12-03) |
 |---------|--------------------------|---------------------------------|
-| 1. Undead angry faces (50%) | **Rule confirmed** at instruction level (neutral-only, 50/50); the **seed it reads is not confirmed** against the DLL | **Not implemented** (only a generic expression bit) |
+| 1. Undead angry faces (50%) | **Confirmed** — `lane(body, 4) & 1 == 1`, neutral only, undead painter only | **Implemented** — same rule in `undeadAngryBrows_025` (added 2026-12-04); eyebrow geometry still the port's |
 | 2. Human male baldness (10%) | **Confirmed** — `lane(detail, 7) % 10 == 0` | **Implemented** — same rule in `hasHair_025` (added 2026-12-03); hair seed and bald head shape unverified |
 | 3. Dwarf male baldness (50%) | **Confirmed** - 150/400 (37.5%); bald iff `(hash(d+9) & 3) != 0` **and** `(hash(d+10) & 1) == 0` | **Baldness gate implemented** (2026-12-04, exact); the two non-bald hair styles are **not reproduced** |
 
-So Wollay's three snippets are all real rules of the game binary. The 2026-11-28 revision of this document called them "verified" against our port when the port implemented none of them; that claim was retracted. One of the three has since been implemented, and it matches.
+So Wollay's three snippets are all real rules of the game binary. The 2026-11-28 revision of this document called them "verified" against our port when the port implemented none of them; that claim was retracted. All three gates are now implemented and match the binary. The undead port still does not draw the real eyebrow geometry, and the dwarf port does not reproduce the two non-bald hairstyles.
 
 The hash function itself is confirmed. What remains open is the set of seed offsets the 0.2.5 painters use, and the dwarf predicate. A disassembly note in `creaturegen/painters/head.h` (lines 102–107) reports that the Dwarf painter's gate is around `hash(detail + 9) & 3` and `hash(detail + 10) & 1` near its single hair call (`0x180402809`); no simple predicate on those two values reproduced the oracle's bald set there either (best symmetric difference 43/400).
 
