@@ -232,17 +232,15 @@ The following salts found in decompiled code are NOT in prng.h namespace:
 | 0x343 | 835 | Unknown |
 | 0x157 | 343 | Unknown |
 
-### 4.3 ⚠️ Incomplete position_hash_3d
+### 4.3 ✅ position_hash_3d — VERIFIED (was speculative until 2026-12-04)
 
-The `position_hash_3d` function in prng.h (lines 111-118) uses a speculative implementation:
+The `position_hash_3d` function in `prng.h` used a speculative implementation; it is now the real 0.2.5 form (verified 2026-12-04). Real 0.2.5 code (`FUN_180483da0` / `FUN_180438a80`):
 ```cpp
-inline constexpr uint32_t position_hash_3d(uint32_t x, uint32_t y, uint32_t z) noexcept {
-    uint32_t h = position_hash(x, y);
-    h = h + z;
-    h = ((h >> 16) ^ h) * 0x4bf19f61;  // SPECULATIVE!
-    return h;
-}
+uVar = param_z * 0x26254a26 + param_y * 0x27d4eb2f + param_x * 0x165667b1;
+uVar = (uVar >> 0xd ^ uVar) * 0x4bf19f61;
 ```
+
+Evidence: `.opencode-findings/cwo-cgen-prng-leftovers-2026-12-04.md` §2. The three constants and the mixer were confirmed by a byte-level scan; the only two sites where all four constants occur together are `0x1803e9c16` and `0x18043a7b4`. `position_hash`'s `>> 6` zone form was verified at the same time against `FUN_1800fd5b0` (`shr ..6` on both axes, `(y>>6)*0x27d4eb2f + (x>>6)*0x165667b1`, `((h>>13)^h)*0x4bf19f61`); the caller applies the final `(h>>16)^h % 100000` itself, so the port correctly returns the intermediate state.
 
 **Status**: No direct evidence in decompiled code for 3D position hash. The 2D version is verified, but the Z combination method is assumed.
 
@@ -370,7 +368,7 @@ Add `// SPECULATIVE` comment to `position_hash_3d`:
 | Sequential salts (0-11) | ⚠️ **0.2.1 only** | Taken from the 0.2.1 lambdas; the 0.2.5 oracle shows different salts for some uses (baldness uses detail + 7, the undead angry bit detail + 8) |
 | Magic salts | ⚠️ **0.2.1 only, incomplete** | Not re-checked on 0.2.5 |
 | Test vectors | ✅ **CORRECT** | `prng.h` now matches the re-computed values |
-| position_hash_3d | ⚠️ **SPECULATIVE** | No binary evidence |
+| position_hash_3d | ✅ **VERIFIED** (2026-12-04) | `z*0x26254a26 + y*0x27d4eb2f + x*0x165667b1`, prng-leftovers §2 |
 | SIMD equivalence | ✅ **VERIFIED** | x*9 = x+(x<<3) |
 
-**Overall Assessment**: The hash function and its test vectors are correct. The salt tables describe the 0.2.1 build and have not been re-checked on 0.2.5. `position_hash_3d` is speculative.
+**Overall Assessment**: The hash function and its test vectors are correct. The salt tables describe the 0.2.1 build and have not been re-checked on 0.2.5. `position_hash_3d` is verified (2026-12-04).

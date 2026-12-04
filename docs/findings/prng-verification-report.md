@@ -10,10 +10,10 @@
 |-----------|--------|
 | Core `appearance_hash()` | ✅ **EXACT MATCH** |
 | Core `appearance_hash_salted()` | ✅ **EXACT MATCH** |
-| Core `position_hash()` | ✅ **EXACT MATCH** |
+| Core `position_hash()` | ✅ **EXACT MATCH** — verified 2026-12-04 against `FUN_1800fd5b0` (`shr ..6` on both axes) |
 | Test vectors in prng.h | ❌ **WRONG - NEED FIX** |
 | Salt constant table | ⚠️ **INCOMPLETE - 6 missing** |
-| `position_hash_3d()` | ⚠️ **SPECULATIVE** |
+| `position_hash_3d()` | ✅ **VERIFIED / FIXED** 2026-12-04 — `z*0x26254a26 + y*0x27d4eb2f + x*0x165667b1` |
 
 ## Critical Findings
 
@@ -97,4 +97,4 @@ Contains:
 
 1. **Fix test vectors** in prng.h lines 340-351
 2. **Add missing salts** to namespace (6 entries)
-3. **Mark position_hash_3d** as speculative
+3. ~~**Mark position_hash_3d** as speculative~~ **DONE 2026-12-04** — replaced with the real 3-D form (z*0x26254a26 + y*0x27d4eb2f + x*0x165667b1); see .opencode-findings/cwo-cgen-prng-leftovers-2026-12-04.md

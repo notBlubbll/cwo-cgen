@@ -4,10 +4,16 @@
  *
  * Reverse-engineered from the real 0.2.5 cubeworld-avx2.dll
  * (SHA256 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17).
- * NOTE: get_dimensions() / get_color_params() below still carry comments that
- * cite FUN_18044ed00 (appearance.log) -- that is a 0.2.1-era address and in
- * the 0.2.5 build it lands inside FUN_180448700 (an unrelated function).
- * Their formulas were NOT re-verified against 0.2.5 (see findings 2026-12-03).
+ *
+ * 2026-12-04 status:
+ *   - appearance_hash / appearance_hash_salted / noise_mix: VERIFIED exact.
+ *   - position_hash >> 6 zone form: VERIFIED in FUN_1800fd5b0 (0.2.5).
+ *   - position_hash_3d: VERIFIED/UPDATED to real 3D form
+ *     z*0x26254a26 + y*0x27d4eb2f + x*0x165667b1 (then noise_mix).
+ *   - noise_brightness % 999 path: VERIFIED in FUN_180466260 / FUN_180438a80.
+ *   - get_dimensions() / get_color_params(): NOT verified for 0.2.5. They are
+ *     0.2.1-era synthetic helpers with no equivalent in the 0.2.5 build; kept
+ *     only for the standalone test driver.
  */
 
 #include "prng.h"
@@ -22,91 +28,53 @@ namespace creaturegen {
 
 void get_dimensions(uint32_t seed, int& width, int& height, int& depth) {
     /*
-     * From FUN_18044ed00 (appearance.log:123-174):
+     * UNVERIFIED for 0.2.5. This is the 0.2.1-era form transcribed from
+     * appearance.log / FUN_18044ed00. In the real 0.2.5 build that VA is not
+     * a standalone helper and no equivalent generic dimension generator exists;
+     * dimensions are species-specific (creature_size.h) or computed in
+     * FUN_180140e60 (e.g. fish width from hash(body+0x12DAF) % 1000).
      *
-     * The dimension calculation uses salts 0 and 2:
-     *
-     * // First hash for base dimension index (0-4)
-     * uVar9 = (seed + 2 >> 16 ^ seed + 2 ^ 0x3d) * 9;
-     * uVar9 = (uVar9 >> 4 ^ uVar9) * 0x27d4eb2d;
-     * uVar9 = uVar9 >> 0xf ^ uVar9;
-     * uVar13 = uVar9 % 5;  // dim_index: 0-4
-     *
-     * // Second hash for alternate dimension
-     * uVar11 = seed >> 16 ^ seed ^ 0x3d;  // Note: no +2 here
-     * // This is used to calculate a secondary dimension offset
-     *
-     * // Final dimensions:
-     * dim_base = uVar13 * 2 + 13;  // 13, 15, 17, 19, or 21
-     *
-     * The function also calculates:
-     * uVar11 = uVar9 + 5 + (uVar9 / 5) * -5;  // Another modulo 5 offset
-     * uVar9 = uVar13 * 2 + 0xd;  // Same as dim_base
+     * Kept unchanged because it is only exercised by the standalone test driver
+     * and has no callers in the painter code.
      */
 
-    // Get the main dimension index
+    // Original 0.2.1-era formula: salt 2, mod 5, *2+13
     uint32_t h = appearance_hash_salted(seed, salt::PART_2);
     uint32_t dim_index = h % 5;
-
-    // Calculate base dimension (applies to all axes initially)
     int dim_base = static_cast<int>(dim_index * 2 + 13);
 
-    // For the secondary dimension adjustment, the game uses the basic hash of seed
-    // for per-axis adjustments via SIMD, but we simplify here.
-
-    // The game uses similar dimensions for width/height with depth variation
-    // iVar29 = auVar4._0_4_ = (dim_index * 2 + DAT_180513ae0) * 2 + DAT_1804e79d4
-    // The DAT values adjust per-axis
-
-    // Simplified output matching common patterns
     width = dim_base;
     height = dim_base;
-    depth = static_cast<int>(dim_index * 2 + 13);  // Same formula
-
-    // Note: The actual game has more complex per-axis calculations
-    // using SIMD operations on packed dimension values.
+    depth = dim_base;
 }
 
 void get_color_params(uint32_t seed, bool is_pet,
                       float& hue, float& saturation,
                       float& lightness_a, float& lightness_b) {
     /*
-     * From FUN_18044ed00 (appearance.log:178-204):
+     * UNVERIFIED for 0.2.5. This is the 0.2.1-era form transcribed from
+     * appearance.log / FUN_18044ed00. In the real 0.2.5 build colours are
+     * written per-species by FUN_180140e60 handlers and by the individual
+     * part painters; there is no single get_color_params helper.
      *
-     * Color generation differs for pets vs non-pets.
-     *
-     * For non-pets (param_3 == 0):
-     *   hue:         (hash(seed+4) % 0x50) => [0, 80)
-     *   saturation:  (hash(seed+3) % 0x46) + 0x5a => [90, 160)
-     *   lightness_a: (hash(seed+5) % 100) + 0x50 => [80, 180)
-     *   lightness_b: (hash(seed+6) % 0x32) + 200 => [200, 250)
-     *
-     * For pets (param_3 != 0):
-     *   Uses constant values from DAT_1804e4768, DAT_1804e4f54, etc.
-     *   Appears to use more muted/consistent coloring.
+     * Kept unchanged because it is only exercised by the standalone test driver.
      */
 
     if (!is_pet) {
-        // Hue: salt 4, range [0, 80)
+        // Original 0.2.1-era formula
         uint32_t h4 = appearance_hash_salted(seed, salt::PART_4);
         hue = static_cast<float>(h4 % 0x50);
 
-        // Saturation: salt 3, range [90, 160)
         uint32_t h3 = appearance_hash_salted(seed, salt::PART_3);
         saturation = static_cast<float>((h3 % 0x46) + 0x5a);
 
-        // Lightness A: salt 5, range [80, 180)
         uint32_t h5 = appearance_hash_salted(seed, salt::PART_5);
         lightness_a = static_cast<float>((h5 % 100) + 0x50);
 
-        // Lightness B: salt 6, range [200, 250)
         uint32_t h6 = appearance_hash_salted(seed, salt::PART_6);
         lightness_b = static_cast<float>((h6 % 0x32) + 200);
     } else {
-        // Pet colors - fixed values from game constants
-        // DAT_1804e4768 = 230.0f (approximate)
-        // DAT_1804e4f54 = 1.0f (approximate)
-        // DAT_180513e80 = 50.0f (approximate)
+        // Pet colors - fixed values from 0.2.1-era notes (unverified)
         hue = 50.0f;
         saturation = 230.0f;
         lightness_a = 1.0f;

@@ -22,7 +22,8 @@
  *   - 0x27d4eb2d      : Finalizer constant                 (DAT_1805019e4)
  *   - 0x165667b1      : Position hash X multiplier
  *   - 0x27d4eb2f      : Position hash Y multiplier
- *   - 0x4bf19f61      : Position hash / noise mixer
+ *   - 0x26254a26      : Position hash Z multiplier (3D)
+ *   - 0x4bf19f61      : Noise mixer / position-hash second multiplier
  */
 
 #ifndef CREATUREGEN_PRNG_H
@@ -102,20 +103,18 @@ inline constexpr uint32_t appearance_hash_salted(uint32_t seed, uint32_t salt) n
  * Used for generating zone-consistent features based on world position.
  * Different constants than the appearance hash.
  *
+ * VERIFIED 2026-12-04 against the real 0.2.5 build in FUN_1800fd5b0
+ * (world/zone material lookup, decompiled lines 212-214):
  * @code
- * // Decompiled pattern (0.2.1-era citation FUN_1800fc2a0, batch54.c:568-569):
- * uVar = (y >> 6) * 0x27d4eb2f + (x >> 6) * 0x165667b1;
- * uVar = (uVar >> 0xd ^ uVar) * 0x4bf19f61;
+ *   uVar25 = (param_7 >> 6) * 0x27d4eb2f + (param_6 >> 6) * 0x165667b1;
+ *   uVar25 = (uVar25 >> 0xd ^ uVar25) * 0x4bf19f61;
  * @endcode
- *
- * NOTE (2026-12-03): the two multipliers and the mixer are confirmed present
- * in the real 0.2.5 creaturegen painters (0x165667b1 x69 / 0x27d4eb2f x35
- * hits in sub_1803ec1b0 alone), but the specific `>> 6` zone form was only
- * cited from a 0.2.1 address. Treat the shift as UNVERIFIED for 0.2.5.
+ * Callers typically apply noise_mix() to the returned state before using it
+ * (e.g. `(noise_mix(position_hash(x,y)) % 100000)` in the same function).
  *
  * @param x World X coordinate
  * @param y World Y coordinate
- * @return Position-based hash value
+ * @return Position hash intermediate state (apply noise_mix() for final value)
  */
 inline constexpr uint32_t position_hash(uint32_t x, uint32_t y) noexcept {
     uint32_t h = (y >> 6) * 0x27d4eb2f + (x >> 6) * 0x165667b1;
@@ -150,41 +149,51 @@ inline constexpr uint32_t noise_mix(uint32_t s) noexcept {
 /**
  * @brief Per-voxel brightness noise, the exact form used by painters
  *
- * From FUN_180466260: brightness = base + amp * (float)(noise_mix(s) % 999) * scale
- * (fVar85 + fVar61 * (noise % 999) * fVar62), with s = coord + salt.
+ * VERIFIED 2026-12-04 from the real 0.2.5 build (torso painter
+ * FUN_180466260 and colour primitive FUN_180438a80). The pattern is:
+ * @code
+ *   n = noise_mix(coord + salt) % 999;
+ *   brightness = base + (float)n * scale_a * scale_b;
+ * @endcode
+ * The most common colour-primitive scales are 0.001 and 0.1, giving a
+ * [0.001*0, 0.001*0.1*998] = [0, ~0.0998] perturbation on top of the base.
+ * Other painters fold an amplitude into scale_a/scale_b (e.g. fVar61*fVar62
+ * in FUN_180466260). The `% 999` step is exact and universal.
  *
  * @param coord Per-voxel coordinate state
  * @param salt  Additive salt (e.g. 0xb3b56bb4, 0xd9dab5da, 0x676ad768, ...)
- * @param base  fVar85
- * @param amp   fVar61
- * @param scale fVar62
+ * @param base  Base brightness
+ * @param scale_a First multiplicative scale (e.g. 0.001)
+ * @param scale_b Second multiplicative scale (e.g. 0.1)
  * @return brightness contribution
  */
 inline constexpr float noise_brightness(uint32_t coord, uint32_t salt,
-                                        float base, float amp, float scale) noexcept {
+                                        float base, float scale_a, float scale_b) noexcept {
     uint32_t n = noise_mix(coord + salt) % 999u;
-    return base + amp * static_cast<float>(n) * scale;
+    return base + static_cast<float>(n) * scale_a * scale_b;
 }
 
 /**
  * @brief Extended position hash with Z coordinate
  *
- * @warning SPECULATIVE: No direct binary evidence for this exact algorithm.
- *          Based on extrapolation from position_hash() pattern.
- *          Use with caution - may not match game behavior.
+ * VERIFIED 2026-12-04 from the real 0.2.5 build. The colour/brightness
+ * primitive (e.g. FUN_180438a80 and the helper cited as FUN_180483da0)
+ * computes the 3D noise state as:
+ * @code
+ *   uVar = param_z * 0x26254a26 + param_y * 0x27d4eb2f + param_x * 0x165667b1;
+ *   uVar = (uVar >> 0xd ^ uVar) * 0x4bf19f61;
+ * @endcode
+ * As with position_hash(), this returns the intermediate state; apply
+ * noise_mix() to obtain the final 32-bit hash value used by painters.
  *
  * @param x World X coordinate
  * @param y World Y coordinate
  * @param z World Z coordinate (height)
- * @return Position-based hash value
+ * @return 3D position hash intermediate state
  */
 inline constexpr uint32_t position_hash_3d(uint32_t x, uint32_t y, uint32_t z) noexcept {
-    // First combine X and Y
-    uint32_t h = position_hash(x, y);
-    // Then mix in Z with the standard finalizer
-    h = h + z;
-    h = ((h >> 16) ^ h) * 0x4bf19f61;
-    return h;
+    uint32_t s = z * 0x26254a26 + y * 0x27d4eb2f + x * 0x165667b1;
+    return ((s >> 13) ^ s) * 0x4bf19f61;
 }
 
 //==============================================================================
@@ -288,8 +297,16 @@ constexpr uint32_t CREATURE_TYPE   = 0x3d7;    // 983 - Creature type/face featu
 /**
  * @brief Generate creature dimensions from seed
  *
+ * @warning UNVERIFIED for 0.2.5. The citation below is to FUN_18044ed00,
+ *          a 0.2.1-era helper; in the real 0.2.5 build that VA falls inside
+ *          an unrelated function and there is no equivalent generic dimension
+ *          helper. Creature dimensions in 0.2.5 come from species-specific
+ *          fixed-size tables (creature_size.h) and seed-dependent formulas in
+ *          FUN_180140e60 (e.g. fish width from hash(body+0x12DAF) % 1000).
+ *          This helper is retained for the standalone test driver only.
+ *
  * @code
- * // From FUN_18044ed00 (appearance.log:123-127):
+ * // Original 0.2.1-era form (appearance.log:123-127):
  * uVar9 = (seed + 2 >> 16 ^ seed + 2 ^ 0x3d) * 9;
  * uVar9 = (uVar9 >> 4 ^ uVar9) * 0x27d4eb2d;
  * uVar9 = uVar9 >> 0xf ^ uVar9;
@@ -307,11 +324,18 @@ void get_dimensions(uint32_t seed, int& width, int& height, int& depth);
 /**
  * @brief Generate creature color parameters from seed
  *
+ * @warning UNVERIFIED for 0.2.5. Like get_dimensions(), this helper was
+ *          transcribed from a 0.2.1-era source (appearance.log / FUN_18044ed00)
+ *          and has no direct equivalent in the real 0.2.5 build. Colours in
+ *          0.2.5 are written per-species by the handlers in FUN_180140e60 and
+ *          by the individual part painters (FUN_180466260, FUN_180438a80, ...).
+ *          This helper is retained for the standalone test driver only.
+ *
  * @param seed Combined seed (Body + Detail)
  * @param is_pet Whether this is a pet (uses different color logic)
  * @param[out] hue Output hue [0-80]
- * @param[out] saturation Output saturation [70-180]
- * @param[out] lightness_a Output lightness A [80-130]
+ * @param[out] saturation Output saturation [90-160]
+ * @param[out] lightness_a Output lightness A [80-180]
  * @param[out] lightness_b Output lightness B [200-250]
  */
 void get_color_params(uint32_t seed, bool is_pet,
@@ -433,9 +457,9 @@ inline uint32_t painter_scale(uint32_t seed) noexcept {
  * position_hash(64, 64)   = 0xa9f28f7a
  * position_hash(128, 256) = 0x1013a9fd
  *
- * NOTE: the position_hash vectors are self-consistent with the formula but
- * were NOT confirmed against the 0.2.5 binary (the `>> 6` form is a 0.2.1
- * citation) -- they only prove the C++ matches the ported formula.
+ * The position_hash vectors are now confirmed against the real 0.2.5 build:
+ * FUN_1800fd5b0 uses exactly `(y>>6)*0x27d4eb2f + (x>>6)*0x165667b1` followed
+ * by `((h>>13)^h)*0x4bf19f61` (decompiled lines 212-214).
  *
  * @return true if all tests pass
  */
