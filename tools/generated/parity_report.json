@@ -1,0 +1,3421 @@
+{
+ "summary": {
+  "a-wasm": 39,
+  "d-approx": 1,
+  "c-cub": 163
+ },
+ "headline": {
+  "exact": 1956,
+  "tests": 1956,
+  "species_all_exact": 39
+ },
+ "rows": [
+  {
+   "id": 0,
+   "name": "ELF",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 1,
+   "name": "ELF (f)",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 2,
+   "name": "HUMAN",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 3,
+   "name": "HUMAN (f)",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 4,
+   "name": "DWARF",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 5,
+   "name": "DWARF (f)",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 6,
+   "name": "GOBLIN",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 7,
+   "name": "GOBLIN (f)",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 8,
+   "name": "LIZARDMAN",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 9,
+   "name": "LIZARDMAN (f)",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 10,
+   "name": "UNDEAD",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 11,
+   "name": "UNDEAD (f)",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 12,
+   "name": "FROGMAN",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 13,
+   "name": "FROGMAN (f)",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 14,
+   "name": "ORC",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 15,
+   "name": "ORC (f)",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 16,
+   "name": "ZOMBIE",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 17,
+   "name": "GREEN SLIME",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 18,
+   "name": "BLUE SLIME",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 19,
+   "name": "PINK SLIME",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 20,
+   "name": "YELLOW SLIME",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 21,
+   "name": "HEDGEHOG",
+   "mode": "procedural",
+   "real_slots": [
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 60,
+   "total": 60,
+   "per_slot": {
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 22,
+   "name": "HORNET",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "body",
+    "leftFoot",
+    "rightFoot",
+    "leftWing",
+    "rightWing"
+   ],
+   "wasm_slots": [
+    "head",
+    "body",
+    "leftFoot",
+    "rightFoot",
+    "leftWing",
+    "rightWing"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ],
+    "leftWing": [
+     12,
+     12
+    ],
+    "rightWing": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 23,
+   "name": "CRAB",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 24,
+   "name": "BAT",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "body",
+    "leftFoot",
+    "rightFoot",
+    "leftWing",
+    "rightWing"
+   ],
+   "wasm_slots": [
+    "head",
+    "body",
+    "leftFoot",
+    "rightFoot",
+    "leftWing",
+    "rightWing"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ],
+    "leftWing": [
+     12,
+     12
+    ],
+    "rightWing": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 25,
+   "name": "TROLL",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "leftShoulder",
+    "rightShoulder",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "leftShoulder",
+    "rightShoulder",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 96,
+   "total": 96,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "leftShoulder": [
+     12,
+     12
+    ],
+    "rightShoulder": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 26,
+   "name": "OGRE",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "leftHand",
+    "rightHand",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 72,
+   "total": 72,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 27,
+   "name": "BUSH",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 28,
+   "name": "SNOW BUSH",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 29,
+   "name": "IRON DEPOSIT",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 30,
+   "name": "SILVER DEPOSIT",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 31,
+   "name": "GOLD DEPOSIT",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 32,
+   "name": "EMERALD DEPOSIT",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 33,
+   "name": "SAPPHIRE DEPOSIT",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 34,
+   "name": "RUBY DEPOSIT",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 35,
+   "name": "DIAMOND DEPOSIT",
+   "mode": "procedural",
+   "real_slots": [
+    "body"
+   ],
+   "wasm_slots": [
+    "body"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "body": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 36,
+   "name": "WATER BUBBLE",
+   "mode": "procedural",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "d-approx",
+   "seeds": 12,
+   "exact": 0,
+   "total": 12,
+   "avg_voxel_match": null
+  },
+  {
+   "id": 37,
+   "name": "MOLE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 38,
+   "name": "SKELETON",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 39,
+   "name": "OLD MAN",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 40,
+   "name": "COLLIE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 41,
+   "name": "SHEPHERD DOG",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 42,
+   "name": "SKULL BULL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 43,
+   "name": "ALPACA",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 44,
+   "name": "BROWN ALPACA",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 45,
+   "name": "EGG",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 46,
+   "name": "TURTLE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 47,
+   "name": "TERRIER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 48,
+   "name": "SCOTTISH TERRIER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 49,
+   "name": "WOLF",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 50,
+   "name": "PANTHER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 51,
+   "name": "CAT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 52,
+   "name": "BROWN CAT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 53,
+   "name": "WHITE CAT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 54,
+   "name": "PIG",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 55,
+   "name": "SHEEP",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 56,
+   "name": "BUNNY",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 57,
+   "name": "PORCUPINE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 58,
+   "name": "FRIGHTENER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 59,
+   "name": "SAND HORROR",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 60,
+   "name": "WIZARD",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 61,
+   "name": "ROCKLING",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 62,
+   "name": "GNOLL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 63,
+   "name": "POLAR GNOLL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 64,
+   "name": "MONKEY",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 65,
+   "name": "GNOBOLD",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 66,
+   "name": "INSECTOID",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 67,
+   "name": "INSECT GUARD",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 68,
+   "name": "CROW",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 69,
+   "name": "CHICKEN",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 70,
+   "name": "SEAGULL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 71,
+   "name": "PARROT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 72,
+   "name": "FLY",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 73,
+   "name": "MIDGE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 74,
+   "name": "MOSQUITO",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 75,
+   "name": "PLAIN RUNNER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 76,
+   "name": "LEAF RUNNER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 77,
+   "name": "SNOW RUNNER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 78,
+   "name": "DESERT RUNNER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 79,
+   "name": "PEACOCK",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 80,
+   "name": "FROG",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 81,
+   "name": "DUCKBILL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 82,
+   "name": "CROCODILE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 83,
+   "name": "ANUBIS",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 84,
+   "name": "HORUS",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 85,
+   "name": "JESTER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 86,
+   "name": "SPECTRINO",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 87,
+   "name": "DJINN",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 88,
+   "name": "MINOTAUR",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 89,
+   "name": "IMP",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 90,
+   "name": "SQUID",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 91,
+   "name": "BITER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 92,
+   "name": "KOALA",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 93,
+   "name": "SQUIRREL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 94,
+   "name": "RACCOON",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 95,
+   "name": "OWL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 96,
+   "name": "PENGUIN",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 97,
+   "name": "WEREWOLF",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 98,
+   "name": "VAMPIRE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 99,
+   "name": "PONY",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 100,
+   "name": "CAMEL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 101,
+   "name": "COW",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 102,
+   "name": "BARK BEETLE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 103,
+   "name": "FIRE BEETLE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 104,
+   "name": "SNOUT BEETLE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 105,
+   "name": "LEMON BEETLE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 106,
+   "name": "HELL DEMON",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 107,
+   "name": "GOLEM",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 108,
+   "name": "EMBER GOLEM",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 109,
+   "name": "SNOW GOLEM",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 110,
+   "name": "YETI",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 111,
+   "name": "CYCLOPS",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 112,
+   "name": "MAMMOTH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 113,
+   "name": "LICH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 114,
+   "name": "SNOW BERRY BUSH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 115,
+   "name": "COTTON PLANT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 116,
+   "name": "SCRUB",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 117,
+   "name": "COBWEB SCRUB",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 118,
+   "name": "FIRE SCRUB",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 119,
+   "name": "GINSENG",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 120,
+   "name": "CACTUS",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 121,
+   "name": "THORN TREE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 122,
+   "name": "SCARE CROW",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 123,
+   "name": "AIM",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 124,
+   "name": "DUMMY",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 125,
+   "name": "VASE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 126,
+   "name": "BOMB",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 127,
+   "name": "BLUE FISH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 128,
+   "name": "YELLOW FISH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 129,
+   "name": "SEAHORSE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 130,
+   "name": "MERMAID",
+   "mode": "hybrid",
+   "real_slots": [
+    "head"
+   ],
+   "wasm_slots": [
+    "head"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 131,
+   "name": "MERMAN",
+   "mode": "hybrid",
+   "real_slots": [
+    "head"
+   ],
+   "wasm_slots": [
+    "head"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 12,
+   "total": 12,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  },
+  {
+   "id": 132,
+   "name": "SHARK",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 133,
+   "name": "LANTERN FISH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 134,
+   "name": "MAW FISH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 135,
+   "name": "PIRANHA",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 136,
+   "name": "BLOW FISH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 137,
+   "name": "BEAVER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 138,
+   "name": "MOOSE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 139,
+   "name": "ZEBRA",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 140,
+   "name": "ELEPHANT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 141,
+   "name": "ICELING",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 142,
+   "name": "RHINO",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 143,
+   "name": "OSTRICH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 144,
+   "name": "LION",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 145,
+   "name": "LIONESS",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 146,
+   "name": "SKELETON KNIGHT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 147,
+   "name": "SKELETON HORSE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 148,
+   "name": "SORCERER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 149,
+   "name": "HYENA",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 150,
+   "name": "GIRAFFE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 151,
+   "name": "WARTHOG",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 152,
+   "name": "ANTELOPE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 153,
+   "name": "MAKAKE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 154,
+   "name": "SKELETON DOG",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 155,
+   "name": "LAVA TURTLE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 156,
+   "name": "MANTIS",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 157,
+   "name": "PLANT CREATURE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 158,
+   "name": "RADISH CREATURE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 159,
+   "name": "RADISH CREATURE SPROUT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 160,
+   "name": "PLANT CREATURE SPROUT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 161,
+   "name": "ONIONLING",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 162,
+   "name": "DESERT ONIONLING",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 163,
+   "name": "SEEKER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 164,
+   "name": "BABY ELEPHANT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 165,
+   "name": "BABY MAMMOTH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 166,
+   "name": "PIRATE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 167,
+   "name": "PIRATE (f)",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 168,
+   "name": "PIRATE CAPTAIN",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 169,
+   "name": "FLAMINGO",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 170,
+   "name": "TOUCAN",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 171,
+   "name": "SILVER LION",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 172,
+   "name": "BLUE TURTLE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 173,
+   "name": "SNOW GNOBOLD",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 174,
+   "name": "SAVAGE DOG",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 175,
+   "name": "SNOW LION",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 176,
+   "name": "SNOW LIONESS",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 177,
+   "name": "SNOW LEOPARD",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 178,
+   "name": "ALPHA DOG",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 179,
+   "name": "FLYING EYE",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 180,
+   "name": "DEMON MARAUDER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 181,
+   "name": "DARK CULTIST",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 182,
+   "name": "DARK CULTIST (f)",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 183,
+   "name": "CRAWLER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 184,
+   "name": "NECROMANCER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 185,
+   "name": "TREANT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 186,
+   "name": "WRAITH",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 187,
+   "name": "MANA DEER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 188,
+   "name": "CHILING",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 189,
+   "name": "CHILING SPROUT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 190,
+   "name": "HABANERO",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 191,
+   "name": "BLOOMLING",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 192,
+   "name": "CATERPILLAR",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 193,
+   "name": "EARTH CATERPILLAR",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 194,
+   "name": "SNAIL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 195,
+   "name": "DARK JESTER",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 196,
+   "name": "MEAN MUSHROOM",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 197,
+   "name": "MONSTROSITY",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 198,
+   "name": "DEMON PORTAL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 199,
+   "name": "ANGEL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 200,
+   "name": "FOREST SPIRIT",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 201,
+   "name": "DEMONIC IDOL",
+   "mode": "cub",
+   "real_slots": [],
+   "wasm_slots": [],
+   "class": "c-cub",
+   "bundle_bytes_equal": true,
+   "missing": [],
+   "extra": []
+  },
+  {
+   "id": 202,
+   "name": "DARK TROLL",
+   "mode": "procedural",
+   "real_slots": [
+    "head",
+    "eyes",
+    "leftHand",
+    "rightHand",
+    "leftShoulder",
+    "rightShoulder",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "wasm_slots": [
+    "head",
+    "eyes",
+    "leftHand",
+    "rightHand",
+    "leftShoulder",
+    "rightShoulder",
+    "body",
+    "leftFoot",
+    "rightFoot"
+   ],
+   "class": "a-wasm",
+   "seeds": 12,
+   "exact": 108,
+   "total": 108,
+   "per_slot": {
+    "head": [
+     12,
+     12
+    ],
+    "eyes": [
+     12,
+     12
+    ],
+    "leftHand": [
+     12,
+     12
+    ],
+    "rightHand": [
+     12,
+     12
+    ],
+    "leftShoulder": [
+     12,
+     12
+    ],
+    "rightShoulder": [
+     12,
+     12
+    ],
+    "body": [
+     12,
+     12
+    ],
+    "leftFoot": [
+     12,
+     12
+    ],
+    "rightFoot": [
+     12,
+     12
+    ]
+   },
+   "mismatches": []
+  }
+ ]
+}

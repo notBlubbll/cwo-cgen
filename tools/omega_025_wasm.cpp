@@ -1,12 +1,21 @@
 // Freestanding WebAssembly build of ALL 74 procedural creature generators
 // (39 species: #0..#35, #130..#131, #202) extracted directly from
-// Cube World Omega 0.2.5 cubeworld-avx2.dll (SHA256 574fe21b...).
+// Cube World Omega 0.2.5 cubeworld-avx2.dll (file SHA256
+// 574fe21baa2bce757832de126ed57941c45433ee96fced25ee6d7023b75c8f17; "c5c08b24..." is
+// only the legacy release folder name, not a file hash).
 //
-// Exports:
+// Build (reproducible toolchain, NOT byte-reproducible across clang versions):
+//   python tools/build_omega_wasm.py            -> web/wasm/omega-025.wasm
+//   (clang++ --target=wasm32 -nostdlib -Os -Wl,--no-entry -Wl,--strip-all + --export=...)
+//
+// Exports (the shipped artifact exports the first four; the fault getters are
+// debug helpers kept for parity tooling):
 //   int  paint_part(uint32_t race, uint32_t part, uint32_t body, uint32_t detail, uint32_t variant)
 //   int  has_part(uint32_t race, uint32_t part)
 //   const uint32_t* get_header_ptr()  // [width, depth, height, rgbByteLen]
 //   const uint8_t*  get_rgb_ptr()     // packed half-range RGB triples (X-major)
+//   uint32_t get_fault_lo() / get_fault_hi()  // last interpreter fault address (lo/hi)
+//   uint32_t get_fault_pc()                   // last interpreter fault program counter
 
 #include <stdint.h>
 #include <stddef.h>
@@ -75,7 +84,16 @@ static inline int clamp_i(int v, int lo, int hi) {
     return v < lo ? lo : (v > hi ? hi : v);
 }
 static inline float fast_sinf(float x) {
-    // Range reduction to [-pi, pi] + minimax polynomial (max err < 1e-6)
+    // APPROXIMATION of ucrtbase!sinf (the only import the lifted painters call; 1 direct +
+    // 2 register-indirect sites in FUN_180464c10). Range reduction to [-pi, pi] + a degree-15
+    // minimax polynomial.  Measured 2026-12-03 against the real ucrtbase!sinf on 200k random
+    // float inputs in [-64, 64]: bitwise-different on 80.7% of inputs, worst ABS error 0.074
+    // (near x = -15.708 ~ -5*pi, where the (double) range reduction loses precision).  The
+    // old "max err < 1e-6" comment was WRONG for |x| > pi.  It is nevertheless output-exact
+    // on every lifted painter: a build using the exact sinf produced byte-identical RGB on
+    // all 6760 oracle jobs, because the only sinf/cosf-fed truncations (vcvttss2si at
+    // 0x465495 / 0x4654b5, reached only by Bush #27 / Snow Bush #28 bodies) kept a minimum
+    // distance of 0.0173 from the nearest integer across that whole sweep.
     constexpr double TWO_PI = 6.28318530717958647692;
     constexpr double PI     = 3.14159265358979323846;
     double d = (double)x;
@@ -246,6 +264,18 @@ class Painter025 {
             } else if ((op == Op::vmovss || op == Op::vmovsd) && ins.c != 0) {
                 if (op == Op::vmovss) out.set(0, right.get<U32>(0));
                 else out.set(0, right.get<U64>(0));
+                // Intel: the MEMORY form (VMOVSS xmm,m32 / VMOVSD xmm,m64) ZEROES the upper
+                // bits; only the register form (xmm,xmm,xmm) merges them from src1.
+                // Audit 2026-12-03: all 1,154 vmovss + 149 vmovsd memory-load sites in the
+                // lifted program only ever consume lane 0 (an Intel-exact build was output-
+                // identical on 1,956 oracle jobs), but keep the semantics exact so a future
+                // packed consumer cannot silently read stale lanes.
+                if (c.kind != 2) memset(out.raw + (op == Op::vmovss ? 4 : 8), 0, op == Op::vmovss ? 28 : 24);
+            } else if (op == Op::vmovd && ins.c != 0) {
+                // VMOVD xmm, r/m32 zeroes bits 127:32 (73 GPR-source + 2 memory sites).
+                // Output-neutral on every lifted site (audit 2026-12-03) but Intel-exact.
+                out.set(0, right.get<U32>(0));
+                memset(out.raw + 4, 0, 28);
             }
             break;
         case Op::vaddss: out.set(0, left.get<float>(0) + right.get<float>(0)); break;
@@ -568,7 +598,18 @@ public:
         memset(vectorReg, 0, sizeof(vectorReg));
         flags = Arithmetic{};
         fault = 0;
-        g_rand_state = (body ^ (detail * 2654435761u) ^ (race * 1013904223u)) | 1u;
+        // Six painters (slimes #17..20 body, crab #23 all parts, bat #24 head) call the CRT's
+        // global rand() for their colour instead of the seeded hash.  rand() is NOT a function of
+        // the creature seeds: it is one process-wide MSVC LCG sequence (state*214013+2531011,
+        // result (state>>16)&0x7fff) whose position depends on every earlier rand() call in the
+        // game process, so the same seeds can legitimately yield different shades in-game.
+        // To be exactly reproducible we pin that sequence to the CRT's own default start state,
+        // i.e. srand(1) -> state 1, at the start of every paint.  Measured 2026-12-03 against the
+        // real DLL driven through the same closure factory with ucrtbase!srand(1) before each
+        // call: 1304/1304 (species, slot, seed) raw RGB grids byte-identical, including these six
+        // species.  (The previous build derived the state from the seeds, which produced a
+        // made-up shade that matched no real rand() draw.)
+        g_rand_state = 1u;
 
         reg[1] = 0x100;       // rcx = closure*
         reg[2] = SPRITE_OFF;  // rdx = sprite*

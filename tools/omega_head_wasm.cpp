@@ -1,5 +1,20 @@
 // Freestanding WebAssembly build of the real Omega playable head painter
 // (0..15 playable races + Mermaid/Merman via race 3/2).
+//
+// STATUS (audit 2026-12-03): SUPERSEDED AND CURRENTLY UNBUILDABLE.
+//   - This translator needs `generated/OmegaHeadProgram.inc`, which was never committed and
+//     no extractor in the repo produces it.  Building it fails with
+//     `fatal error: 'generated/OmegaHeadProgram.inc' file not found` (verified).
+//   - Its artifact `web/wasm/omega-head.wasm` was deleted in commit 49f64d9, when
+//     omega-025.wasm (tools/omega_025_wasm.cpp) took over every painter, including heads.
+//   - Nothing in web/ references it any more; docs/CHAR_TGEN_RULES.md still claims heads
+//     are "Live in web/wasm/omega-head.wasm" -- that statement is stale.
+//   - The head-variant feature it provided (paint_head(race, body, detail, variant)) is
+//     covered by omega-025.wasm's paint_part(race, 0, body, detail, variant); variants
+//     1,2,3,4,255 were verified byte-identical to the real 0.2.5 DLL (240/240 jobs).
+//   Keep for reference, or delete together with the stale doc line.  Do NOT use it as a
+//   source of truth for 0.2.5 behaviour -- it has no program to interpret.
+//
 // Compiles with:
 //   clang++ --target=wasm32 -O2 -nostdlib -fno-exceptions -fno-rtti
 //     -I"C:\Users\User\Desktop\EXPERIMENTS\CWO-BUILD\Infinite-Cubes\cubeworld3\src\game"

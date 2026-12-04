@@ -135,7 +135,10 @@
   let partGroups = {};
   let CATALOG = {};
   let BUNDLES = {};
-  let OMEGA_PROC = null;
+  // Species whose painter colour comes from the CRT's global rand() rather than the creature
+  // seeds (verified against the real DLL, see tools/omega_025_wasm.cpp).  The viewer shows the
+  // srand(1) draw, so the seed-input notes must not claim these parts are seed-driven.
+  const RAND_COLOURED = new Set([17, 18, 19, 20, 23, 24]);
   let OMEGA_WASM = null;
   let currentId = null;
   let currentCategory = "ALL";
@@ -600,23 +603,6 @@
     return { d: part.d, p: p2, v: part.v };
   }
 
-  function findProcVariant(cid, seeds) {
-    if (!OMEGA_PROC || !OMEGA_PROC.models || !OMEGA_PROC.models[String(cid)]) return null;
-    const list = OMEGA_PROC.models[String(cid)];
-    if (list.length === 1) return { parts: list[0], presetIdx: 0, exact: true };
-    for (let i = 0; i < OMEGA_PROC.seeds.length; i++) {
-      if ((OMEGA_PROC.seeds[i][0] >>> 0) === (seeds.body >>> 0) &&
-          (OMEGA_PROC.seeds[i][1] >>> 0) === (seeds.detail >>> 0)) {
-        return { parts: list[i] || list[0], presetIdx: i, exact: true };
-      }
-    }
-    // For playable races (#0..15), DETAIL controls head style independently of BODY!
-    const idx = cid <= 15
-      ? (Math.abs(window.CwoCgen.appearanceHash(seeds.detail)) % list.length)
-      : (Math.abs(window.CwoCgen.lane(seeds.body, seeds.detail)) % list.length);
-    return { parts: list[idx], presetIdx: idx, exact: false };
-  }
-
   function syncSizeFlagButtons() {
     document.getElementById("flag-enhanced").classList.toggle("active", !!(sizeFlags & window.CwoCgen.FLAG_ENHANCED));
     document.getElementById("flag-elite").classList.toggle("active", !!(sizeFlags & window.CwoCgen.FLAG_ELITE));
@@ -642,6 +628,9 @@
     let partsData = null;
     let wasmParts = paintSpeciesWasm(species.id, seeds.body, seeds.detail, headVariant);
     let usedWasm = !!wasmParts;
+    // No closure in the real 0x145690 dispatcher AND no game .cub behind it: cgen.js draws a
+    // stand-in shape.  #36 Water Bubble is the only such species today.
+    const isApprox = !usedWasm && species.mode === "procedural";
 
     if (wasmParts) {
       if (species.mode === "hybrid") {
@@ -666,7 +655,7 @@
 
       const placements = computeSlotPlacements(species, slot, pose, omegaTransform, hasHandSlot, seeds.body);
       const isProcSlot = !!(wasmParts && wasmParts[slot]);
-      const fname = isProcSlot ? "LIVE 0.2.5" : ((species.parts && species.parts[slot]) || "procedural");
+      const fname = isProcSlot ? "LIVE 0.2.5" : ((species.parts && species.parts[slot]) || (isApprox ? "approximated" : "procedural"));
       const meshes = [], basePositions = [];
       let slotVoxels = 0;
       const partOpacity = pose.spiritForm ? 0.5 : 1.0;
@@ -733,27 +722,27 @@
       if (!box.isEmpty()) modelRoot.position.y -= box.min.y;
     }
 
-    updateInspector(species, totalVoxels, totalTriangles, Object.keys(partGroups).length, seeds, usedWasm);
+    updateInspector(species, totalVoxels, totalTriangles, Object.keys(partGroups).length, seeds, usedWasm, isApprox);
     highlightActiveItem(species.id);
     if (window.location.hash !== `#${species.id}`) {
       history.replaceState(null, "", `#${species.id}`);
     }
   }
 
-  function updateInspector(species, voxels, triangles, partCount, seeds, hasRealDll) {
+  function updateInspector(species, voxels, triangles, partCount, seeds, hasRealDll, isApprox) {
     document.getElementById("hud-title").textContent = species.name;
     const pose = species.pose || {};
     const flags = [];
     if (pose.quadruped) flags.push("QUADRUPED");
     if (pose.flying) flags.push("FLYING");
-    const modeTxt = hasRealDll ? (species.mode === "hybrid" ? "0.2.5 DLL + .CUB" : "REAL 0.2.5 DLL") : species.mode.toUpperCase();
+    const modeTxt = hasRealDll ? (species.mode === "hybrid" ? "0.2.5 DLL + .CUB" : "REAL 0.2.5 DLL") : (isApprox ? "APPROXIMATED" : species.mode.toUpperCase());
     document.getElementById("hud-sub").textContent =
       `ID #${species.id} · m=${species.m} g=${species.g} · ${modeTxt}${flags.length ? " · " + flags.join(" / ") : ""}`;
 
     document.getElementById("info-id").textContent = `#${species.id} (m=${species.m}, g=${species.g})`;
     document.getElementById("info-mode").textContent = hasRealDll
       ? (species.mode === "hybrid" ? "0.2.5 DLL + .cub" : "Real 0.2.5 DLL")
-      : (species.mode === "procedural" ? "Procedural (cgen)" : "Game .cub + 0.2.5 Rig");
+      : (isApprox ? "Approximated (no game model)" : species.mode === "procedural" ? "Procedural (cgen)" : "Game .cub + 0.2.5 Rig");
     document.getElementById("info-arch").textContent = pose.quadruped ? "quadruped" : species.archetype;
     const sz = window.CwoCgen.creatureSize025(species.id, seeds.body, sizeFlags);
     document.getElementById("info-size").textContent = `${sz.width.toFixed(2)} × ${sz.height.toFixed(2)}v${sz.seedDependent ? " (seed)" : ""}`;
@@ -773,15 +762,17 @@
       notes.push("HEAD: Body(skin) + Detail(hair/face) + Variant(mood)");
       notes.push("TORSO/HANDS/FEET: Body seed only");
     } else if (species.id === 23) {
-      notes.push("ALL PARTS: Body + Detail + Variant");
+      notes.push("shape: Body seed only · base COLOUR: random per spawn (rand)");
     } else if (species.id >= 17 && species.id <= 20) {
-      notes.push("BODY: Body + Detail + Variant");
-    } else if (species.id === 24) {
-      notes.push("HEAD: Body+Detail+Variant · BODY/WINGS/FEET: Body only");
+      notes.push("BODY shape: Body seed only · base COLOUR: random per spawn (rand)");
+    } else if (RAND_COLOURED.has(species.id)) {
+      notes.push("shape: Body seed only · base COLOUR: random per spawn (rand)");
     } else if (species.id === 130 || species.id === 131) {
       notes.push("HEAD: 0.2.5 DLL [B+D+V] · BODY/HAND: .cub");
     } else if (hasRealDll) {
       notes.push("ALL PARTS: Body seed only (0.2.5 DLL)");
+    } else if (isApprox) {
+      notes.push("APPROXIMATED: no procedural closure in the real 0.2.5 DLL and no game .cub — stand-in shape drawn by cgen.js");
     } else {
       notes.push("STATIC .CUB · Part scales modulated by Body seed");
     }
@@ -818,7 +809,7 @@
       const hasWasm = !!(OMEGA_WASM && (s.procSlots && s.procSlots.length > 0));
       const tag = hasWasm
         ? (s.mode === "hybrid" ? '<span class="pill hyb">HYB</span>' : '<span class="pill real">0.2.5</span>')
-        : s.mode === "procedural" ? '<span class="pill proc">CGEN</span>'
+        : s.mode === "procedural" ? '<span class="pill proc" title="Approximated stand-in: the game has no painter closure and no .cub for this species">APPROX</span>'
         : '<span class="pill cub">CUB</span>';
       item.innerHTML = `<span class="cname">${s.name}</span>${tag}<span class="cid">#${s.id}</span>`;
       item.addEventListener("click", () => loadCreature(s.id, false));

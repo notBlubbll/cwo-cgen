@@ -440,8 +440,12 @@ html, body {
   .topbar { order: 0; justify-content: center; text-align: center; }
   .top-links { justify-content: center; width: 100%; }
   .viewport-wrap { order: 1; height: 56vh; min-height: 320px; }
-  .sidebar { order: 2; max-height: 42vh; }
-  .inspector { order: 3; max-height: none; }
+  /* Inspector (MODEL INFO + SEEDS + BODY PARTS) moved above the creatures list in mobile view,
+     with SEEDS pulled to the top of the inspector itself -- seed entry is the thing people are
+     actually here to use on a phone, not scrolled past the whole species list first. */
+  .inspector { order: 2; max-height: none; }
+  .sidebar { order: 3; max-height: 42vh; }
+  .section-seeds { order: -1; }
 }
 
 @media (max-width: 560px) {
