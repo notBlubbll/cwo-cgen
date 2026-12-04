@@ -365,7 +365,7 @@ Add `// SPECULATIVE` comment to `position_hash_3d`:
 |-----------|--------|-------|
 | Core hash algorithm | ✅ **CONFIRMED IN 0.2.5** | The same scalar mix appears in the decompiled 0.2.5 painters; test vectors re-computed |
 | Hash constants | ✅ **CONFIRMED IN 0.2.5** | `0x3d`, `9`, `0x27d4eb2d` seen in 0.2.5 code; the position-hash constants below are from the 0.2.1 notes |
-| Sequential salts (0-11) | ⚠️ **0.2.1 only** | Taken from the 0.2.1 lambdas; the 0.2.5 oracle shows different salts for some uses (baldness uses detail + 7, the undead angry bit detail + 8) |
+| Sequential salts (0-11) | ?? **0.2.1 only** | Taken from the 0.2.1 lambdas; the 0.2.5 oracle shows different salts for some uses (baldness uses detail + 7, the undead angry bit **body + 4**, see below) |
 | Magic salts | ⚠️ **0.2.1 only, incomplete** | Not re-checked on 0.2.5 |
 | Test vectors | ✅ **CORRECT** | `prng.h` now matches the re-computed values |
 | position_hash_3d | ✅ **VERIFIED** (2026-12-04) | `z*0x26254a26 + y*0x27d4eb2f + x*0x165667b1`, prng-leftovers §2 |
