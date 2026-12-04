@@ -128,36 +128,55 @@ bool VoxelGrid::isOccupied(int x, int y, int z) const {
 // ============================================================================
 
 SkinColor getSkinColor(unsigned race, std::uint32_t body) {
+    // VERIFIED 2026-12-04 against the real 0.2.5 head closures (see
+    // .opencode-findings/cwo-cgen-part-painters-decompile-2026-12-04.md ss2, formulas read from
+    // the decompiled closures in re/decomp/cgen-painters/):
+    //   elf/human  FUN_180146220 : hash(s)%50+200, hash(s+1)%50+150, hash(s+2)%30+150,
+    //                              brightness hash(s+3)%999/1000*0.7+0.5
+    //   goblin     FUN_180146860 : hash(s)%200+10, G = 255 const, hash(s+1)%200+10,
+    //                              brightness hash(s+2)%999/1000*0.7+0.5
+    //   orc        FUN_180146d20 : byte-identical to the goblin closure except its target
+    //                              -> the orc row below correctly shares the goblin case
+    //                              (an earlier audit claimed orc wrongly used the human row;
+    //                              it does not -- case 7 falls into case 3. That claim is
+    //                              withdrawn by the new closure decompiles.)
+    //   lizardman  FUN_1801481e0 / frogman FUN_180147ca0 : hash(s)%150+100, hash(s+1)%100+150,
+    //                              hash(s+2)%250 (again two identical closures)
+    //   dwarf      FUN_1801471e0 / undead FUN_180147740 : colour is built inside the painter
+    //                              (FUN_180400400 / FUN_1803cdcb0), so those two rows are
+    //                              UNVERIFIED for 0.2.5.
     const std::uint32_t rh = drawHash(body);
     const std::uint32_t gh = lane(body, 1);
     const std::uint32_t bh = lane(body, 2);
-    
+
     unsigned red, green, blue;
     std::uint32_t lightSeed = lane(body, 3);
-    
+
     switch (race / 2) {
-    case 3:  // Goblin
-    case 7:  // (unused?)
+    case 3:  // Goblin (races 6,7)
+    case 7:  // Orc (races 14,15) -- VERIFIED: the orc closure equals the goblin closure
         red = 10 + rh % 200;
         green = 255;
         blue = 10 + gh % 200;
         lightSeed = bh;
         break;
-        
-    case 4:  // Lizardman
-    case 6:  // Frogman
+
+    case 4:  // Lizardman (races 8,9)
+    case 6:  // Frogman (races 12,13) -- both VERIFIED against their identical closures
         red = 100 + rh % 150;
         green = 150 + gh % 100;
         blue = bh % 250;
         break;
-        
-    case 5:  // Undead
+
+    case 5:  // Undead (races 10,11) -- UNVERIFIED for 0.2.5 (colour built in FUN_1803cdcb0)
         red = 220 + rh % 30;
         green = 220 + gh % 30;
         blue = 220 + bh % 30;
         break;
-        
-    default:  // Elf, Human, Dwarf, Orc
+
+    default:  // Elf/Human (races 0-3) -- VERIFIED. Dwarf (races 4,5) also lands here, but the
+              // dwarf closure builds its colour in FUN_180400400, so the dwarf path is
+              // UNVERIFIED for 0.2.5.
         red = 200 + rh % 50;
         green = 150 + gh % 50;
         blue = 150 + bh % 30;
