@@ -1394,13 +1394,19 @@ inline uint8_t browBlendByte(float channel, uint8_t existing) {
     return browClampByte(2.0f * (float)(int)b);
 }
 
-void paintUndeadBrows025(VoxelGrid& grid, const Vec3f& skin, uint8_t requested, bool angry) {
+void paintUndeadBrows025(VoxelGrid& grid, const Vec3f& skin, std::uint8_t requested, std::uint8_t drawn) {
     if ((requested & 0xFB) == 1) return;                  // requested 1 or 5: eyes twice, no brows
     const int browY = 1;                                  // box_y - 1 (port face edge; see header)
     const int yoffTable[3] = {1, 3, 3};                   // DAT_18052ed78, requested 2/3/4
     int yoff = (requested >= 2 && requested <= 4) ? yoffTable[requested - 2] : 2;
-    const int browZ = 2 + (requested != 3 ? 1 : 0) + yoff; // box_z + (requested!=3) + yoff
+    int browZ = 2 + (requested != 3 ? 1 : 0) + yoff;      // box_z + (requested!=3) + yoff
+    // FUN_1803cc960 raises EVERY voxel by one in z when the DRAWN expression is 1 or 4
+    // (cmp esi,4 / je inc; cmp esi,1 / jne -- 0x1803cc99c..0x1803cc9a6). requested 1
+    // already returned above, so this fires for drawn 4; found by the reconstructed
+    // brow harness (race 10/11 body=12345678 variant=4 mismatching at (5,1,6)).
+    if (drawn == 1 || drawn == 4) browZ += 1;
     const float c[3] = {skin.x * 0.75f, skin.y * 0.75f, skin.z * 0.75f};
+    const bool angry = (drawn == 2);
 
     const int centres[2] = {5, 11};                       // box centre (8) +- 3
     for (int side = 0; side < 2; ++side) {
@@ -1473,7 +1479,7 @@ HeadPainter::HeadResult HeadPainter::paint(unsigned race, std::uint32_t body,
     // the brow corner on some race-11 seeds), so it is kept, not re-ordered.
     if (race == 10 || race == 11) {
         int drawn = (expressionOverride >= 0) ? expressionOverride : (int)variant;
-        paintUndeadBrows025(result.grid, baseColor, variant, drawn == 2);
+        paintUndeadBrows025(result.grid, baseColor, variant, (std::uint8_t)drawn);
     }
     
     // 4. Add ears/horns based on species
