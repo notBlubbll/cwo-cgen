@@ -629,7 +629,516 @@ void EarsHornsPainter::paintOrcEar(VoxelGrid& grid, const SkinColor& color, bool
 
 // ============================================================================
 // HairPainter (FUN_180439ef0)
+
 // ============================================================================
+// paint025 -- byte-level port of the REAL 0.2.5 elf/human hair painter
+// FUN_1803c4670 (RVA 0x3C4670, .pdata 0x1803c4670..0x1803c86b0).
+//
+// Structure follows the binary exactly: the shared prefix (3 slab boxes, the
+// two side columns, the front lip, the two bangs boxes, the female ellipsoids,
+// the four corner ticks and the taper strip), the style dispatch (male table
+// {0,1,2,3,4} mod 5, female {1,2} mod 2), the four style bodies, the default
+// path and the shared strand tail.
+//
+// Register-state note: the strand tail is entered from five different style
+// exits, and style 1's two exits leave the emitted-blue register (r9 in the
+// binary) holding the last written blue byte instead of p8. The strand's zi
+// loop and its p8 >= -p9 gate are bounded by that register, so it is emulated
+// here as r9reg. Everything else (r8/r10/r11/r12/r15) is reloaded on every
+// exit edge, as in the assembly.
+// ============================================================================
+
+namespace {
+
+// FUN_180483da0 -- gradient (with the optional per-voxel noise term).
+void h025Gradient(const HairCtx025& c, float* o, int px, int py, int pz) {
+    const int zLo = c.zLo;
+    const int span = c.zHi - zLo;
+    const bool noise = (c.noise == 1);
+    if (span == 0 || pz == zLo || pz < zLo) {
+        if (!noise) {
+            o[0] = c.a[0]; o[1] = c.a[1]; o[2] = c.a[2];
+            return;
+        }
+        std::uint32_t h = (std::uint32_t)pz * 0x26254a26u + (std::uint32_t)py * 0x27d4eb2fu +
+                          (std::uint32_t)px * 0x165667b1u;
+        h = (h >> 13 ^ h) * 0x4bf19f61u;
+        const float n = (float)((h >> 16 ^ h) % 999u) * 0.001f * 0.1f + 0.95f;
+        o[0] = n * c.a[0]; o[1] = n * c.a[1]; o[2] = n * c.a[2];
+        return;
+    }
+    if (pz < c.zHi) {
+        const float t = (float)(pz - zLo) / (float)span;
+        o[0] = c.a[0] + t * (c.b[0] - c.a[0]);
+        o[1] = c.a[1] + t * (c.b[1] - c.a[1]);
+        o[2] = c.a[2] + t * (c.b[2] - c.a[2]);
+        if (noise) {
+            std::uint32_t h = (std::uint32_t)pz * 0x26254a26u + (std::uint32_t)py * 0x27d4eb2fu +
+                              (std::uint32_t)px * 0x165667b1u;
+            h = (h >> 13 ^ h) * 0x4bf19f61u;
+            const float n = (float)((h >> 16 ^ h) % 999u) * 0.001f * 0.1f + 0.95f;
+            o[0] *= n; o[1] *= n; o[2] *= n;
+        }
+        return;
+    }
+    if (!noise) {
+        o[0] = c.b[0]; o[1] = c.b[1]; o[2] = c.b[2];
+        return;
+    }
+    std::uint32_t h = (std::uint32_t)pz * 0x26254a26u + (std::uint32_t)py * 0x27d4eb2fu +
+                      (std::uint32_t)px * 0x165667b1u;
+    h = (h >> 13 ^ h) * 0x4bf19f61u;
+    const float n = (float)((h >> 16 ^ h) % 999u) * 0.001f * 0.1f + 0.95f;
+    o[0] = n * c.b[0]; o[1] = n * c.b[1]; o[2] = n * c.b[2];
+}
+
+inline int h025SignedDiv2(int v) { return v >= 0 ? v / 2 : -((-v + 1) / 2); }
+inline int h025Div2(int v) { return v / 2; }  // binary: shr 1 (v >= 0 on every use)
+
+} // namespace
+
+// Gradient context of FUN_1803c4670 (FUN_1803c86b0 @ 0x1803ca81e): the elf/human
+// call passes zLo=0, zHi=12, noiseFlag=0 with A/B rolled from the DETAIL seed.
+//   A = (hash(D)%240+10, hash(D+1)%240+10, hash(D+3)%240+10)
+//   B = (A.b + t*(hash(D)%240 - hash(D+3)%240),
+//        hash(D+4)%240+10 + t*(hash(D+1)%240 - hash(D+4)%240),
+//        hash(D+6)%240+10 + t*(hash(D+3)%240 - hash(D+6)%240))
+//   t = (hash(D+6)%1000)/999
+HairCtx025 hairCtx025(std::uint32_t detailSeed) {
+    const std::uint32_t hD  = drawHash(detailSeed);
+    const std::uint32_t hD1 = drawHash(detailSeed + 1u);
+    const std::uint32_t hD3 = drawHash(detailSeed + 3u);
+    const std::uint32_t hD4 = drawHash(detailSeed + 4u);
+    const std::uint32_t hD6 = drawHash(detailSeed + 6u);
+    const float t = (float)(hD6 % 1000u) / 999.0f;
+    HairCtx025 c;
+    c.zLo = 0;
+    c.a[0] = (float)(hD % 240u + 10u);
+    c.a[1] = (float)(hD1 % 240u + 10u);
+    c.a[2] = (float)(hD3 % 240u + 10u);
+    c.zHi = 12;
+    c.b[0] = c.a[2] + t * (float)(int)(hD % 240u - hD3 % 240u);
+    c.b[1] = (float)(hD4 % 240u + 10u) + t * (float)(int)(hD1 % 240u - hD4 % 240u);
+    c.b[2] = (float)(hD6 % 240u + 10u) + t * (float)(int)(hD3 % 240u - hD6 % 240u);
+    c.noise = 0;
+    return c;
+}
+
+void HairPainter::paint025(VoxelGrid& g, const HairCtx025& ctx, int x, int y, int z,
+                           int w, int d, int p8, int p9, std::uint32_t seed, bool female,
+                           bool* hitExtraLoop) {
+    if (hitExtraLoop) *hitExtraLoop = false;
+
+    // Emulated r9 register (clobbered by every emit to the written blue byte).
+    std::uint32_t r9reg = (std::uint32_t)p8;
+
+    // One voxel write: FUN_180483da0 -> x0.5 -> truncate -> store. The port
+    // stores the game's unpacked full-range byte 2*(int)(0.5f*channel).
+    auto emit = [&g, &r9reg](int px, int py, int pz, const HairCtx025& c) {
+        if (!g.inBounds(px, py, pz)) return;
+        float col[3];
+        h025Gradient(c, col, px, py, pz);
+        const int r = (int)(0.5f * col[0]);
+        const int gg = (int)(0.5f * col[1]);
+        const int b = (int)(0.5f * col[2]);
+        r9reg = (std::uint32_t)b;  // vcvttss2si r9d, xmm2
+        RGB v;
+        v.r = (std::uint8_t)(2 * r);
+        v.g = (std::uint8_t)(2 * gg);
+        v.b = (std::uint8_t)(2 * b);
+        g.setVoxel(px, py, pz, v);
+    };
+    auto black = [&g](int px, int py, int pz) {
+        RGB v = g.getVoxel(px, py, pz);
+        return v.r == 0 && v.g == 0 && v.b == 0;
+    };
+
+// FUN_1804825a0 -- box with the four vertical corner columns of its bottom
+    // and top slabs skipped.
+    auto box = [&](const HairCtx025& c, int px, int py, int pz, int pw, int pd, int ph) {
+        if (pw <= 0 || pd <= 0 || ph <= 0) return;
+        for (int xx = px; xx < px + pw; ++xx) {
+            for (int yy = py; yy < py + pd; ++yy) {
+                const bool inner = (xx != px && xx != px + pw - 1) ||
+                                   (yy != py && yy != py + pd - 1);
+                if (inner) emit(xx, yy, pz, c);
+                for (int k = 0; k <= ph - 2; ++k) {
+                    if (inner || k != ph - 2) emit(xx, yy, pz + 1 + k, c);
+                }
+            }
+        }
+    };
+
+    // FUN_1804828e0 -- ellipsoid: (x/2+x, y/2+y, z/2+z) centre, 2/d per axis,
+    // write when the normalised squared distance <= 1.
+    auto ell = [&](const HairCtx025& c, int px, int py, int pz, int pw, int pd, int ph) {
+        if (pw <= 0 || pd <= 0 || ph <= 0) return;
+        const float cx = (float)pw * 0.5f + (float)px;
+        const float cy = (float)pd * 0.5f + (float)py;
+        const float cz = (float)ph * 0.5f + (float)pz;
+        const float fx = 2.0f / (float)pw;
+        const float fy = 2.0f / (float)pd;
+        const float fz = 2.0f / (float)ph;
+        for (int xx = px; xx < px + pw; ++xx) {
+            const float a = fx * (cx - ((float)xx + 0.5f));
+            const float a2 = a * a;
+            for (int yy = py; yy < py + pd; ++yy) {
+                const float b = fy * (cy - ((float)yy + 0.5f));
+                const float s = a2 + b * b;
+                for (int zz = pz; zz < pz + ph; ++zz) {
+                    const float e = fz * (cz - ((float)zz + 0.5f));
+                    if (s + e * e <= 1.0f) emit(xx, yy, zz, c);
+                }
+            }
+        }
+    };
+
+    // ---- shared prefix -----------------------------------------------------
+    // style id: male {0,1,2,3,4} mod 5 (DAT_18052e6b0, fifth dword forced to 4),
+    // female the immediate 0x200000001 = {1,2} mod 2.
+    const int styleId = female ? ((drawHash(seed) % 2u) == 0 ? 1 : 2)
+                               : (int)(drawHash(seed) % 5u);
+
+    box(ctx, x, y - 1, z + 1, w, d + 1, 1);   // 0x1803c47b1
+    box(ctx, x, y - 1, z + 2, w, d, 1);       // 0x1803c47e5
+    box(ctx, x + 1, y, z + 3, w - 2, d - 2, 1);  // 0x1803c4836
+
+    const int rightX = x + w;  // [rsp+0x70] low dword (right side column / taper)
+
+    // Side columns, gated d > 3: y from y+1 while < y+d-2.
+    if (d > 3) {
+        for (int yy = y + 1; yy < y + d - 2; ++yy) emit(x - 1, yy, z + 1, ctx);
+        for (int yy = y + 1; yy < y + d - 2; ++yy) emit(rightX, yy, z + 1, ctx);
+    }
+
+    // Front lip, gated w > -2 && p9 > 0 && d > 5.
+    if (w > -2 && p9 > 0 && d > 5) {
+        const int xLast = x + w;  // outer loop runs x-1 .. x+w inclusive
+        for (int xx = x - 1; xx <= xLast; ++xx) {
+            for (int yy = y; yy <= y + d / 2 - 3; ++yy) {
+                for (int zz = z - p9 + 1; zz <= z; ++zz) emit(xx, yy, zz, ctx);
+            }
+        }
+    }
+
+    // Bangs thickness roll: hash(seed+1)%5; female style-1 gets +3; forced to 0
+    // when hash(seed+2)&1 (female only -- male esi is 0 so the cmovne is dead).
+    int bangU = (int)(drawHash(seed + 1) % 5u);
+    if (female) {
+        if (styleId == 1) bangU += 3;
+        if (drawHash(seed + 2) & 1u) bangU = 0;
+    }
+    const float bangF = (float)bangU * 0.5f + (float)p9;      // u*0.5 + p9
+    const float bangI = (float)(bangU + p9);                 // (float)(u + p9)
+    box(ctx, x, y - 1, (int)((float)(z + 1) - bangF), w, 1, (int)(bangF + 2.0f));
+    box(ctx, x + 1, y - 2, (int)((float)(z + 2) - bangI), w - 2, 1, (int)bangI);
+
+    // Female-only ellipsoids, gated hash(seed+2)&1. They advance the seed
+    // cursor by 10 (stored cursor seed+13 instead of seed+3).
+    int cursor = female ? (int)seed + 3 : (int)seed + 2;   // [rsp+0xd8]
+    if (female && (drawHash(seed + 2) & 1u)) {
+        const int c = (int)seed + 3;                        // r15 / uVar9
+        const std::uint32_t r5 = drawHash((std::uint32_t)c) % 5u;
+        const std::uint32_t cr = drawHash((std::uint32_t)(c + 2)) % 210u + 30u;
+        const std::uint32_t cg = drawHash((std::uint32_t)(c + 3)) % 210u + 30u;
+        const std::uint32_t cb = drawHash((std::uint32_t)(c + 4)) % 210u + 30u;
+        HairCtx025 flat = ctx;
+        flat.zLo = 0; flat.zHi = 0; flat.noise = 0;
+        flat.a[0] = (float)cr; flat.a[1] = (float)cg; flat.a[2] = (float)cb;
+        flat.b[0] = (float)cr; flat.b[1] = (float)cg; flat.b[2] = (float)cb;
+        const int side = (int)(drawHash((std::uint32_t)(c + 5)) % 3u) * 2 + 2;
+        const int half = h025Div2(side);
+        const int baseXY = h025SignedDiv2(w) + x;
+        ell(flat, baseXY - half,
+            (int)(drawHash((std::uint32_t)(c + 6)) & 1u) + y - 4,
+            (int)r5 + z - 3 - half, side, side, side);
+        const int w2 = (int)(drawHash((std::uint32_t)(c + 1)) & 1u) * 2 + 4;
+        const std::uint32_t h6 = drawHash((std::uint32_t)(c + 7)) % 6u;
+        const std::uint32_t bit11 = drawHash((std::uint32_t)(c + 8)) & 1u;
+        ell(ctx, baseXY - h025Div2(w2), (int)bit11 + y - 6,
+            z + (int)r5 + (int)bit11 - (int)h6 - 7, w2, 4, (int)h6 + 4);
+        cursor = c + 10;
+    }
+
+    // Four corner ticks, all at (x-1 | x+w, y+d/2-1 | y+d/2-2, z-2..z | z-3..z).
+    const int tickY1 = y + d / 2 - 1;
+    const int tickY2 = y + d / 2 - 2;
+    for (int zz = z - 2; zz <= z; ++zz) emit(x - 1, tickY1, zz, ctx);
+    for (int zz = z - 3; zz <= z; ++zz) emit(x - 1, tickY2, zz, ctx);
+    for (int zz = z - 2; zz <= z; ++zz) emit(rightX, tickY1, zz, ctx);
+    for (int zz = z - 3; zz <= z; ++zz) emit(rightX, tickY2, zz, ctx);
+
+    // Taper strip: hash(cursor)&1+2 rows, weight (len-i)/len optionally squared.
+    {
+        const std::uint32_t tLen = drawHash((std::uint32_t)cursor) & 1u;
+        const int len = (int)tLen + 2;
+        const std::uint32_t baseRoll = drawHash((std::uint32_t)(cursor + 1));
+        const bool square = (drawHash((std::uint32_t)(cursor + 2)) & 1u) == 0;
+        const float base = (float)(baseRoll % 6u + (female ? 2u : 0u) + 3u);
+        const float flen = (float)len;
+        for (int i = 0; i < len; ++i) {
+            float t = (float)(len - i) / flen;
+            if (square) t = 1.0f - (1.0f - t) * (1.0f - t);
+            const int h = (int)(base * t);
+            if (h <= 0) continue;
+            const int yy = y + d / 2 + i;
+            for (int zz = z - h + 1; zz <= z; ++zz) {
+                emit(x - 1, yy, zz, ctx);
+                emit(rightX, yy, zz, ctx);
+            }
+        }
+    }
+
+    // ---- dispatch ----------------------------------------------------------
+    // male r11 = cursor+4 (seed+6), female r11 = [rsp+0xe8] = cursor+3.
+    const int bodyCursor = female ? cursor + 3 : cursor + 4;
+    std::uint32_t gateBit = 0;
+    if (!female) gateBit = drawHash((std::uint32_t)(cursor + 3)) & 1u;  // [rsp+0x88]
+int reg11 = bodyCursor;
+
+    // ebp emulation: the taper leaves ebp = x+w, and the style bodies' loop
+    // walkers clobber it. Curve 2's column x is (ebp - i) using that leftover,
+    // so it is tracked literally.
+    int ebpReg = rightX;
+
+    // One style-1 column curve. Curve 1 (0x1803c582b) and curve 2 (0x1803c6815)
+    // share the whole body; only the rolls, the bias/drop reflection, the x base
+    // and the occupancy row count differ.
+    const int lim = w / 2 - 2;  // occupancy gate limit [rsp+0xd8]/r13d
+    auto s1Curve = [&](int count, int bias, int drop, int lowMode, int highMode,
+                       float divisor, bool useEbpBase, int occRows) {
+        if (count <= 0) return;
+        for (int i = 0; i < count; ++i) {
+            const float t = (float)i / divisor;
+            float low, high;
+            switch (lowMode) {
+                case 1:  low = t * t; break;
+                case 2:  low = 1.0f - (1.0f - t) * (1.0f - t); break;
+                default: low = t; break;
+            }
+            switch (highMode) {
+                case 1:  high = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t); break;
+                case 2:  high = 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t) * (1.0f - t); break;
+                default: high = t; break;
+            }
+            const int zLo = (int)(((float)(z - drop) + (float)drop * low) + 0.5f);
+            const int zHiRaw = (int)(((float)(z + 2 - drop) + (float)drop * high) + 0.5f);
+            const int zHi = zHiRaw + ((i != 0 && zHiRaw - zLo < 2) ? 1 : 0);
+            const int xv = useEbpBase ? ebpReg - i : (x - 1) + i;
+            const int yFront = d + y;
+            if (zHi <= zLo) continue;  // front run skipped: no second run either
+            for (int zz = zLo; zz < zHi; ++zz) emit(xv, yFront, zz, ctx);
+            if (i == 0) continue;
+            // Second run (0x1803c5bf0 / 0x1803c6b50): y in [d+y-2, d+y), z in [zLo+1, zHi].
+            for (int yy = d + y - 2; yy < d + y; ++yy) {
+                for (int zz = zLo + 1; zz <= zHi; ++zz) emit(xv, yy, zz, ctx);
+            }
+            ebpReg = zHi + 1;
+            if (i >= lim) continue;
+            // Occupancy rows: curve 1 paints y = d+y-1, d+y-2; curve 2 also d+y-3.
+            for (int k = 0; k < occRows; ++k) {
+                const int yy = d + y - 1 - k;
+                if (!black(xv, yy, z - 1)) emit(xv, yy, z - 1, ctx);
+                if (!black(xv, yy, z)) emit(xv, yy, z, ctx);
+                if (!black(xv, yy, z + 1)) emit(xv, yy, z + 1, ctx);
+            }
+            ebpReg = (d + y - 1 - (occRows - 1)) | xv;
+        }
+    };
+
+    if (styleId == 0) {
+        // Default path (local_160 == 0, male only): straight to the strand gate.
+        r9reg = (std::uint32_t)p8;
+        reg11 = bodyCursor;
+    } else if (styleId == 1) {
+        const std::uint32_t r11save = (std::uint32_t)reg11;
+        const int roll = (int)(drawHash(r11save) % 7u);
+        const int bias = roll - 3;
+        const int count = roll + w / 2 - 3;
+        const int lowMode = (int)(drawHash(r11save + 2u) % 3u);
+        const int highMode = (int)(drawHash(r11save + 1u) % 3u);
+        const int dropRoll = (int)(drawHash(r11save + 3u) & 3u);
+        const int drop = (bias < 0 ? bias : 0) + dropRoll + 3;
+        const float div1 = (float)w * 0.5f + (float)bias - 1.0f;
+        s1Curve(count, bias, drop, lowMode, highMode, div1, false, 2);
+        // Curve 2 (0x1803c6815): count = floor(w/2) - bias, drop reflected.
+        const int count2 = w / 2 - bias;
+        if (count2 <= 0) {
+            r9reg = (std::uint32_t)p8;          // funnel 0x1803c75c4
+            reg11 = (int)r11save + 7;
+        } else {
+            s1Curve(count2, bias,
+                    (int)(drawHash(r11save + 6u) & 3u) - (bias > 0 ? bias : 0) + 3,
+                    (int)(drawHash(r11save + 5u) % 3u),
+                    (int)(drawHash(r11save + 4u) % 3u),
+                    (float)w * 0.5f - (float)bias - 1.0f, true, 3);
+            r9reg = (std::uint32_t)p8;          // funnel 0x1803c75c4 / exit 0x1803c7067
+            reg11 = (int)r11save + 7;           // [rsp+0xd8] = r11+7 (0x1803c6842)
+        }
+    } else if (styleId == 2) {
+        r9reg = (std::uint32_t)p8;
+        if (w > 0) {
+            const int endA = (int)(drawHash((std::uint32_t)reg11) & 3u) + 1;
+            const int endB = (int)(drawHash((std::uint32_t)(reg11 + 1)) & 3u) + 1;
+            const float divw = (float)w - 1.0f;
+            for (int i = 0; i < w; ++i) {
+                const float t = (float)i / divw;
+                const int height = (int)((float)endA * (1.0f - t) + (float)endB * t);
+                if (height <= 0) continue;
+                const bool edge = (i == 0 || i == w - 1);
+                // Edge columns: y in [d+y-2, d+y). Interior: [d+y-2, d+y].
+                const int yLast = edge ? d + y - 1 : d + y;
+                for (int yy = d + y - 2; yy <= yLast; ++yy) {
+                    for (int zz = z - height + 1; zz <= z; ++zz) emit(x + i, yy, zz, ctx);
+                }
+            }
+            if (w >= 5) {
+                for (int xx = x + 2; xx < x + w - 2; ++xx) emit(xx, d + y, z + 1, ctx);
+                for (int xx = x + 2; xx < x + w - 2; ++xx) emit(xx, d + y - 1, z + 2, ctx);
+            }
+        }
+        reg11 = bodyCursor + 2;
+    } else if (styleId == 3) {
+        // Style 3 is male-only. The length-roll cursor starts at r11+1 (0x1803c60cb).
+        std::uint32_t cur = (std::uint32_t)(reg11 + 1);
+        if (p8 >= 0 && (drawHash((std::uint32_t)reg11) % 3u) != 0) {
+            // Tail A (0x1803c7166): x walk i = -1..w, z walk zi = 0..p8.
+            for (int i = -1;; ++i) {
+                const int xv = x + i;
+                for (int zi = 0;; ++zi) {
+                    const int zv = z + zi;
+                    if (xv >= 0 && (d + y - 2) >= 0 && zv >= 0 &&
+                        xv < (int)g.width && (d + y - 2) < (int)g.depth &&
+                        zv < (int)g.height && !black(xv, d + y - 2, zv)) {
+                        // Probe: first of d+y-1..d+y+2 that is out of range or black;
+                        // d+y+2 only selects when negative; d+y+3 when d+y+2 is painted.
+                        int ysel = -1;
+                        const int cand[4] = {d + y - 1, d + y, d + y + 1, d + y + 2};
+                        for (int k = 0; k < 4; ++k) {
+                            if (xv < 0 || zv < 0 || cand[k] < 0 || cand[k] >= (int)g.depth ||
+                                black(xv, cand[k], zv)) { ysel = cand[k]; break; }
+                        }
+                        if (ysel < 0) ysel = black(xv, cand[3], zv) ? cand[3] : d + y + 3;
+                        const std::uint32_t h = drawHash(cur);
+                        cur += 1u;
+                        const int rem = (int)(h % 5u);
+                        if (rem >= 3) {
+                            const int yEnd = ysel + rem - 2;
+                            for (int yy = ysel; yy < yEnd; ++yy) emit(xv, yy, zv, ctx);
+                        }
+                    }
+                    if (zi == p8) break;
+                }
+                if (i == w) break;
+            }
+        }
+        // Tail B (0x1803c779f) -- reached for every real box: x walk i = -1..w,
+        // y walk j = -1..d, cursor continuing from tail A.
+        for (int i = -1;; ++i) {
+            const int xv = x + i;
+            for (int j = -1;; ++j) {
+                const int yv = y + j;
+                if (xv >= 0 && yv >= 0 && z >= 0 && xv < (int)g.width &&
+                    yv < (int)g.depth && z < (int)g.height && !black(xv, yv, z)) {
+                    // Z probe: first of z+1..z+4 that is < 0 or black, with the
+                    // dimZ-z == k dimZ shortcut; z+5 when z+4 is painted.
+                    int zsel = -1;
+                    for (int k = 1; k <= 4; ++k) {
+                        if ((int)g.height - z == k) { zsel = (int)g.height; break; }
+                        if (z + k < 0 || black(xv, yv, z + k)) { zsel = z + k; break; }
+                    }
+                    if (zsel < 0) zsel = z + 5;
+                    const std::uint32_t h = drawHash(cur);
+                    cur += 1u;
+                    const int rem = (int)(h % 5u);
+                    if (rem >= 3) {
+                        const int zEnd = zsel + rem - 2;
+                        for (int zz = zsel; zz < zEnd; ++zz) emit(xv, yv, zz, ctx);
+                    }
+                }
+                if (j == d) break;
+            }
+            if (i == w) break;
+        }
+        r9reg = (std::uint32_t)p8;
+        // Neg-exit strand gate (0x1803c7739). The extra loop at 0x1803c7bbf is
+        // deliberately NOT ported (its per-voxel y/z formula was never reduced);
+        // when it fires the strand tail that would follow it is skipped too.
+        if (d >= 2 && (drawHash(cur) % 3u) != 0 && p8 >= -2) {
+            if (hitExtraLoop) *hitExtraLoop = true;
+        } else {
+            reg11 = (int)cur + 1;
+        }
+    } else if (styleId == 4) {
+        r9reg = (std::uint32_t)p8;
+        const std::uint32_t h0 = drawHash((std::uint32_t)reg11);
+        const std::uint32_t h1 = drawHash((std::uint32_t)(reg11 + 1));
+        const float t0 = (float)(h0 % 1000u) / 999.0f * 6.0f - 3.0f;
+        const float t1 = (float)(h1 % 1000u) / 999.0f * 6.0f - 3.0f;
+        const float wf = (float)w;
+        const float xPlusHalfW = wf * 0.5f + (float)x;  // xmm11
+        box(ctx, x, (int)((float)(y + d + 1) - 6.0f), z, w, 6, 3);        // box A
+        box(ctx, (int)(t0 * 0.5f + (xPlusHalfW - wf * 0.75f * 0.5f)),
+            (int)(t1 * 0.5f + ((float)(y + d + 1) - 4.5f)), z + 1,
+            (int)(wf * 0.75f + 0.5f), 5, 3);                              // box B
+        const float wq = wf * 0.75f * 0.75f;
+        box(ctx, (int)(t0 + (xPlusHalfW - wq * 0.5f)),
+            (int)(t1 + ((float)(y + d + 1) - 3.375f)), z + 2,
+            (int)(wq + 0.5f), 3, 3);                                      // box C
+        // Spine (0x1803c6450): two %1000/999 lengths off r11+2 and r11+3.
+        const float sp0 = (float)(drawHash((std::uint32_t)(reg11 + 2)) % 1000u) / 999.0f * 2.0f;
+        const int len1 = (int)(sp0 + 0.5f);
+        if (len1 <= 0) {
+            reg11 = bodyCursor;  // funnel 0x1803c7570 leaves r11 = the cursor
+        } else {
+            const float sp1 = (float)(drawHash((std::uint32_t)(reg11 + 3)) % 1000u) / 999.0f * 2.0f;
+            const int len2 = (int)(sp1 + 0.5f);
+            if (len2 <= 0) {
+                reg11 = bodyCursor + 4;  // 0x1803c771d: r11 = r13+4
+            } else {
+                const int xs = (int)(t0 + (xPlusHalfW - sp0 * 0.5f));
+                const int ys = (int)(t1 + ((float)(y + d + 1) - sp1));
+                for (int xx = xs; xx < xs + len1; ++xx) {
+                    for (int yy = ys; yy < ys + len2; ++yy) {
+                        for (int zz = z + 3; zz <= z + 4; ++zz) emit(xx, yy, zz, ctx);
+                    }
+                }
+                reg11 = bodyCursor + 4;  // [rsp+0x60] = r11+4 (0x1803c63c6)
+            }
+        }
+    }
+
+    // ---- shared strand tail (0x1803c8364) --------------------------------
+    if ((gateBit & 1u) && (int)r9reg >= -p9) {
+        for (int i = -1;; ++i) {
+            const int xv = x + i;
+            for (int zi = -p9;; ++zi) {
+                const int zv = z + zi;
+                const int yAnchor = y + 1;
+                if (xv >= 0 && yAnchor >= 0 && zv >= 0 && xv < (int)g.width &&
+                    yAnchor < (int)g.depth && zv < (int)g.height && !black(xv, yAnchor, zv)) {
+                    // Downward probe: first of y+1, y, y-1, y-2, y-3 that is < 0 or
+                    // black; y-4 when y-3 is painted.
+                    int ysel;
+                    if (xv < 0 || zv < 0 || yAnchor < 0) ysel = yAnchor;
+                    else if (y < 0 || black(xv, y, zv)) ysel = y;
+                    else if (y - 1 < 0 || black(xv, y - 1, zv)) ysel = y - 1;
+                    else if (y - 2 < 0 || black(xv, y - 2, zv)) ysel = y - 2;
+                    else if (y - 3 < 0 || black(xv, y - 3, zv)) ysel = y - 3;
+                    else ysel = y - 4;
+                    const std::uint32_t h = drawHash((std::uint32_t)reg11);
+                    reg11 += 1;
+                    int len = (int)(h % 5u) - (zi < 2 ? 1 : 0) - 2;
+                    if (len > 0) {
+                        for (int yy = ysel - len + 1; yy <= ysel; ++yy) emit(xv, yy, zv, ctx);
+                    }
+                }
+                if (zi == (int)r9reg) break;
+            }
+            if (i == w) break;
+        }
+    }
+}
 
 VoxelGrid HairPainter::paint(std::uint32_t seed, const Vec3f& color) {
     // Hair grid dimensions from seed
@@ -964,15 +1473,34 @@ HeadPainter::HeadResult HeadPainter::paint(unsigned race, std::uint32_t body,
                      result.grid.depth / 2, result.grid.height / 2);
     }
     
-    // 5. Add hair (if applicable)
+// 5. Add hair (if applicable)
     // 0.2.5 gate (VERIFIED, see hasHair_025 in head.h): elf/human males are bald when
-    // lane(detail, 7) % 10 == 0; females always have hair. The hair STYLE/colour seed below
-    // (body + 0xea) is the port's pre-existing 0.2.1-derived value and is UNVERIFIED for 0.2.5
-    // (the real painter FUN_1803c4670 is seeded from the detail seed: detail+7 / detail+8).
+    // lane(detail, 7) % 10 == 0; females always have hair.
+    //
+// Races 0-3 (elf/human) use the REAL 0.2.5 painter FUN_1803c4670 through
+    // HairPainter::paint025. Verified against the live DLL (re\hair_oracle025.py):
+    // 44 of 80 runs byte-exact, and every remaining run differs ONLY by missing
+    // voxels -- no wrong values, no extra voxels. Gap: the extra loop at
+    // 0x1803c7bbf (deliberately not ported) plus some prefix/style rows not yet
+    // closed (see .opencode-findings\cwo-cgen-hair-painter-port-2026-12-04.md).
+    // Volume 18x24x20, elf/human box params (out, ctx, 4, 6, 9, 10, 8, 3, 7).
+    // The painter seed is detail+7 (female) / detail+8 (male); the style-body
+    // cursor is +6 more (+16 with the bun). Races 4+ keep the 0.2.1-derived
+    // port path (FUN_180439ef0 approximation), whose own colour/seed is
+    // UNVERIFIED for 0.2.5.
     if ((race < 6 || race >= 14) && hasHair_025(race, detail)) {  // Humanoids and orcs
-        SkinColor hairColor = getHairColor(body, detail);
-        Vec3f hc{hairColor.r, hairColor.g, hairColor.b};
-        VoxelGrid hair = hairPainter.paint(body + 0xea, hc);
+        VoxelGrid hair;
+        if (race < 4) {
+            hair = VoxelGrid(18, 24, 20);  // non-clipping dims (the binary's own are unknown)
+            const bool female = (race % 2) != 0;
+            const std::uint32_t hairSeed = detail + (female ? 7u : 8u);
+hairPainter.paint025(hair, hairCtx025(detail), 4, 6, 9, 10, 8, 3, 7,
+                                 hairSeed, female);
+        } else {
+            SkinColor hairColor = getHairColor(body, detail);
+            Vec3f hc{hairColor.r, hairColor.g, hairColor.b};
+            hair = hairPainter.paint(body + 0xea, hc);
+        }
         
         // Seat the hair cap on the skull. PORT-INTERNAL FIX (2026-12-03): the previous anchor
         // `height - 2` put the hair grid's *bottom* (its widest slab) two slabs above the

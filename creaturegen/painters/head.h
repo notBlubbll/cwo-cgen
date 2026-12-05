@@ -399,6 +399,23 @@ public:
 // Hair style generation
 // ============================================================================
 
+// Gradient context of the REAL 0.2.5 hair painter FUN_1803c4670 (verified
+// byte-level 2026-12-04; see .opencode-findings/cwo-cgen-hair-painter-port-2026-12-04.md).
+// Layout matches the binary's 36-byte struct exactly:
+//   {int zLo; float A.r,A.g,A.b; int zHi; float B.r,B.g,B.b; int noiseFlag;}
+struct HairCtx025 {
+    int zLo;
+    float a[3];
+    int zHi;
+    float b[3];
+    int noise;
+};
+
+// Gradient context of the elf/human hair painter FUN_1803c4670 as built by the
+// head painter FUN_1803c86b0 at 0x1803ca81e (the A/B colour rolls and
+// t = (hash(D+6)%1000)/999 are byte-verified; elf/human noise is OFF).
+HairCtx025 hairCtx025(std::uint32_t detail);
+
 class HairPainter {
 public:
     struct HairStyle {
@@ -411,7 +428,31 @@ public:
     VoxelGrid paint(std::uint32_t seed, const Vec3f& color);
     
     HairStyle calculateStyle(std::uint32_t seed);
-    
+
+// Port of the real 0.2.5 elf/human hair painter FUN_1803c4670
+    // (SHA256 574fe21b..., RVA 0x3C4670). VERIFIED AGAINST THE LIVE DLL
+    // (re\hair_oracle025.py): 80 oracle runs (20 detail seeds x both sexes x
+    // flat/real ctx) -> 44 cases byte-exact; every other case differs ONLY by
+    // MISSING voxels (zero wrong values, zero extra voxels). The known gaps
+    // are documented in the findings file: the extra loop at 0x1803c7bbf
+    // (never ported) plus a few prefix/style rows not yet closed. So: wherever
+    // this port paints, it paints what the game paints.
+// (FUN_1803c86b0 @ 0x1803ca8d8) passes (out, ctx, x=4, y=6, z=9, w=10,
+    // d=8, p8=3, p9=7, seed, female) with seed = detail+7 (female) or
+    // detail+8 (male). Writes at the binary's absolute coordinates into a
+    // VoxelGrid whose index() already matches the binary's volume layout;
+    // the caller must allocate non-clipping dimensions (the binary's own
+    // volume dims are unknown -- HeadPainter::paint uses 18x24x20).
+    // Every write stores the game's unpacked full-range byte
+    // 2*(int)(0.5f*channel) (the binary stores half-scale; see body_base.cpp).
+    // hitExtraLoop (optional) is set when the male style-3 gate at 0x1803c7778
+    // diverts into the extra loop at 0x1803c7bbf, which is deliberately NOT
+    // ported (per-voxel y/z formula never reduced); the strand tail that would
+    // follow it is then skipped too.
+    void paint025(VoxelGrid& grid, const HairCtx025& ctx, int x, int y, int z,
+                  int w, int d, int p8, int p9, std::uint32_t seed, bool female,
+                  bool* hitExtraLoop = nullptr);
+
 private:
     void paintHairStrand(VoxelGrid& grid, int x, int y, int z,
                          const SkinColor& color, int length);
