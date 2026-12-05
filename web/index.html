@@ -60,6 +60,13 @@
           <input type="range" id="explode-range" min="0" max="1" step="0.02" value="0">
         </label>
       </div>
+      <div class="cat-bar" id="pose-bar" style="padding:4px 8px 0">
+        <button type="button" class="cat-pill" data-pose="skill 0xB2" title="Evidence token: remotely forced skill id written to actor +0xA8 (0x1A0E6D). The pose SHAPE below is invented -- no binary mode-to-part mapping exists.">skill 0xB2 · UNK</button>
+        <button type="button" class="cat-pill" data-pose="mode 10" title="Evidence token: furniture-seek/dwell handler FUN_180390490 zeroes velocity and clears the move flag. The pose SHAPE is invented.">mode 10 · UNK</button>
+        <button type="button" class="cat-pill" data-pose="mode 6 / 0xA4" title="Evidence token: handler writes skill 0xA4 and zeroes ALL movement input (0x37BA7C) -- the binary's pose-only mode. The pose SHAPE is invented.">mode 6 / 0xA4 · UNK</button>
+        <button type="button" class="cat-pill" id="pose-off">RESET POSE</button>
+      </div>
+      <div id="pose-note" style="padding:2px 10px 6px;font-size:10px;color:#8e94a6;line-height:1.45">Pose nudges are viewer-side approximations layered on the rig025 placements (DLL RVA 0x140E60 + Animation.cpp slot placement). No binary data maps any behaviour mode to per-part deltas (render boundary: .opencode-findings/cwo-behavior-modes-and-viewer-states-2026-12-05.md pass-2/pass-3); the 13 modes have NO recovered names, so swim/sit/sleep/aggro labels are never used.</div>
     </main>
 
     <aside class="inspector cw-panel">

@@ -146,6 +146,7 @@
   let autoRotate = false;
   let showGrid = true;
   let explodeAmount = 0;
+  let posePreset = null;   // active behaviour-mode pose preset key, or null (POSE_PRESETS)
   let lightingMode = "studio";
   let presetIdx = 0;
   let sizeFlags = 0;
@@ -391,13 +392,40 @@
     partGroups = {};
   }
 
+  // Behaviour-mode pose presets -- VIEWER-SIDE APPROXIMATIONS (marked UNK in the UI).
+  // Keys are raw binary evidence tokens (see index.html tooltips for the sites); the
+  // per-slot position deltas added on top of the rig025 placements are INVENTED: no
+  // binary data maps a behaviour mode to part transforms yet (render boundary documented
+  // in .opencode-findings/cwo-behavior-modes-and-viewer-states-2026-12-05.md). Unknown
+  // slot names are ignored, so a preset simply touches nothing on creatures lacking it.
+  const POSE_PRESETS = {
+    "skill 0xB2": {
+      head: [0, -0.3, 0.4],
+      leftHand: [-0.4, -0.4, -0.6], rightHand: [0.6, 1.0, 1.0], hand: [0.2, 0.4, 0.4],
+    },
+    "mode 10": {
+      body: [0, -1.2, 0], head: [0, -0.8, 0.2], tail: [0, -0.6, 0],
+      leftHand: [0, -0.5, 0], rightHand: [0, -0.5, 0], hand: [0, -0.5, 0],
+      leftFoot: [0, -0.6, 0], rightFoot: [0, -0.6, 0], foot: [0, -0.6, 0],
+      leftWing: [0, -0.6, 0], rightWing: [0, -0.6, 0], wing: [0, -0.6, 0],
+    },
+    "mode 6 / 0xA4": {
+      leftHand: [0.3, -1.2, 0], rightHand: [-0.3, -1.2, 0], hand: [0, -1.2, 0],
+      leftFoot: [-0.3, 0, 0], rightFoot: [0.3, 0, 0], foot: [0, 0, 0],
+      leftWing: [1.0, -0.6, 0], rightWing: [-1.0, -0.6, 0], wing: [0, -0.6, 0],
+    },
+  };
+
   function applyExplode() {
-    for (const info of Object.values(partGroups)) {
+    const pd = posePreset ? POSE_PRESETS[posePreset] : null;
+    for (const [slot, info] of Object.entries(partGroups)) {
+      const d = (pd && pd[slot]) ? new THREE.Vector3(pd[slot][0], pd[slot][1], pd[slot][2]) : null;
       for (let i = 0; i < info.meshes.length; i++) {
         const m = info.meshes[i];
         const bp = info.basePositions[i];
         const dir = bp.lengthSq() > 0.01 ? bp.clone().normalize() : new THREE.Vector3(0, 1, 0);
         m.position.copy(bp).addScaledVector(dir, explodeAmount * 5.0);
+        if (d) m.position.add(d);
       }
     }
   }
@@ -711,7 +739,7 @@
     }
 
     scene.add(modelRoot);
-    if (explodeAmount > 0) applyExplode();
+    if (explodeAmount > 0 || posePreset) applyExplode();
 
     if (!keepCamera) {
       orbit.theta = orbit.targetTheta = 0.6;
@@ -915,6 +943,29 @@
     document.getElementById("explode-range").addEventListener("input", e => {
       explodeAmount = parseFloat(e.target.value) || 0;
       applyExplode();
+    });
+
+    // Behaviour-mode pose presets (provenance + UNK labelling live in index.html #pose-note).
+    const syncPoseButtons = () => {
+      document.querySelectorAll("#pose-bar [data-pose]").forEach(b =>
+        b.classList.toggle("active", b.dataset.pose === posePreset));
+    };
+    document.querySelectorAll("#pose-bar [data-pose]").forEach(b => b.addEventListener("click", () => {
+      const k = b.dataset.pose;
+      posePreset = (posePreset === k) ? null : k;   // second click toggles off
+      syncPoseButtons();
+      applyExplode();
+    }));
+    document.getElementById("pose-off").addEventListener("click", () => {
+      posePreset = null;
+      syncPoseButtons();
+      applyExplode();
+    });
+    // Read-only probe for automated verification; the UI never reads it.
+    window.__cgenPose = () => ({
+      preset: posePreset,
+      slots: Object.fromEntries(Object.entries(partGroups).map(
+        ([s, i]) => [s, i.meshes.map(m => m.position.toArray().map(v => +v.toFixed(3)))])),
     });
 
     document.getElementById("btn-shot").addEventListener("click", () => {
