@@ -1689,15 +1689,15 @@ HeadPainter::HeadResult HeadPainter::paint(unsigned race, std::uint32_t body,
     //
 // Races 0-3 (elf/human) use the REAL 0.2.5 painter FUN_1803c4670 through
     // HairPainter::paint025. Verified against the live DLL (re\hair_oracle025.py):
-    // 44 of 80 runs byte-exact, and every remaining run differs ONLY by missing
-    // voxels -- no wrong values, no extra voxels. Gap: the extra loop at
-    // 0x1803c7bbf (deliberately not ported) plus some prefix/style rows not yet
-    // closed (see .opencode-findings\cwo-cgen-hair-painter-port-2026-12-04.md).
-    // Volume 18x24x20, elf/human box params (out, ctx, 4, 6, 9, 10, 8, 3, 7).
-    // The painter seed is detail+7 (female) / detail+8 (male); the style-body
-    // cursor is +6 more (+16 with the bun). Races 4+ keep the 0.2.1-derived
-    // port path (FUN_180439ef0 approximation), whose own colour/seed is
-    // UNVERIFIED for 0.2.5.
+    // 80/80 full-set byte-exact (20 detail seeds x both sexes x flat/real ctx;
+    // zero missing, zero extra voxels). The closure arc is documented in
+    // .opencode-findings\cwo-cgen-hair-painter-port-2026-12-05.md ss1-10
+    // (curve-2 closure 396bc08, strand/spine closure acee8fb, extra-loop +
+    // stripe loop ef52bef). Volume 18x24x20, elf/human box params
+    // (out, ctx, 4, 6, 9, 10, 8, 3, 7). The painter seed is detail+7 (female) /
+    // detail+8 (male); the style-body cursor is +6 more (+16 with the bun).
+    // Races 4+ keep the 0.2.1-derived port path (FUN_180439ef0 approximation),
+    // whose own colour/seed is UNVERIFIED for 0.2.5.
     if ((race < 6 || race >= 14) && hasHair_025(race, detail)) {  // Humanoids and orcs
         VoxelGrid hair;
         if (race < 4) {

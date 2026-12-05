@@ -177,7 +177,7 @@ if (female || fastRand(seed++) % 10) {
 ```
 
 **In the 0.2.5 binary:** present. Males are bald exactly when `lane(detail_seed, 7) % 10 == 0` (42 of 400 detail seeds in the oracle run; females never). Male Elves share the rule.
-**In the port (`head.cpp:776-791`, `head.h:108-114`):** the same rule, in `hasHair_025` — added 2026-12-03. **Matches** (the hair colour/style seed the port uses is still unverified).
+**In the port (`head.cpp` step 5, `head.h` `HairPainter::paint025`):** elf/human males (races 0–3) now run the **real 0.2.5 painter `FUN_1803c4670`** — ported byte-exact and oracle-verified against the live DLL: **80/80 full-set (20 detail seeds × both sexes × flat/real ctx), zero missing/extra voxels** (`re/hair_oracle025.py`; details in `.opencode-findings/cwo-cgen-hair-painter-port-2026-12-05.md` §§1–10). Races 4+ still use the 0.2.1-derived approximation, whose colour/seed is UNVERIFIED for 0.2.5.
 
 ### Dwarf Baldness (50%)
 **Wollay's code:**
