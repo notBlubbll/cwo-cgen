@@ -896,17 +896,12 @@ void HairPainter::paint025(VoxelGrid& g, const HairCtx025& ctx, int x, int y, in
     if (!female) gateBit = drawHash((std::uint32_t)(cursor + 3)) & 1u;  // [rsp+0x88]
 int reg11 = bodyCursor;
 
-    // ebp emulation: the taper leaves ebp = x+w, and the style bodies' loop
-    // walkers clobber it. Curve 2's column x is (ebp - i) using that leftover,
-    // so it is tracked literally.
-    int ebpReg = rightX;
-
     // One style-1 column curve. Curve 1 (0x1803c582b) and curve 2 (0x1803c6815)
     // share the whole body; only the rolls, the bias/drop reflection, the x base
     // and the occupancy row count differ.
     const int lim = w / 2 - 2;  // occupancy gate limit [rsp+0xd8]/r13d
     auto s1Curve = [&](int count, int bias, int drop, int lowMode, int highMode,
-                       float divisor, bool useEbpBase, int occRows) {
+                       float divisor, bool isCurve2, int occRows) {
         if (count <= 0) return;
         for (int i = 0; i < count; ++i) {
             const float t = (float)i / divisor;
@@ -924,25 +919,44 @@ int reg11 = bodyCursor;
             const int zLo = (int)(((float)(z - drop) + (float)drop * low) + 0.5f);
             const int zHiRaw = (int)(((float)(z + 2 - drop) + (float)drop * high) + 0.5f);
             const int zHi = zHiRaw + ((i != 0 && zHiRaw - zLo < 2) ? 1 : 0);
-            const int xv = useEbpBase ? ebpReg - i : (x - 1) + i;
+            // Column x base: the binary keeps the base in the invariant stack
+            // slot [rsp+0x70] (= rightX, written once at 0x1803c4a55) and
+            // reloads it into the x-base register at every occupancy gate
+            // (0x1803c5d1f / 0x1803c6c7b / 0x1803c6f13 / 0x1803c7034), so each
+            // column of curve 2 uses the fixed base rightX - i. (Curve 1 walks
+            // (x - 1) + i instead.) There is no carried-over leftover to track.
+            const int xv = isCurve2 ? rightX - i : (x - 1) + i;
             const int yFront = d + y;
-            if (zHi <= zLo) continue;  // front run skipped: no second run either
-            for (int zz = zLo; zz < zHi; ++zz) emit(xv, yFront, zz, ctx);
-            if (i == 0) continue;
-            // Second run (0x1803c5bf0 / 0x1803c6b50): y in [d+y-2, d+y), z in [zLo+1, zHi].
-            for (int yy = d + y - 2; yy < d + y; ++yy) {
-                for (int zz = zLo + 1; zz <= zHi; ++zz) emit(xv, yy, zz, ctx);
+            bool frontRan = false;
+            if (zHi > zLo) {
+                for (int zz = zLo; zz < zHi; ++zz) emit(xv, yFront, zz, ctx);
+                frontRan = true;
             }
-            ebpReg = zHi + 1;
+            if (i == 0) continue;
+            // Second run (0x1803c5bf0 / 0x1803c6b50): z outer in [zLo+1, zHi],
+            // y inner in [d+y-2, d+y) -- the byte loops are zz-outer/yy-inner.
+            if (frontRan) {
+                for (int zz = zLo + 1; zz <= zHi; ++zz) {
+                    for (int yy = d + y - 2; yy < d + y; ++yy) emit(xv, yy, zz, ctx);
+                }
+            }
+            // Occupancy gate: a skipped front run still falls into the occupancy
+            // dispatch (0x1803c5bc0 / 0x1803c6b30), so the rows below run for
+            // every 0 < i < lim regardless of whether the window was empty.
             if (i >= lim) continue;
             // Occupancy rows: curve 1 paints y = d+y-1, d+y-2; curve 2 also d+y-3.
+            // Every layer is only repainted when already occupied -- the
+            // "z-1 occupied" path (0x1803c6cef jne / 0x1803c5da5 jne) stores z-1
+            // once and then falls into the ordinary z-probe (0x1803c6f01 ->
+            // 0x1803c6d2b / 0x1803c5f99 -> 0x1803c5ddb), so neither curve ever
+            // creates a voxel here. Probes read three distinct cells, so
+            // precomputing them is exact.
             for (int k = 0; k < occRows; ++k) {
                 const int yy = d + y - 1 - k;
                 if (!black(xv, yy, z - 1)) emit(xv, yy, z - 1, ctx);
                 if (!black(xv, yy, z)) emit(xv, yy, z, ctx);
                 if (!black(xv, yy, z + 1)) emit(xv, yy, z + 1, ctx);
             }
-            ebpReg = (d + y - 1 - (occRows - 1)) | xv;
         }
     };
 
