@@ -1074,7 +1074,9 @@ int reg11 = bodyCursor;
             }
             if (i == w) break;
         }
-        r9reg = (std::uint32_t)p8;
+        r9reg = (std::uint32_t)p8;  // tail-B leaves r9=p8 via the reload idioms
+                                    // (0x1803c780d / 0x1803c789a) on every path
+                                    // converging on the exit edge 0x1803c7794
         // Neg-exit strand gate (0x1803c7739). The extra loop at 0x1803c7bbf is
         // deliberately NOT ported (its per-voxel y/z formula was never reduced);
         // when it fires the strand tail that would follow it is skipped too.
@@ -1114,7 +1116,18 @@ int reg11 = bodyCursor;
                 const int ys = (int)(t1 + ((float)(y + d + 1) - sp1));
                 for (int xx = xs; xx < xs + len1; ++xx) {
                     for (int yy = ys; yy < ys + len2; ++yy) {
-                        for (int zz = z + 3; zz <= z + 4; ++zz) emit(xx, yy, zz, ctx);
+                        // Spine z layers are [z+3 .. z+5] INCLUSIVE: the counter
+                        // starts at S_78=z+2 (edi=z at 0x1803c4775 survives the
+                        // box#1 call -- FUN_1804825a0 pushes/pops rdi -- and is
+                        // stored as rdi+2 at 0x1803c47b6/0x1803c47c1), is
+                        // pre-incremented before the first emit (0x1803c6455),
+                        // and the boundary test (cmp r13d,r12d; jge at
+                        // 0x1803c6450, limit r12d=[rsp+0x240]+5=z+5 built at
+                        // 0x1803c63f0/0x1803c63f7) runs AFTER each emit -- so
+                        // the limit value z+5 itself is emitted. Verified by
+                        // the inline-hook tracer (gen_tracer.py, det=12345:
+                        // emitter ra=0x1803c646e logged (7,13..14, z=12..14)).
+                        for (int zz = z + 3; zz <= z + 5; ++zz) emit(xx, yy, zz, ctx);
                     }
                 }
                 reg11 = bodyCursor + 4;  // [rsp+0x60] = r11+4 (0x1803c63c6)
@@ -1123,7 +1136,37 @@ int reg11 = bodyCursor;
     }
 
     // ---- shared strand tail (0x1803c8364) --------------------------------
-    if ((gateBit & 1u) && (int)r9reg >= -p9) {
+    // Single entry edge into the tail body: the six style-exit funnels land on
+    // the gate test at 0x1803c82f1 carrying dl = S_88 low byte (loaded at
+    // 0x1803c75c7 / 0x1803c7701; S_88 := 0 on the male dispatch path at
+    // 0x1803c579b, := the h32 roll at 0x1803c57fc for female, := d+y+2 in the
+    // tail-A setup at 0x1803c71b4), while style 3's non-divert exit FORCES
+    // dl=1 (mov dl,1 at 0x1803c7772, edge 0x1803c7794). Every funnel pre-checks
+    // w >= -1 (0x1803c75da / 0x1803c770f / 0x1803c7791); the gate re-checks w
+    // only on the extra-complex edge (0x1803c82e5), tests dl (0x1803c82f1),
+    // rewrites the zi-floor slot to -p9 (0x1803c82ff) and requires live
+    // r9 >= -p9 (0x1803c8303). The anchor cell is (x+i, y+1, zv): [rsp+0xe0]
+    // = y+1 written at 0x1803c485e, filled-gate read at 0x1803c843f..0x1803c8465.
+    // Probe candidates in order: y (S_C8, 0x1803c47a6), y-1 (S_108, 0x1803c47da),
+    // y-2 (S_110 = S_C8-2, 0x1803c4a6c), y-3 (S_80 = S_C8-3, 0x1803c8376) with
+    // the y-4 fallback (S_B0 = S_C8-4, 0x1803c836c) chosen by the cmove at
+    // 0x1803c8585 when y-3 is painted; reads at 0x1803c8490 / 0x1803c84da /
+    // 0x1803c851c / 0x1803c855d. Cursor bump per probed cell at 0x1803c8588,
+    // len = h%5 - (zi<2) - 2 at 0x1803c85c6..0x1803c85ce, emit rows
+    // [ysel-len+1, ysel] at 0x1803c85de..0x1803c85e4.
+    //
+    // zi CEILING dynamics: the ceiling is the r9 register. Every store destroys
+    // it to the emitted blue int (vcvttss2si r9d at 0x1803c8657), but the
+    // restore block after each COMPLETED emit row-loop reloads r9d =
+    // [rsp+0x258] = p8 (0x1803c83dc -> 0x1803c83f6), and the ceiling is only
+    // sampled at the zi-increment block (cmp esi,r9d at 0x1803c8416). The
+    // transient blue value is therefore never observed at a sample point: the
+    // ceiling is the entry value until the first emitting cell, then p8 for the
+    // rest of the tail. Entry r9 is p8 on every style exit via the reload
+    // idioms (0x1803c780d / 0x1803c789a / 0x1803c7f35 / 0x1803c82ce).
+    const bool strandBit = (styleId == 3) || (gateBit & 1u) != 0;
+    if (w >= -1 && strandBit && (int)r9reg >= -p9) {
+        int zlim = (int)r9reg;  // live r9 at tail entry (0x1803c8303 gate operand)
         for (int i = -1;; ++i) {
             const int xv = x + i;
             for (int zi = -p9;; ++zi) {
@@ -1131,8 +1174,8 @@ int reg11 = bodyCursor;
                 const int yAnchor = y + 1;
                 if (xv >= 0 && yAnchor >= 0 && zv >= 0 && xv < (int)g.width &&
                     yAnchor < (int)g.depth && zv < (int)g.height && !black(xv, yAnchor, zv)) {
-                    // Downward probe: first of y+1, y, y-1, y-2, y-3 that is < 0 or
-                    // black; y-4 when y-3 is painted.
+                    // Downward probe: first of y, y-1, y-2, y-3 that is < 0 or
+                    // black; y-4 when y-3 is painted (cmove at 0x1803c8585).
                     int ysel;
                     if (xv < 0 || zv < 0 || yAnchor < 0) ysel = yAnchor;
                     else if (y < 0 || black(xv, y, zv)) ysel = y;
@@ -1145,9 +1188,10 @@ int reg11 = bodyCursor;
                     int len = (int)(h % 5u) - (zi < 2 ? 1 : 0) - 2;
                     if (len > 0) {
                         for (int yy = ysel - len + 1; yy <= ysel; ++yy) emit(xv, yy, zv, ctx);
+                        zlim = p8;  // emit-row-loop done -> restore r9=p8 (0x1803c83f6)
                     }
                 }
-                if (zi == (int)r9reg) break;
+                if (zi == zlim) break;
             }
             if (i == w) break;
         }
