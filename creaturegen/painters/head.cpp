@@ -1077,11 +1077,168 @@ int reg11 = bodyCursor;
         r9reg = (std::uint32_t)p8;  // tail-B leaves r9=p8 via the reload idioms
                                     // (0x1803c780d / 0x1803c789a) on every path
                                     // converging on the exit edge 0x1803c7794
-        // Neg-exit strand gate (0x1803c7739). The extra loop at 0x1803c7bbf is
-        // deliberately NOT ported (its per-voxel y/z formula was never reduced);
-        // when it fires the strand tail that would follow it is skipped too.
+        // Neg-exit strand gate (0x1803c7739): divert into the extra loop when
+        // d >= 2 && hash(cur)%3 != 0 && p8 >= -2. Bytes: the %3 test is the
+        // magic-multiply idiom (h*0xAAAAAAAB < 0x55555556 <=> h%3==0, checked
+        // numerically over 200k values), inverted by the OR/skip chain
+        // (cmp edx,2 / setl cl @0x1803c776c..76f; mov dl,1 @0x1803c7772;
+        // or cl,al / jne skip @0x1803c7774..776; cmp r9d,-2 / jge
+        // 0x1803c7bbf @0x1803c7778..77c). The gate stages r11 = cur+1
+        // (lea r11d,[rax+1] @0x1803c7739) -- the extra loop's start cursor --
+        // and hashes cur without consuming it separately.
         if (d >= 2 && (drawHash(cur) % 3u) != 0 && p8 >= -2) {
             if (hitExtraLoop) *hitExtraLoop = true;
+            // ---- Extra loop A (0x1803c7bbf) ---------------------------------
+            // Entry seeds the probe slots from r15 = x ([rsp+0xd0] = x written
+            // 0x1803c4856, live through the tail-B exit reload 0x1803c77e8):
+            // C4 = x-5 @0x1803c7bc3, B0 = x-2 @0x1803c7bce, B8 = x-3 @0x1803c7bda,
+            // D8 = x-4 @0x1803c7be6. Cand1 reads slot58 = y ([rsp+0x58], single
+            // pre-loop writer 0x1803c486b storing r9 = S_C8 loaded 0x1803c482e).
+            // Slot78 (emit-y twin) seeds from S_108 = y-1 @0x1803c7bfa. Outer
+            // limit S_F8 = d-2 ([rsp+0xf8] written 0x1803c47f7, lea eax,[rbp-2]).
+            // Both walks are do-while: outer i = -1..d-3 (inc/cmp/je
+            // 0x1803c7c08..7c15), inner k = -2..p8 INCLUSIVE (the exit test
+            // cmp r13d,r9d @0x1803c7c66 runs AFTER the body, so body(k=p8)
+            // executes; r9 = p8 from the tail-B reload idioms 0x1803c780d/789a).
+            // Per (i,k) the binary probes (x, y+i, z+k): sign-or-chain
+            // 0x1803c7c72..7c76, bounds 0x1803c7c7c..7c8d, flat index
+            // (depth*zp + yCur)*width + x @0x1803c7c8f..97, RGB-all-zero =
+            // black @0x1803c7c9f..cb4. When filled, the emit anchor is the
+            // first BLACK of the flat probes plane+{y, x-2, x-3, x-4} (chain
+            // 0x1803c7cb6..7dbd; negative slots short-circuit unprobed through
+            // the js edges 0x1803c7cd8/7d29/7d80/7dcd; a PAINTED x-4 selects
+            // the x-5 fallback through the cmove pair 0x1803c7def/7df7).
+            // The cursor advances by exactly 1 per filled hit (r8 = r11+1
+            // 0x1803c7dfb, hash(r11) 0x1803c7dff..7e37, both rem branches
+            // install r11+1: direct @0x1803c7c46 or via the [rsp+0x68] save /
+            // post-burst reload 0x1803c7e40 / 0x1803c7f1b -- the save never
+            // diverges from r11). rem = hash%5 >= 3 emits rem-2 voxels over
+            // [anchor-rem+3 .. anchor] (counter init 0x1803c7e45..4b, exit
+            // test AFTER each emit 0x1803c7e60..6a) -- all at (xx, y+i, z+k):
+            // the gradient gets z = ebp @0x1803c7e70 and the store plane tracks
+            // z+k because S_F0 = z-2 (rewritten 0x1803c50e4 on the post-bangs
+            // merge every execution) is pre-incremented per k step
+            // (inc esi @0x1803c7c64), giving store z = (z-2)+(k+2) = z+k.
+            std::uint32_t exCur = (std::uint32_t)cur + 1;
+            const long volCells = (long)g.width * g.depth * g.height;
+            auto filledFlat = [&](long flatIdx) {
+                // Raw data-base + 3*flat probe like the binary; out-of-volume
+                // offsets read as black in the port's grid (documented residual:
+                // the binary would read adjacent heap there).
+                if (flatIdx < 0 || flatIdx >= volCells) return false;
+                return !black((int)(flatIdx % g.width),
+                              (int)((flatIdx / g.width) % g.depth),
+                              (int)(flatIdx / ((long)g.width * g.depth)));
+            };
+            // First-black-wins chain over raw-slot candidates; negative slots
+            // short-circuit; a painted LAST candidate picks the fallback.
+            auto pickAnchorA = [&](long plane) {
+                if (y < 0 || !filledFlat(plane + y)) return y;      // cand1 slot58
+                for (int s = x - 2; s >= x - 4; --s) {
+                    if (s < 0) return s;                            // js edge
+                    if (!filledFlat(plane + s)) return s;           // black wins
+                }
+                return x - 5;   // painted x-4 -> C4 fallback (cmove 0x1803c7df7)
+            };
+            const int outerLim = d - 2;   // S_F8
+            for (int i = -1;; ++i) {
+                const int yCur = y + i;   // edi; slot78 twin (y-1 + i+1)
+                for (int k = -2;; ) {
+                    const int zp = z + k; // ebp = r10 + r13
+                    if (x >= 0 && yCur >= 0 && zp >= 0 && x < (int)g.width &&
+                        yCur < (int)g.depth && zp < (int)g.height &&
+                        !black(x, yCur, zp)) {
+                        const long plane = ((long)g.depth * zp + yCur) * g.width;
+                        const int anchor = pickAnchorA(plane);
+                        const std::uint32_t h = drawHash(exCur);
+                        exCur += 1u;
+                        const int rem = (int)(h % 5u);
+                        if (rem >= 3) {
+                            for (int xx = anchor - rem + 3; xx <= anchor; ++xx)
+                                emit(xx, yCur, zp, ctx);
+                        }
+                    }
+                    if (k == p8) break;   // exit on the OLD k (0x1803c7c66)
+                    ++k;
+                }
+                if (i == outerLim - 1) break;  // incremented i reaches S_F8
+            }
+            // ---- Stripe loop (0x1803c7fbb) ------------------------------------
+            // Entered when loop A's outer i hits S_F8 (je 0x1803c7f42
+            // @0x1803c7c15). Entry re-seeds the slots around rightX = x+w
+            // ([rsp+0x70], invariant written 0x1803c4a55 from r13 = w+x):
+            // C4 = w+x+4 @0x1803c7f57, B0 = rightX+1 @0x1803c7f61, B8 = rightX+2
+            // @0x1803c7f6c, D8 = rightX+3 @0x1803c7f77; slot54 (emit-y twin)
+            // re-seeds from S_108 @0x1803c7f8b; slot60 = rightX-1 @0x1803c7f97;
+            // the walk counter restarts at -1 @0x1803c7f7e under the SAME S_F8
+            // limit (cmp @0x1803c7fae) and the same k range. The fill probe sits
+            // at (rightX-1, y+t, z+k) with the odd 'rightX <= width' bound
+            // (cmp [rsp+0x70],ecx / jg @0x1803c801c -- equal to rightX-1 < width)
+            // and index (depth*zp + yp)*width + rightX-1 @0x1803c8031..3a.
+            // Candidate chain (0x1803c8058..81ab): the G1/G2 setcc gates
+            // (signs + rightX vs width; failures choose the preloaded edi,
+            // rightX-1 @0x1803c806a-era or rightX @0x1803c8085) are followed by
+            // candA probing plane+rightX directly (black -> rightX, painted ->
+            // next); candB/C/D = rightX+1/+2/+3 each gate on slot<0 || slot>=width
+            // BEFORE probing (a gate failure chooses the slot itself, e.g.
+            // 0x1803c80e9 jne with edi preloaded @0x1803c80d0), first black
+            // wins, and a painted rightX+3 selects the w+x+4 fallback (cmove
+            // pair 0x1803c81a1/81a8). Cursor bookkeeping identical to loop A
+            // (advance-then-test @0x1803c81ab..81ea, save/reload
+            // 0x1803c81f0 / 0x1803c82b4). rem >= 3 emits UPWARD from the anchor
+            // over [anchor .. anchor+rem-3] (limit edi0+rem-2 built
+            // 0x1803c81f5..fd; post-increment exit test 0x1803c8200..05) at
+            // (xx, y+t, z+k) -- same z-tracking identity as loop A (inc esi
+            // @0x1803c8004 over S_F0 = z-2).
+            const int rightXv = rightX;
+            auto pickAnchorS = [&](long plane, int rx) {
+                if (!filledFlat(plane + rx)) return rx;             // candA black
+                for (int s = rx + 1; s <= rx + 3; ++s) {
+                    if (s < 0 || s >= (int)g.width) return s;       // gate-fail choice
+                    if (!filledFlat(plane + s)) return s;           // black wins
+                    if (s == rx + 3) return w + x + 4;              // painted last: cmove fallback
+                }
+                return rx + 3;   // unreachable
+            };
+            for (int t = -1;; ) {
+                const int yp = y + t;   // r15d body-top twin (0x1803c7fcb); slot54 twin
+                for (int k = -2;; ) {
+                    const int zp = z + k;
+                    const int rxm1 = rightXv - 1;
+                    if (rxm1 >= 0 && yp >= 0 && zp >= 0 && rightXv <= (int)g.width &&
+                        yp < (int)g.depth && zp < (int)g.height &&
+                        !black(rxm1, yp, zp)) {
+                        const long plane = ((long)g.depth * zp + yp) * g.width;
+                        int anchor;
+                        if (rightXv > (int)g.width) {
+                            anchor = rxm1;   // G1 fail (dead after the fill bound)
+                        } else if (rightXv >= (int)g.width) {
+                            anchor = rightXv;  // G2 fail: edi := rightX @0x1803c8085
+                        } else {
+                            anchor = pickAnchorS(plane, rightXv);
+                        }
+                        const std::uint32_t h = drawHash(exCur);
+                        exCur += 1u;
+                        const int rem = (int)(h % 5u);
+                        if (rem >= 3) {
+                            for (int xx = anchor; xx <= anchor + rem - 3; ++xx)
+                                emit(xx, yp, zp, ctx);
+                        }
+                    }
+                    if (k == p8) break;
+                    ++k;
+                }
+                if (t == outerLim - 1) break;  // -> post-extra strand gate
+            }
+            // Post-extra strand gate (0x1803c82db, je @0x1803c7fb5): r15 = x
+            // reloaded ([rsp+0xd0]), dl FORCED to 1 (mov dl,1 @0x1803c82e3),
+            // the w >= -1 / dl&1 / r9 >= -p9 checks (@0x1803c82e5..8306) are the
+            // shared-tail condition below (strandBit is true for style 3), and
+            // r9 = p8 holds through the reload idiom 0x1803c82ce -- so the
+            // shared tail runs with the ADVANCED cursor and the zi floor -p9
+            // ([rsp+0x60] rewrite @0x1803c82ff) its zi = -p9 start mirrors.
+            reg11 = (int)exCur;
+            r9reg = (std::uint32_t)p8;
         } else {
             reg11 = (int)cur + 1;
         }
@@ -1510,22 +1667,6 @@ HeadPainter::HeadResult HeadPainter::paint(unsigned race, std::uint32_t body,
         expressionOverride = 2; // ANGRY
     eyesPainter.paint(result.grid, race, body, detail, baseColor, expressionOverride);
     
-// 3b. Undead brow VOXELS (FUN_1803cc960 geometry, both sides always; the
-    // formulas and gates are VERIFIED, the box-relative placement is a
-    // documented adaptation of the binary's absolute literals -- see the block
-    // header above). Drawn expression is 2 exactly when the neutral gate fired
-    // or the caller requested angry; that is the only case that gets the extra
-    // voxel one below the outer blend. Drawn after the eyes, before the hair,
-    // matching the binary's call order in FUN_1803cdcb0 (eyes 0x1803d47ee,
-    // brows 0x1803d4917/0x1803d4963, hair 0x1803d8c64). The port's snout
-    // composite (step 6) can therefore overwrite a brow voxel on some seeds --
-    // the same class of interaction the binary itself has (female hair covers
-    // the brow corner on some race-11 seeds), so it is kept, not re-ordered.
-    if (race == 10 || race == 11) {
-        int drawn = (expressionOverride >= 0) ? expressionOverride : (int)variant;
-        paintUndeadBrows025(result.grid, baseColor, variant, (std::uint8_t)drawn);
-    }
-    
     // 4. Add ears/horns based on species
     if (hasLongEars(race)) {
         SkinColor earColor = skin;
@@ -1611,6 +1752,31 @@ hairPainter.paint025(hair, hairCtx025(detail), 4, 6, 9, 10, 8, 3, 7,
         int snoutOffsetY = 0;  // Front
         int snoutOffsetZ = result.grid.height / 2 - snout.height / 2;
         compositeGrid(result.grid, snout, snoutOffsetX, snoutOffsetY, snoutOffsetZ);
+    }
+    
+    // 6b. Undead brow VOXELS (FUN_1803cc960 geometry, both sides always; the
+    // formulas and gates are VERIFIED, the box-relative placement is a
+    // documented adaptation of the binary's absolute literals -- see the block
+    // header above). Drawn expression is 2 exactly when the neutral gate fired
+    // or the caller requested angry; that is the only case that gets the extra
+    // voxel one below the outer blend. ORDER FIX (2026-12-05, DLL oracle
+    // re\brow_oracle025.py): FUN_1803cdcb0 never calls a snout painter (no
+    // FUN_18043ad80 among its calls) and its final state keeps the brow bytes
+    // on every centre/inner cell -- raw (66,65,68) at (5/6/11/12, 15, z) for
+    // body=12345678 variant=4, i.e. exactly the x2 port solid (132,130,136) --
+    // while head-box flesh ((88,86,91) = trunc(skin*0.5)) survives only UNDER
+    // the blend cell, whose final (84,82,87) = the binary's own blend-over-
+    // flesh result. The port used to draw the brows here at step 3b, so the
+    // step-6 snout composite erased them on tall-brow seeds: race 10/11
+    // body=12345678 variant=4 kept (174,171,179) = skin x brightnessVar(~0.983)
+    // at (5,1,7) instead of the verified solid. The brows are now painted LAST,
+    // after the snout, so they win their cells exactly like the binary's; the
+    // port's snout has no counterpart inside this painter and may not cover a
+    // verified brow voxel. Eyes-vs-brow order is unchanged (binary calls eyes
+    // 0x1803d47ee before brows 0x1803d4917/0x1803d4963).
+    if (race == 10 || race == 11) {
+        int drawn = (expressionOverride >= 0) ? expressionOverride : (int)variant;
+        paintUndeadBrows025(result.grid, baseColor, variant, (std::uint8_t)drawn);
     }
     
     // Calculate eye attachment points for expression system
