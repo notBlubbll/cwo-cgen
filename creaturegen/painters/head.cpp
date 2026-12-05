@@ -1092,9 +1092,14 @@ int reg11 = bodyCursor;
             // Entry seeds the probe slots from r15 = x ([rsp+0xd0] = x written
             // 0x1803c4856, live through the tail-B exit reload 0x1803c77e8):
             // C4 = x-5 @0x1803c7bc3, B0 = x-2 @0x1803c7bce, B8 = x-3 @0x1803c7bda,
-            // D8 = x-4 @0x1803c7be6. Cand1 reads slot58 = y ([rsp+0x58], single
-            // pre-loop writer 0x1803c486b storing r9 = S_C8 loaded 0x1803c482e).
-            // Slot78 (emit-y twin) seeds from S_108 = y-1 @0x1803c7bfa. Outer
+            // D8 = x-4 @0x1803c7be6. Cand1 reads slot58 = x-1: the single
+            // pre-loop writer 0x1803c486b stores r9, and r9 was RELOADED to
+            // r15-1 = x-1 at 0x1803c4846 (lea r9d,[r15-1]) after the box#3 call
+            // consumed the earlier S_C8 load of 0x1803c482e -- confirmed by the
+            // gen_tracer ground truth on detail=42: loop-A bursts anchor exactly
+            // at x-1/x-2/x-3 (ra=0x3c7e8a runs (2..3,5,9),(1..2,6,8),(3,6,12),
+            // (2,7,8),(1..2,9,10),(1..2,11,10)). Slot78 (emit-y twin) seeds from
+            // S_108 = y-1 @0x1803c7bfa. Outer
             // limit S_F8 = d-2 ([rsp+0xf8] written 0x1803c47f7, lea eax,[rbp-2]).
             // Both walks are do-while: outer i = -1..d-3 (inc/cmp/je
             // 0x1803c7c08..7c15), inner k = -2..p8 INCLUSIVE (the exit test
@@ -1104,7 +1109,7 @@ int reg11 = bodyCursor;
             // 0x1803c7c72..7c76, bounds 0x1803c7c7c..7c8d, flat index
             // (depth*zp + yCur)*width + x @0x1803c7c8f..97, RGB-all-zero =
             // black @0x1803c7c9f..cb4. When filled, the emit anchor is the
-            // first BLACK of the flat probes plane+{y, x-2, x-3, x-4} (chain
+            // first BLACK of the flat probes plane+{x-1, x-2, x-3, x-4} (chain
             // 0x1803c7cb6..7dbd; negative slots short-circuit unprobed through
             // the js edges 0x1803c7cd8/7d29/7d80/7dcd; a PAINTED x-4 selects
             // the x-5 fallback through the cmove pair 0x1803c7def/7df7).
@@ -1133,7 +1138,7 @@ int reg11 = bodyCursor;
             // First-black-wins chain over raw-slot candidates; negative slots
             // short-circuit; a painted LAST candidate picks the fallback.
             auto pickAnchorA = [&](long plane) {
-                if (y < 0 || !filledFlat(plane + y)) return y;      // cand1 slot58
+                if (x - 1 < 0 || !filledFlat(plane + x - 1)) return x - 1;   // cand1 slot58
                 for (int s = x - 2; s >= x - 4; --s) {
                     if (s < 0) return s;                            // js edge
                     if (!filledFlat(plane + s)) return s;           // black wins
@@ -1200,7 +1205,7 @@ int reg11 = bodyCursor;
                 }
                 return rx + 3;   // unreachable
             };
-            for (int t = -1;; ) {
+            for (int t = -1;; ++t) {
                 const int yp = y + t;   // r15d body-top twin (0x1803c7fcb); slot54 twin
                 for (int k = -2;; ) {
                     const int zp = z + k;
